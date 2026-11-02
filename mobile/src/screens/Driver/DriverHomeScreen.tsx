@@ -153,6 +153,13 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, []);
 
+  // The menu covers the whole screen, offer included, so a new offer closes it.
+  useEffect(() => {
+    if (incomingOffer) {
+      setIsMenuOpen(false);
+    }
+  }, [incomingOffer]);
+
   useEffect(() => {
     currentRideIdRef.current = currentRideId;
     joinRideChatRoom(currentRideId);
