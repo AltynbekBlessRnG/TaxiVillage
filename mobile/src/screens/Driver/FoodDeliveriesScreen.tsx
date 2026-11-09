@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
@@ -16,6 +23,7 @@ import {
 } from '../../components/ServiceScreen';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodDeliveries'>;
 
@@ -131,6 +139,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
       eyebrow="Водитель"
@@ -229,6 +238,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = ({ navigation }) => {
           ))
         : null}
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

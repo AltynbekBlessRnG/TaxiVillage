@@ -7,9 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -21,6 +21,7 @@ import { openWhatsAppOrder } from '../../utils/foodWhatsapp';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
 
@@ -192,6 +193,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
       eyebrow="Меню"
@@ -444,6 +446,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
         }}
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

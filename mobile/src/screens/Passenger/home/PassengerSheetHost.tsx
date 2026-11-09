@@ -1,5 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../../components/Touchable';
 import { SearchSheet } from '../../../components/Passenger/SearchSheet';
 import { ConfirmationSheet } from '../../../components/Passenger/ConfirmationSheet';
 import { SearchingSheet } from '../../../components/Passenger/SearchingSheet';

@@ -18,6 +18,7 @@ import {
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodOrderStatus'>;
 
@@ -169,6 +170,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
       eyebrow="Еда"
@@ -315,6 +317,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
       />
       <PrimaryButton title="На главную" onPress={() => navigation.navigate('PassengerHome', {})} />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

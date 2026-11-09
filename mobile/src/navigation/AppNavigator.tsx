@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/Auth/LoginScreen';
 import { RegisterScreen } from '../screens/Auth/RegisterScreen';
@@ -151,13 +150,9 @@ export const AppNavigator: React.FC = () => {
     };
   }, []);
 
+  // The native splash stays up while this resolves (see App.tsx).
   if (isLoading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>Загрузка...</Text>
-      </View>
-    );
+    return null;
   }
 
   return (
@@ -233,18 +228,3 @@ export const AppNavigator: React.FC = () => {
     </Stack.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-});
-

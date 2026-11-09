@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { colors } from '../../theme/colors';
 import { extractNationalDigits, formatPhoneInput } from '../../utils/phone';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverBalance'>;
 
@@ -78,6 +79,7 @@ export const DriverBalanceScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
@@ -141,6 +143,7 @@ export const DriverBalanceScreen: React.FC<Props> = ({ navigation }) => {
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </SafeAreaView>
+    </FadeInScreen>
   );
 };
 

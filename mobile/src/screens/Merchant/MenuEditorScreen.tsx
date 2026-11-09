@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import * as ImagePicker from 'expo-image-picker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,6 +24,7 @@ import {
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MenuEditor'>;
 
@@ -286,6 +295,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
       title="Редактор меню"
@@ -525,6 +535,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         ))}
       </ServiceCard>
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

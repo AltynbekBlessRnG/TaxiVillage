@@ -9,9 +9,10 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { drawerTiming } from '../../theme/motion';
+import { TouchableOpacity } from '../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView from 'react-native-maps';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -460,16 +461,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
       setIsMenuOpen(true);
     }
     Animated.parallel([
-      Animated.timing(sideMenuAnim, {
-        toValue: show ? 0 : -width,
-        duration: reduceMotion ? 0 : 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(menuBackdropOpacity, {
-        toValue: show ? 1 : 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
+      Animated.timing(sideMenuAnim, drawerTiming(show, reduceMotion, show ? 0 : -width)),
+      Animated.timing(menuBackdropOpacity, drawerTiming(show, reduceMotion, show ? 1 : 0)),
     ]).start(() => {
       if (!show) {
         setIsMenuOpen(false);

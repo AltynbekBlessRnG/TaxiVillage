@@ -1,5 +1,11 @@
 import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from './Touchable';
 import { colors } from '../theme/colors';
 
 type Props = {

@@ -71,6 +71,17 @@ export default {
     },
     "plugins": [
       [
+        // The logo art sits on a #0B1016 square, so the splash uses that
+        // colour too - on the app's #09090B the square would show as a box.
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B1016"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Разрешите Zhetysu Go доступ к геопозиции, пока вы на смене как водитель или курьер, — в том числе когда приложение свёрнуто.",

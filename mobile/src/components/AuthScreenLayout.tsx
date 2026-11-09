@@ -1,6 +1,7 @@
 import React from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
 import { colors } from '../theme/colors';
 
 type AuthScreenLayoutProps = {
@@ -21,7 +22,19 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({ children }) 
         showsVerticalScrollIndicator={false}
         onScrollBeginDrag={Keyboard.dismiss}
       >
-        {children}
+        {React.Children.toArray(children).map((child, index) => (
+          // Each block rises in a beat after the one above it, so the screen
+          // arrives as one movement instead of appearing all at once.
+          <Animated.View
+            key={(child as React.ReactElement).key ?? index}
+            entering={FadeInDown.duration(480)
+              .delay(60 + index * 70)
+              .easing(Easing.out(Easing.cubic))
+              .withInitialValues({ transform: [{ translateY: 14 }] })}
+          >
+            {child}
+          </Animated.View>
+        ))}
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>

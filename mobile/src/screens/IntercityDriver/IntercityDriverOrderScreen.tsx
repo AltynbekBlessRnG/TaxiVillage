@@ -12,6 +12,7 @@ import { formatIntercityDateTime } from '../../constants/intercity';
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityDriverOrder'>;
 
@@ -151,6 +152,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.accent}
       title="Заявка пассажира"
@@ -209,6 +211,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

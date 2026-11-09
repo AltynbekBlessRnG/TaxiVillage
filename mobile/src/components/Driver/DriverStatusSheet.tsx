@@ -3,12 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   PanResponder,
   Pressable,
   Animated,
   LayoutChangeEvent,
 } from 'react-native';
+import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';

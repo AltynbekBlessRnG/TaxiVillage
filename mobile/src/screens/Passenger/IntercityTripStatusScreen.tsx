@@ -20,6 +20,7 @@ import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTripStatus'>;
 
@@ -128,6 +129,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.accent}
       title="Статус бронирования"
@@ -226,6 +228,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
         onPrimary={() => setErrorMessage(null)}
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

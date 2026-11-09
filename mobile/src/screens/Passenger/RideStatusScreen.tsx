@@ -5,9 +5,9 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -19,6 +19,7 @@ import { darkMinimalMapStyle } from '../../utils/mapStyle';
 import { DEFAULT_LOCATION } from '../../utils/defaultRegion';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideDetails'>;
 
@@ -108,6 +109,7 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
@@ -204,6 +206,7 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
       </View>
     </View>
+    </FadeInScreen>
   );
 };
 

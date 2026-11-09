@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,6 +16,7 @@ import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodHome'>;
 
@@ -165,6 +166,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
       eyebrow="Еда"
@@ -320,6 +322,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       ))}
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

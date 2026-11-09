@@ -1,5 +1,11 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from './Touchable';
 import { colors } from '../theme/colors';
 
 const legalBaseUrl = (

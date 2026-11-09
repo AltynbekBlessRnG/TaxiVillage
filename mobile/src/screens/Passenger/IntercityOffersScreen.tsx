@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
@@ -12,6 +19,7 @@ import {
 } from '../../constants/intercity';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityOffers'>;
 
@@ -55,6 +63,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.accent}
       title={`${route.params.fromCity} → ${route.params.toCity}`}
@@ -169,6 +178,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
         onClose={() => setDatePickerVisible(false)}
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

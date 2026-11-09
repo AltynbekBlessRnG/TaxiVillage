@@ -3,13 +3,14 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Animated,
   BackHandler,
   Dimensions,
   Pressable,
   Image,
 } from 'react-native';
+import { drawerTiming } from '../../theme/motion';
+import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
@@ -83,16 +84,8 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(slideAnim, {
-        toValue: isOpen ? 0 : -width,
-        duration: reduceMotion ? 0 : 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: isOpen ? 1 : 0,
-        duration: 300,
-        useNativeDriver: true,
-      })
+      Animated.timing(slideAnim, drawerTiming(isOpen, reduceMotion, isOpen ? 0 : -width)),
+      Animated.timing(fadeAnim, drawerTiming(isOpen, reduceMotion, isOpen ? 1 : 0))
     ]).start();
   }, [fadeAnim, isOpen, reduceMotion, slideAnim]);
 

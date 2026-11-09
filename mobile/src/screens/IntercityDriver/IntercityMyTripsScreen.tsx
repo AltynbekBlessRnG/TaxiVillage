@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -18,6 +18,7 @@ import { createIntercitySocket } from '../../api/intercitySocket';
 import { loadAuth } from '../../storage/authStorage';
 import { formatTripDeparture } from '../../constants/intercity';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityMyTrips'>;
 
@@ -102,6 +103,7 @@ export const IntercityMyTripsScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
@@ -176,6 +178,7 @@ export const IntercityMyTripsScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       </View>
     </SafeAreaView>
+    </FadeInScreen>
   );
 };
 

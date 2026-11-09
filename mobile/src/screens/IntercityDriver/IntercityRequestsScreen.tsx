@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -19,6 +19,7 @@ import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { formatIntercityDateTime } from '../../constants/intercity';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityRequests'>;
 
@@ -156,6 +157,7 @@ export const IntercityRequestsScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
@@ -271,6 +273,7 @@ export const IntercityRequestsScreen: React.FC<Props> = ({ navigation }) => {
         onClose={() => setInviteTargetOrder(null)}
       />
     </SafeAreaView>
+    </FadeInScreen>
   );
 };
 

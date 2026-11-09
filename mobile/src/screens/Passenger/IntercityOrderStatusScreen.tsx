@@ -14,6 +14,7 @@ import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { saveNotificationToInbox } from '../../storage/notificationsInbox';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityOrderStatus'>;
 
@@ -186,6 +187,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
   };
 
   return (
+    <FadeInScreen>
     <ServiceScreen
       accentColor={colors.accent}
       title="Моя заявка"
@@ -279,6 +281,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

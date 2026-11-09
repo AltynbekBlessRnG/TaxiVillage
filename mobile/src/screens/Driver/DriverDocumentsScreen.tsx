@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -8,6 +20,7 @@ import { apiClient } from '../../api/client';
 import { showAlert } from '../../components/AppAlert';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type UploadableDocumentType = 'DRIVER_LICENSE' | 'CAR_REGISTRATION' | 'COURIER_ID';
 type DocumentSource = 'camera' | 'library';
@@ -213,6 +226,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
   }
 
   return (
+    <FadeInScreen>
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.container}
@@ -426,6 +440,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
         onClose={() => setDocumentSourceFor(null)}
       />
     </SafeAreaView>
+    </FadeInScreen>
   );
 };
 

@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -21,6 +28,7 @@ import {
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { loadAuth } from '../../storage/authStorage';
 import { colors } from '../../theme/colors';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTrip'>;
 
@@ -372,6 +380,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
+    <FadeInScreen>
     <ServiceScreen accentColor={colors.accent} title="Мой рейс" subtitle="" backLabel="Назад" onBack={() => navigation.goBack()}>
       <View style={styles.heroBlock}>
         <Text style={styles.heroRoute}>{`${trip?.fromCity || '-'} → ${trip?.toCity || '-'}`}</Text>
@@ -518,6 +527,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       />
     </ServiceScreen>
+    </FadeInScreen>
   );
 };
 

@@ -12,9 +12,10 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { drawerTiming } from '../../theme/motion';
+import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -29,6 +30,7 @@ import { MerchantSideDrawer } from './MerchantSideDrawer';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors } from '../../theme/colors';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MerchantDashboard'>;
 
@@ -129,16 +131,8 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(sideMenuAnim, {
-        toValue: isMenuOpen ? 0 : -320,
-        duration: reduceMotion ? 0 : 260,
-        useNativeDriver: true,
-      }),
-      Animated.timing(menuBackdropOpacity, {
-        toValue: isMenuOpen ? 1 : 0,
-        duration: 260,
-        useNativeDriver: true,
-      }),
+      Animated.timing(sideMenuAnim, drawerTiming(isMenuOpen, reduceMotion, isMenuOpen ? 0 : -320)),
+      Animated.timing(menuBackdropOpacity, drawerTiming(isMenuOpen, reduceMotion, isMenuOpen ? 1 : 0)),
     ]).start();
   }, [isMenuOpen, reduceMotion, sideMenuAnim, menuBackdropOpacity]);
 
@@ -305,6 +299,7 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <FadeInScreen>
     <SafeAreaView style={styles.container} edges={['top', 'right', 'bottom', 'left']}>
       <KeyboardAvoidingView
         style={styles.flex}
@@ -598,6 +593,7 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
         }}
       />
     </SafeAreaView>
+    </FadeInScreen>
   );
 };
 

@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  ActivityIndicator,
+} from 'react-native';
+import { TouchableOpacity } from './Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../api/client';
 import { showAlert } from '../components/AppAlert';
