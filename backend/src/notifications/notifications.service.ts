@@ -13,6 +13,8 @@ export class NotificationsService {
       title: string;
       body: string;
       data?: Record<string, unknown>;
+      priority?: 'default' | 'normal' | 'high';
+      ttl?: number;
     },
   ) {
     if (!pushToken) {

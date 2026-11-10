@@ -11,12 +11,24 @@ const DEFAULT_CHANNEL_ID = 'taxivillage-default';
 let initialized = false;
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    // With the app open the offer card already rings and buzzes; a banner on
+    // top of it would only cover the card the driver has seconds to read.
+    if (notification.request.content.data?.type === 'RIDE_OFFER') {
+      return {
+        shouldShowBanner: false,
+        shouldShowList: false,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      };
+    }
+    return {
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 function getProjectId() {
@@ -60,6 +72,11 @@ function openNotificationTarget(data: Record<string, unknown>) {
       ? data.threadType
       : null;
   const threadId = typeof data.threadId === 'string' ? data.threadId : null;
+
+  // The driver screen picks the still-open offer up from the server.
+  if (type === 'RIDE_OFFER') {
+    return navigateRoot('DriverHome', undefined);
+  }
 
   if (type === 'CHAT_MESSAGE' && rideId) {
     return navigateRoot('ChatScreen', { rideId });

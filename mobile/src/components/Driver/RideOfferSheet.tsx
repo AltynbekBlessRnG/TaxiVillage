@@ -11,6 +11,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors } from '../../theme/colors';
+import { alertNewOffer, alertOfferEnding, stopOfferAlert } from '../../utils/offerAlert';
+
+/** The second reminder, while there is still time to read and tap. */
+const HURRY_AT_SECONDS = 8;
 
 const { height } = Dimensions.get('window');
 
@@ -76,12 +80,22 @@ export const RideOfferSheet: React.FC<Props> = ({
     }
 
     setSecondsLeft(totalSeconds);
+    alertNewOffer();
     const interval = setInterval(() => {
       setSecondsLeft((value) => (value > 0 ? value - 1 : 0));
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      stopOfferAlert();
+    };
   }, [offerId, totalSeconds]);
+
+  useEffect(() => {
+    if (offerId && secondsLeft === HURRY_AT_SECONDS) {
+      alertOfferEnding();
+    }
+  }, [offerId, secondsLeft]);
 
   if (!offer) return null;
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Linking,
   Modal,
   Platform,
@@ -152,6 +153,32 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       ridesSocketRef.current?.emit('join:ride', { rideId });
     }
   }, []);
+
+  // An offer sent while the app was in the background (or closed) reached the
+  // driver only as a push. The socket will not resend it, so ask the server
+  // for one that is still open whenever this screen comes back to the front.
+  useEffect(() => {
+    if (!isFocused || !isOnline || currentRide) {
+      return undefined;
+    }
+    const pickUpPendingOffer = () => {
+      apiClient
+        .get('/rides/offer/current')
+        .then((res) => {
+          if (res.data?.id) {
+            setIncomingOffer((current) => current ?? res.data);
+          }
+        })
+        .catch(() => null);
+    };
+    pickUpPendingOffer();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        pickUpPendingOffer();
+      }
+    });
+    return () => subscription.remove();
+  }, [currentRide, isFocused, isOnline]);
 
   // The menu covers the whole screen, offer included, so a new offer closes it.
   useEffect(() => {

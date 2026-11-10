@@ -48,6 +48,9 @@ interface OfferState {
   attempt: number;
   excludedDriverIds: Set<string>;
   timeout: NodeJS.Timeout;
+  /** What was sent to the driver, so an app reopened from the push can show it. */
+  offer?: Record<string, unknown>;
+  offeredAt?: number;
 }
 
 @Injectable()
@@ -861,18 +864,37 @@ export class RidesService implements OnModuleDestroy {
 
     // How far the pickup is decides whether a driver takes the ride, so send it
     // along with the deadline the offer cycle is already enforcing.
-    this.ridesGateway.emitRideOffer(selectedDriver.driver.userId, {
+    const offer = {
       ...rideWithUsers,
       pickupDistanceKm: Math.round(selectedDriver.distance * 10) / 10,
       pickupEtaMinutes: Math.max(1, Math.ceil(selectedDriver.distance / 0.5)),
       offerExpiresInSeconds: Math.round(this.OFFER_TIMEOUT / 1000),
-    });
+    };
+    this.ridesGateway.emitRideOffer(selectedDriver.driver.userId, offer);
     this.scheduleOfferRetry(
       rideWithUsers,
       selectedDriver.driver.id,
       attempt + 1,
       nextExcluded,
     );
+    const state = this.rideOfferStates.get(rideWithUsers.id);
+    if (state) {
+      state.offer = offer;
+      state.offeredAt = Date.now();
+    }
+
+    // The socket only reaches a driver whose app is open and in front. A
+    // driver on shift often has it in a pocket or behind the navigator, and
+    // a silent offer simply runs out; the push is what makes the phone ring.
+    void this.notificationsService
+      .sendPush(selectedDriver.driver.user?.pushToken, {
+        title: `Новый заказ · ${Math.round(Number(rideWithUsers.estimatedPrice ?? 0))} ₸`,
+        body: `${rideWithUsers.fromAddress ?? ''} → ${rideWithUsers.toAddress ?? ''}`,
+        data: { type: 'RIDE_OFFER', rideId: rideWithUsers.id },
+        priority: 'high',
+        ttl: Math.round(this.OFFER_TIMEOUT / 1000),
+      })
+      .catch(() => null);
   }
 
   private scheduleOfferRetry(
@@ -916,6 +938,28 @@ export class RidesService implements OnModuleDestroy {
       excludedDriverIds,
       timeout,
     });
+  }
+
+  /** The offer this driver still has time to answer, with the time left. */
+  async getPendingOfferForDriver(userId: string) {
+    const driver = await this.prisma.driverProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!driver) {
+      return null;
+    }
+    for (const state of this.rideOfferStates.values()) {
+      if (state.driverId !== driver.id || !state.offer || !state.offeredAt) {
+        continue;
+      }
+      const left = Math.floor((this.OFFER_TIMEOUT - (Date.now() - state.offeredAt)) / 1000);
+      if (left <= 2) {
+        return null;
+      }
+      return { ...state.offer, offerExpiresInSeconds: left };
+    }
+    return null;
   }
 
   private async cancelRideIfSearching(rideId: string) {

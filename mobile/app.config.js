@@ -65,11 +65,28 @@ export default {
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION",
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.VIBRATE"
+      ],
+      // expo-audio's own manifest asks for the microphone; the app only plays
+      // the new-order chime and never records.
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
       ],
       "usesCleartextTraffic": false
     },
     "plugins": [
+      [
+        // Playback only (the new-order chime): no recording, no background
+        // audio service. The purpose string exists because App Store
+        // processing flags any binary that links recording APIs without one.
+        "expo-audio",
+        {
+          "microphonePermission": "Zhetysu Go не использует микрофон — только проигрывает звук нового заказа.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       [
         // The logo art sits on a #0B1016 square, so the splash uses that
         // colour too - on the app's #09090B the square would show as a box.

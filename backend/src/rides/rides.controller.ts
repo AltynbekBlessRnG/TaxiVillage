@@ -126,6 +126,13 @@ export class RidesController {
     return this.ridesService.getCurrentRideForPassenger(req.user.userId);
   }
 
+  @Get('offer/current')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.DRIVER)
+  getPendingOffer(@Req() req: any) {
+    return this.ridesService.getPendingOfferForDriver(req.user.userId);
+  }
+
   @Post()
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.PASSENGER)

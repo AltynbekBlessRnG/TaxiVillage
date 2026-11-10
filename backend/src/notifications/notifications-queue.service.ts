@@ -10,6 +10,10 @@ type PushJobPayload = {
     title: string;
     body: string;
     data?: Record<string, unknown>;
+    /** 'high' wakes a sleeping Android phone right away. */
+    priority?: 'default' | 'normal' | 'high';
+    /** Seconds the push is worth delivering; a stale ride offer is noise. */
+    ttl?: number;
   };
 };
 
@@ -158,6 +162,8 @@ export class NotificationsQueueService implements OnModuleInit, OnModuleDestroy 
           title: payload.title,
           body: payload.body,
           data: payload.data ?? {},
+          ...(payload.priority ? { priority: payload.priority } : {}),
+          ...(payload.ttl ? { ttl: payload.ttl } : {}),
         }),
       });
 
