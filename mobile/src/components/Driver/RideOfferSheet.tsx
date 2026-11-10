@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
+  Easing,
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,10 @@ import { alertNewOffer, alertOfferEnding, stopOfferAlert } from '../../utils/off
 const HURRY_AT_SECONDS = 8;
 
 const { height } = Dimensions.get('window');
+
+// Confident arrival: fast off the mark, long settle, no bounce. A spring that
+// overshoots reads as playful, and this is the moment a driver has to decide.
+const ARRIVE = Easing.bezier(0.16, 1, 0.3, 1);
 
 /** Used when the server does not say how long the offer stands. */
 const DEFAULT_OFFER_SECONDS = 30;
@@ -52,25 +57,59 @@ export const RideOfferSheet: React.FC<Props> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const slideAnim = useRef(new Animated.Value(height)).current;
+  const priceAnim = useRef(new Animated.Value(0)).current;
+  // 1 = all the time left, 0 = gone. Drained continuously, so the bar moves
+  // like a clock hand instead of jumping once a second.
+  const timeAnim = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReduceMotion();
   const totalSeconds = offer?.offerExpiresInSeconds ?? DEFAULT_OFFER_SECONDS;
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const offerId = offer?.id ?? null;
 
+  // The card rises with the chime, and the price lands a beat later: the one
+  // number the driver decides on arrives last, so the eye ends up on it.
   useEffect(() => {
-    if (reduceMotion) {
-      slideAnim.setValue(offer ? 0 : height);
-    } else if (offer) {
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        tension: 50,
-        friction: 10,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(slideAnim, { toValue: height, duration: 300, useNativeDriver: true }).start();
+    if (!offerId) {
+      return;
     }
-  }, [offer, reduceMotion, slideAnim]);
+    if (reduceMotion) {
+      slideAnim.setValue(0);
+      priceAnim.setValue(1);
+      return;
+    }
+    slideAnim.setValue(height * 0.6);
+    priceAnim.setValue(0);
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 420,
+        easing: ARRIVE,
+        useNativeDriver: true,
+      }),
+      Animated.timing(priceAnim, {
+        toValue: 1,
+        duration: 360,
+        delay: 160,
+        easing: ARRIVE,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [offerId, priceAnim, reduceMotion, slideAnim]);
+
+  useEffect(() => {
+    if (!offerId) {
+      return undefined;
+    }
+    timeAnim.setValue(1);
+    const drain = Animated.timing(timeAnim, {
+      toValue: 0,
+      duration: totalSeconds * 1000,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    });
+    drain.start();
+    return () => drain.stop();
+  }, [offerId, timeAnim, totalSeconds]);
 
   // The server moves the offer to the next driver on its own timer; this just
   // shows the driver how much of it is left instead of letting the card vanish.
@@ -101,7 +140,6 @@ export const RideOfferSheet: React.FC<Props> = ({
 
   const price = offer.estimatedPrice ? Math.round(offer.estimatedPrice) : '—';
   const accentColor = variant === 'courier' ? colors.warning : colors.info;
-  const progress = Math.max(0, Math.min(1, secondsLeft / totalSeconds));
   const urgent = secondsLeft <= 10;
 
   return (
@@ -110,15 +148,31 @@ export const RideOfferSheet: React.FC<Props> = ({
         <View style={styles.handleLine} />
         <View style={styles.header}>
           <Text style={styles.newOrderText}>Новый заказ</Text>
-          <Text style={[styles.priceText, { color: accentColor }]}>{price} ₸</Text>
+          <Animated.Text
+            style={[
+              styles.priceText,
+              {
+                color: accentColor,
+                opacity: priceAnim,
+                transform: [
+                  { scale: priceAnim.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) },
+                ],
+              },
+            ]}
+          >
+            {price} ₸
+          </Animated.Text>
         </View>
 
         <View style={styles.timerRow}>
           <View style={styles.timerTrack}>
-            <View
+            <Animated.View
               style={[
                 styles.timerFill,
-                { width: `${progress * 100}%`, backgroundColor: urgent ? colors.danger : accentColor },
+                {
+                  backgroundColor: urgent ? colors.danger : accentColor,
+                  transform: [{ scaleX: timeAnim }],
+                },
               ]}
             />
           </View>
@@ -244,7 +298,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     overflow: 'hidden',
   },
-  timerFill: { height: '100%', borderRadius: 999 },
+  // Scaled from its left edge as time runs out.
+  timerFill: { width: '100%', height: '100%', transformOrigin: 'left' },
   timerText: {
     color: colors.textSecondary,
     fontSize: 14,
