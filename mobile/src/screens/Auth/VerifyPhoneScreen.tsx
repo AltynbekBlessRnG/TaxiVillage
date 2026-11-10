@@ -288,13 +288,9 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: '900',
+    fontWeight: '800',
+    letterSpacing: -0.5,
     marginBottom: 8,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 22,
   },
   phoneValue: {
     color: colors.text,
@@ -311,7 +307,7 @@ const styles = StyleSheet.create({
   },
   waitingText: {
     color: colors.textTertiary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   card: {
@@ -323,9 +319,9 @@ const styles = StyleSheet.create({
   },
   instructions: {
     color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 6,
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 8,
   },
   debugText: {
     color: colors.warningText,
