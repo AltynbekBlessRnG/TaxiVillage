@@ -17,6 +17,8 @@ import { saveAuth } from '../../storage/authStorage';
 import { registerPushToken } from '../../utils/notifications';
 import { extractApiError } from '../../utils/apiError';
 import { colors } from '../../theme/colors';
+import { formatPhoneInput } from '../../utils/phone';
+import { Ionicons } from '@expo/vector-icons';
 
 /** Matches the backend rate limit of 5 resend requests per minute. */
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -53,7 +55,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [resendCooldown]);
 
   const title = useMemo(
-    () => (flow === 'REGISTER' ? 'Подтверди номер' : 'Подтверди вход'),
+    () => (flow === 'REGISTER' ? 'Подтвердите номер в Telegram' : 'Подтвердите вход в Telegram'),
     [flow],
   );
 
@@ -184,24 +186,19 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.content}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Text style={styles.backButtonText}>← Назад</Text>
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
+            <Text style={styles.backButtonText}>Назад</Text>
           </TouchableOpacity>
 
           <View style={styles.hero}>
-            <Text style={styles.eyebrow}>Подтверждение номера</Text>
             <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle}>
-              Откройте бота в Telegram и нажмите там кнопку «Отправить номер». Мы поймём это
-              автоматически и продолжим сами.
-            </Text>
-            <Text style={styles.phoneValue}>{phone}</Text>
+            <Text style={styles.phoneValue}>{formatPhoneInput(phone)}</Text>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.label}>Что нужно сделать</Text>
-            <Text style={styles.instructions}>1. Откройте бота кнопкой ниже.</Text>
-            <Text style={styles.instructions}>2. Нажмите в Telegram кнопку отправки номера.</Text>
-            <Text style={styles.instructions}>3. Вернитесь в приложение — вход произойдёт сам.</Text>
+            <Text style={styles.instructions}>1. Нажмите «Открыть Telegram».</Text>
+            <Text style={styles.instructions}>2. В Telegram нажмите кнопку «Отправить номер».</Text>
+            <Text style={styles.instructions}>3. Вернитесь сюда — дальше всё произойдёт само.</Text>
 
             {localDebugCode ? (
               <Text style={styles.debugText}>Тестовый код: {localDebugCode}</Text>
@@ -268,6 +265,10 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 44,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -283,13 +284,6 @@ const styles = StyleSheet.create({
   },
   hero: {
     marginBottom: 28,
-  },
-  eyebrow: {
-    color: colors.infoText,
-    fontSize: 13,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    marginBottom: 8,
   },
   title: {
     color: colors.text,
@@ -326,12 +320,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 24,
     padding: 18,
-  },
-  label: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 10,
   },
   instructions: {
     color: colors.textMuted,

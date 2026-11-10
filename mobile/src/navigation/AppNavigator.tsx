@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/Auth/LoginScreen';
-import { RegisterScreen } from '../screens/Auth/RegisterScreen';
 import { VerifyPhoneScreen } from '../screens/Auth/VerifyPhoneScreen';
 import { PassengerHomeScreen } from '../screens/Passenger/PassengerHomeScreen';
 import { PassengerProfileScreen } from '../screens/Passenger/PassengerProfileScreen';
@@ -42,7 +41,6 @@ import { colors } from '../theme/colors';
 
 export type RootStackParamList = {
   Login: undefined;
-  Register: undefined;
   VerifyPhone: {
     flow: 'LOGIN' | 'REGISTER';
     sessionId: string;
@@ -167,7 +165,6 @@ export const AppNavigator: React.FC = () => {
       }}
     >
       <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="VerifyPhone" component={VerifyPhoneScreen} />
       <Stack.Screen name="PassengerHome" component={PassengerHomeScreen} />
       <Stack.Screen name="PassengerProfile" component={PassengerProfileScreen} />

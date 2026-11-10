@@ -142,6 +142,59 @@ export class AuthService {
     return this.buildSessionResponse(session);
   }
 
+  /**
+   * Phone-only sign-in: the number confirmed in Telegram is the whole proof of
+   * identity, so there is no password to invent or forget. A known number
+   * starts a login; an unknown one needs a name first, then starts a sign-up.
+   * The two existing complete endpoints finish either session.
+   */
+  async startPhoneVerification(input: {
+    phone: string;
+    fullName?: string;
+    role?: PublicRegisterRole;
+  }): Promise<
+    | { needsName: true }
+    | (VerificationSessionResponse & { flow: 'LOGIN' | 'REGISTER' })
+  > {
+    const existing = await this.usersService.findByPhone(input.phone);
+    if (existing && !existing.isDeleted) {
+      // Admin and the store-review accounts sign in with a password elsewhere.
+      if (existing.role === UserRole.ADMIN) {
+        throw new BadRequestException('Этот номер входит через панель администратора.');
+      }
+      const user = await this.normalizeLegacyUser(existing.id, existing.role);
+      if (!user) {
+        throw new UnauthorizedException('Пользователь не найден');
+      }
+      const session = await this.createOtpSession({
+        phone: input.phone,
+        purpose: PhoneOtpPurpose.LOGIN,
+        payload: { userId: user.id, role: user.role },
+      });
+      return { ...this.buildSessionResponse(session), flow: 'LOGIN' };
+    }
+
+    const fullName = input.fullName?.trim();
+    if (!fullName) {
+      return { needsName: true };
+    }
+
+    // The column is required, but nobody signs in with it: an unguessable
+    // hash keeps the old password endpoints from ever matching.
+    const passwordHash = await bcrypt.hash(randomUUID(), 10);
+    const session = await this.createOtpSession({
+      phone: input.phone,
+      purpose: PhoneOtpPurpose.REGISTER,
+      payload: {
+        phone: input.phone,
+        passwordHash,
+        role: input.role ?? UserRole.PASSENGER,
+        fullName,
+      },
+    });
+    return { ...this.buildSessionResponse(session), flow: 'REGISTER' };
+  }
+
   async reviewLogin(phone: string, password: string) {
     const enabled = this.configService.get('APP_REVIEW_LOGIN_ENABLED') === 'true';
     const allowedPhones = String(this.configService.get('APP_REVIEW_PHONES') || '')
@@ -633,7 +686,10 @@ export class AuthService {
     const refreshToken = this.jwtService.sign(
       { sub: userId, role, tokenType: 'refresh' } satisfies JwtPayload,
       {
-        expiresIn: '7d',
+        // Rotated on every refresh, revoked on logout. Seven days signed out
+        // anyone who rides less than weekly, and each return cost them a
+        // Telegram round-trip; a village passenger may go a month between rides.
+        expiresIn: '90d',
       },
     );
     const refreshTokenHash = await bcrypt.hash(refreshToken, 10);

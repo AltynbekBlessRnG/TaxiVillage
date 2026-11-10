@@ -61,6 +61,21 @@ class LoginDto {
   password!: string;
 }
 
+class PhoneStartDto {
+  @IsPhoneNumber(undefined, { message: PHONE_MESSAGE })
+  phone!: string;
+
+  @IsOptional()
+  @IsString()
+  fullName?: string;
+
+  @IsOptional()
+  @IsIn([UserRole.PASSENGER, UserRole.DRIVER, UserRole.MERCHANT], {
+    message: 'Выберите роль',
+  })
+  role?: PublicRegisterRole;
+}
+
 class RefreshDto {
   @IsString()
   refreshToken!: string;
@@ -143,6 +158,17 @@ export class AuthController {
       windowMs: 60_000,
     });
     return this.authService.startLoginVerification(dto);
+  }
+
+  @Post('phone/start')
+  startPhone(@Req() req: Request, @Body() dto: PhoneStartDto) {
+    this.authService.enforceRateLimit({
+      bucket: 'auth-phone-start',
+      key: this.resolveClientKey(req),
+      limit: 8,
+      windowMs: 60_000,
+    });
+    return this.authService.startPhoneVerification(dto);
   }
 
   @Post('review-login')
