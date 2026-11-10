@@ -27,8 +27,8 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({ children }) 
           // arrives as one movement instead of appearing all at once.
           <Animated.View
             key={(child as React.ReactElement).key ?? index}
-            entering={FadeInDown.duration(480)
-              .delay(60 + index * 70)
+            entering={FadeInDown.duration(380)
+              .delay(Math.min(index, 4) * 50)
               .easing(Easing.out(Easing.cubic))
               .withInitialValues({ transform: [{ translateY: 14 }] })}
           >

@@ -25,10 +25,10 @@ export type TouchableOpacityProps = Omit<PressableProps, 'style'> & {
   activeOpacity?: number;
 };
 
-// A press sinks in quickly and springs back: a slow fade-in reads as lag,
-// and a spring on release is what makes a button feel like it gave way.
+// A press sinks in quickly and settles back without overshoot: a slow fade-in reads as lag,
+// and a bounce on every tap of an everyday app gets tiring fast.
 const PRESS_IN = { duration: 90 };
-const RELEASE = { damping: 16, stiffness: 320, mass: 0.6 };
+const RELEASE = { damping: 22, stiffness: 340, mass: 0.6 };
 
 /**
  * Drop-in replacement for React Native's TouchableOpacity. The stock one
