@@ -149,8 +149,12 @@ export class RidesService implements OnModuleDestroy {
       hasTo,
       distanceKm,
       estimatedMinutes,
-      // Round to 50 ₸ so the app suggests a number people actually say out loud.
-      suggestedPrice: new Prisma.Decimal(Math.round(rawPrice / 50) * 50),
+      // Round to 50 ₸ so the app suggests a number people actually say out loud,
+      // and never below the minimum: a short hop priced at 100 ₸ was suggested
+      // by the app and then refused by createRide.
+      suggestedPrice: new Prisma.Decimal(
+        Math.max(MIN_RIDE_PRICE, Math.round(rawPrice / 50) * 50),
+      ),
     };
   }
 
