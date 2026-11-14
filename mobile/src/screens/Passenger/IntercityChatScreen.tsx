@@ -200,8 +200,6 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
       return null;
     }
     const senderName = item.senderName || 'Участник';
-    const receiverName = item.receiverName || 'Чат рейса';
-    const isTripThread = threadType === 'TRIP';
     const avatarUri = resolveApiAssetUrl(item.senderAvatarUrl);
     const initials =
       senderName
@@ -213,6 +211,9 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
     return (
       <View style={[styles.messageContainer, isOwnMessage && styles.ownMessage]}>
+        {/* Your own side needs no label; theirs carries just the name, since a
+            trip thread can hold several passengers. */}
+        {isOwnMessage ? null : (
         <View style={styles.messageHeader}>
           <View style={styles.messageAuthorRow}>
             <View style={styles.avatarWrap}>
@@ -223,18 +224,11 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
               )}
             </View>
             <View style={styles.messageMeta}>
-              <Text style={styles.senderName}>
-                {isTripThread ? (isOwnMessage ? 'Вы' : senderName) : isOwnMessage ? `Вы → ${receiverName}` : `${senderName} → Вам`}
-              </Text>
-              <Text style={styles.timestamp}>
-                {new Date(item.createdAt).toLocaleTimeString('ru-RU', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </Text>
+              <Text style={styles.senderName}>{senderName}</Text>
             </View>
           </View>
         </View>
+        )}
         <TouchableOpacity
           activeOpacity={isOwnMessage ? 1 : 0.8}
           onLongPress={
@@ -252,6 +246,9 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={[styles.messageContent, isOwnMessage && styles.ownBubble]}
         >
           <Text style={styles.messageText}>{item.content}</Text>
+          <Text style={styles.bubbleTime}>
+            {new Date(item.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -396,7 +393,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   senderName: { fontSize: 12, color: colors.textSecondary, fontWeight: '700' },
-  timestamp: { fontSize: 11, color: colors.textTertiary, marginTop: 2 },
   messageContent: {
     backgroundColor: colors.surface,
     padding: 12,
@@ -406,7 +402,8 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   ownBubble: { backgroundColor: colors.accentSurface, borderColor: colors.accentBorder },
-  messageText: { fontSize: 14, color: colors.text, lineHeight: 18 },
+  messageText: { fontSize: 16, color: colors.text, lineHeight: 22 },
+  bubbleTime: { fontSize: 12, color: colors.textTertiary, marginTop: 4, alignSelf: 'flex-end' },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',

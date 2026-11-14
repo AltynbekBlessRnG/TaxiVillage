@@ -52,6 +52,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   const flatListRef = useRef<FlatList>(null);
   const socketRef = useRef<any>(null);
   const currentUserId = useRef<string>('');
+  const otherRoleRef = useRef<'DRIVER' | 'PASSENGER'>('DRIVER');
 
   const markRead = useCallback(async () => {
     try {
@@ -96,6 +97,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         if (!auth?.accessToken) return;
 
         currentUserId.current = auth.userId || '';
+        otherRoleRef.current = auth.role === 'DRIVER' ? 'PASSENGER' : 'DRIVER';
         const blockedResponse = await apiClient
           .get<{ blockedUserIds: string[] }>('/moderation/blocked')
           .catch(() => null);
@@ -172,22 +174,23 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   };
 
+  // The other person's name heads the chat; it comes with the messages.
+  const otherName = messages.reduce<string | null>((found, message) => {
+    if (found) return found;
+    const mine = message.senderId === currentUserId.current;
+    return (mine ? message.receiverName : message.senderName) || null;
+  }, null);
+  const fallbackName = otherRoleRef.current === 'DRIVER' ? 'Водитель' : 'Пассажир';
+
   const renderMessage = ({ item }: { item: Message }) => {
     const isOwnMessage = item.senderId === currentUserId.current;
     if (!isOwnMessage && blockedUserIds.has(item.senderId)) {
       return null;
     }
-    const senderName = item.senderName || 'Водитель';
-    const receiverName = item.receiverName || 'Пассажир';
-
+    // Left is them, right is you - the side already says who wrote it, so the
+    // bubble carries only the text and the time.
     return (
       <View style={[styles.messageContainer, isOwnMessage && styles.ownMessage]}>
-        <View style={styles.messageHeader}>
-          <Text style={styles.senderName}>{isOwnMessage ? `Вы → ${receiverName}` : `${senderName} → Вам`}</Text>
-          <Text style={styles.timestamp}>
-            {new Date(item.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
-          </Text>
-        </View>
         <TouchableOpacity
           activeOpacity={isOwnMessage ? 1 : 0.8}
           onLongPress={
@@ -204,7 +207,10 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
           accessibilityHint={isOwnMessage ? undefined : 'Удерживайте, чтобы пожаловаться или заблокировать'}
           style={[styles.messageContent, isOwnMessage && styles.ownBubble]}
         >
-          <Text style={styles.messageText}>{item.content}</Text>
+          <Text style={[styles.messageText, isOwnMessage && styles.ownMessageText]}>{item.content}</Text>
+          <Text style={[styles.timestamp, isOwnMessage && styles.ownTimestamp]}>
+            {new Date(item.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -217,7 +223,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Text style={styles.backButtonText}>← Назад</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Чат</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>{otherName || fallbackName}</Text>
         <View style={styles.headerSpacer} />
       </View>
       </SafeAreaView>
@@ -272,7 +278,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
   backButton: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  headerTitle: { flex: 1, textAlign: 'center', marginHorizontal: 8, fontSize: 20, fontWeight: '800', color: colors.text },
   headerSpacer: { width: 72 },
   messagesList: { flex: 1 },
   messagesContainer: { paddingHorizontal: 20, paddingBottom: 20 },
@@ -295,14 +301,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  messageContainer: { marginVertical: 8, maxWidth: '84%', alignSelf: 'flex-start' },
+  messageContainer: { marginVertical: 4, maxWidth: '84%', alignSelf: 'flex-start' },
   ownMessage: { alignSelf: 'flex-end' },
-  messageHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  senderName: { fontSize: 12, color: colors.textTertiary, fontWeight: '500' },
-  timestamp: { fontSize: 11, color: colors.textTertiary },
-  messageContent: { backgroundColor: colors.surface, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.border, maxWidth: '100%' },
-  ownBubble: { backgroundColor: colors.surfaceRaised },
-  messageText: { fontSize: 14, color: colors.text, lineHeight: 18 },
+  timestamp: { fontSize: 12, color: colors.textTertiary, marginTop: 4, alignSelf: 'flex-end' },
+  ownTimestamp: { color: colors.onAccent, opacity: 0.7 },
+  messageContent: { backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border, maxWidth: '100%' },
+  ownBubble: { backgroundColor: colors.accentStrong, borderColor: colors.accentStrong, borderBottomLeftRadius: 18, borderBottomRightRadius: 6 },
+  messageText: { fontSize: 16, color: colors.text, lineHeight: 22 },
+  ownMessageText: { color: colors.onAccent },
   inputContainer: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.surface },
   blockedNotice: { position: 'absolute', top: -22, left: 20, color: colors.textSecondary, fontSize: 12 },
   textInput: { flex: 1, backgroundColor: colors.surface, color: colors.text, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, maxHeight: 100 },
