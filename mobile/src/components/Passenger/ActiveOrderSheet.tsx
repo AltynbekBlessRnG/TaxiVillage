@@ -8,6 +8,7 @@ import { TouchableOpacity } from '../Touchable';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
+import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
 
 interface Props {
@@ -76,6 +77,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
           {activeRide?.driver ? (
             <View style={styles.driverCard}>
+              <CarBadge colorName={activeRide?.driver?.car?.color} size={48} />
               <View style={styles.driverMeta}>
                 <Text style={styles.driverName}>{driverName}</Text>
                 <Text style={styles.driverCar}>{carInfo || 'Автомобиль в пути'}</Text>
@@ -279,6 +281,7 @@ const styles = StyleSheet.create({
   },
   driverMeta: {
     flex: 1,
+    marginLeft: 12,
     marginRight: 12,
   },
   driverName: {

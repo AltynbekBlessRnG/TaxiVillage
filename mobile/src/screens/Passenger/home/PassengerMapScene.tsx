@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { darkMinimalMapStyle } from '../../../utils/mapStyle';
 import { colors } from '../../../theme/colors';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
+import { CarBadge } from '../../../components/Car/CarBadge';
 
 type Props = {
   mapRef: React.RefObject<MapView | null>;
@@ -20,6 +21,35 @@ type Props = {
   onRegionChangeComplete?: (region: any) => void;
   showMapPickPin?: boolean;
   showSearchingRadar?: boolean;
+};
+
+// A car where the driver is, in the colour of their car when it is the one
+// coming for you; free drivers nearby are small grey cars. Pins read as
+// places, and a red pin next to the route looked like a second destination.
+const CarMarker: React.FC<{
+  lat: number;
+  lng: number;
+  colorName?: string | null;
+  title?: string;
+  small?: boolean;
+}> = ({ lat, lng, colorName, title, small = false }) => {
+  // Android snapshots custom markers; stop re-rendering once the icon font
+  // has drawn, or every map frame repaints the bitmap.
+  const [tracks, setTracks] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setTracks(false), 600);
+    return () => clearTimeout(timer);
+  }, [colorName]);
+  return (
+    <Marker
+      coordinate={{ latitude: lat, longitude: lng }}
+      title={title}
+      anchor={{ x: 0.5, y: 0.5 }}
+      tracksViewChanges={tracks}
+    >
+      <CarBadge colorName={small ? null : colorName} size={small ? 30 : 40} />
+    </Marker>
+  );
 };
 
 const SearchingRadarMarker: React.FC<{ lat: number; lng: number }> = ({ lat, lng }) => {
@@ -138,7 +168,7 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
 
       {!activeRide && !activeCourierOrder
         ? nearbyDrivers.map((driver) => (
-            <Marker key={driver.id} coordinate={{ latitude: driver.lat, longitude: driver.lng }} title={driver.fullName} pinColor={colors.danger} />
+            <CarMarker key={driver.id} lat={driver.lat} lng={driver.lng} title={driver.fullName} small />
           ))
         : null}
 
@@ -167,7 +197,12 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
         <Marker coordinate={{ latitude: activeRide.toLat, longitude: activeRide.toLng }} title="Назначение" pinColor={colors.dangerStrong} />
       ) : null}
       {driverLocation ? (
-        <Marker coordinate={{ latitude: driverLocation.lat, longitude: driverLocation.lng }} title="Водитель" pinColor={colors.warning} />
+        <CarMarker
+          lat={driverLocation.lat}
+          lng={driverLocation.lng}
+          colorName={activeRide?.driver?.car?.color}
+          title="Водитель"
+        />
       ) : null}
 
       {activeCourierOrder?.pickupLat && activeCourierOrder?.pickupLng ? (

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
@@ -17,6 +17,7 @@ import { createChatSocket, Message as ChatSocketMessage } from '../../api/chatSo
 import { loadAuth } from '../../storage/authStorage';
 import { showChatSafetyActions } from '../../utils/chatSafety';
 import { showAlert } from '../../components/AppAlert';
+import { useAndroidKeyboardInset } from '../../hooks/useAndroidKeyboardInset';
 import { colors } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatScreen'>;
@@ -42,6 +43,8 @@ const mergeMessages = (current: Message[], incoming: Message[]) => {
 
 export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   const { rideId } = route.params;
+  const insets = useSafeAreaInsets();
+  const androidKeyboard = useAndroidKeyboardInset();
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -217,7 +220,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SafeAreaView edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
@@ -236,6 +239,14 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         style={styles.messagesList}
         contentContainerStyle={styles.messagesContainer}
         onContentSizeChange={() => scrollToBottom(false)}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Сообщений пока нет</Text>
+            <Text style={styles.emptyText}>
+              Напишите, если не видите друг друга: «я у ворот», «белая машина у магазина».
+            </Text>
+          </View>
+        }
         ListHeaderComponent={
           hasMore ? (
             <TouchableOpacity
@@ -251,7 +262,8 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         }
       />
 
-      <View style={styles.inputContainer}>
+      {/* Keep the field above Android's gesture bar and the iPhone home line. */}
+      <View style={[styles.inputContainer, { paddingBottom: 12 + insets.bottom + androidKeyboard }]}>
         {blockedUserIds.size > 0 ? (
           <Text style={styles.blockedNotice}>Заблокированные сообщения скрыты</Text>
         ) : null}
@@ -281,7 +293,10 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', marginHorizontal: 8, fontSize: 20, fontWeight: '800', color: colors.text },
   headerSpacer: { width: 72 },
   messagesList: { flex: 1 },
-  messagesContainer: { paddingHorizontal: 20, paddingBottom: 20 },
+  messagesContainer: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 20 },
+  emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  emptyText: { color: colors.textSecondary, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   loadMoreButton: {
     alignSelf: 'center',
     backgroundColor: colors.surface,

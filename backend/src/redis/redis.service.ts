@@ -97,6 +97,15 @@ export class RedisService implements OnApplicationShutdown {
     ]);
   }
 
+  /** Whether any socket of this user is connected right now. */
+  async isUserOnline(userId: string): Promise<boolean> {
+    const client = await this.getClient();
+    if (!client) {
+      return false;
+    }
+    return (await client.scard(this.userSocketsKey(userId))) > 0;
+  }
+
   async removeSocketPresence(socketId: string) {
     const client = await this.getClient();
     if (!client) {

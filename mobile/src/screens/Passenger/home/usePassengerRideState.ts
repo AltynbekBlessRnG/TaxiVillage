@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { showAlert } from '../../../components/AppAlert';
 import { apiClient } from '../../../api/client';
 import { loadAuth } from '../../../storage/authStorage';
 import { createRidesSocket } from '../../../api/socket';
@@ -169,7 +169,7 @@ export function usePassengerRideState(params: {
             const priceLine = finalPrice ? ` Стоимость: ${finalPrice} ₸.` : '';
             clearRideState();
             onReturnedToIdleRef.current?.();
-            Alert.alert('Поездка завершена', `Спасибо, что выбрали Zhetysu Go!${priceLine}`);
+            showAlert('Поездка завершена', `Спасибо, что выбрали Zhetysu Go!${priceLine}`);
             return;
           }
 

@@ -67,6 +67,10 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
   // Cleanup on service destruction
   async onModuleDestroy() {
     this.unsubscribeOfflinePresence?.();
+    for (const timer of this.pendingOffline.values()) {
+      clearTimeout(timer);
+    }
+    this.pendingOffline.clear();
     if (this.locationBatchTimer) {
       clearInterval(this.locationBatchTimer);
       await this.flushLocationBatch(); // Flush any remaining updates
@@ -128,8 +132,39 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
     this.locationCache.clear();
   }
 
-  private async handleUserPresenceOffline(userId: string) {
+  /**
+   * A dropped socket is not the driver leaving: phones lose signal between
+   * houses, a backgrounded app or a navigator in front can drop it for a while.
+   * Taking them off the line at once left drivers mid-ride marked offline and
+   * silently out of dispatch afterwards. Wait, and only then act if they are
+   * still gone and not carrying anyone.
+   */
+  private readonly OFFLINE_GRACE_MS = 2 * 60 * 1000;
+  private pendingOffline = new Map<string, NodeJS.Timeout>();
+
+  private handleUserPresenceOffline(userId: string) {
+    const existing = this.pendingOffline.get(userId);
+    if (existing) {
+      clearTimeout(existing);
+    }
+    const timer = setTimeout(() => {
+      this.pendingOffline.delete(userId);
+      void this.takeOfflineIfStillGone(userId).catch((error) =>
+        this.logger.warn(`Offline check failed for ${userId}: ${String(error)}`),
+      );
+    }, this.OFFLINE_GRACE_MS);
+    timer.unref?.();
+    this.pendingOffline.set(userId, timer);
+  }
+
+  private async takeOfflineIfStillGone(userId: string) {
+    if (await this.redisService.isUserOnline(userId)) {
+      return;
+    }
     this.activeRideCache.delete(userId);
+    if (await this.getActiveRideId(userId)) {
+      return;
+    }
     await Promise.all([
       this.redisService.clearCachedLocation('driver', userId),
       this.redisService.clearCachedLocation('courier', userId),

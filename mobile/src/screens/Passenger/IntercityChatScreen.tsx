@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { apiClient } from '../../api/client';
 import {
@@ -22,6 +22,7 @@ import { loadAuth } from '../../storage/authStorage';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showChatSafetyActions } from '../../utils/chatSafety';
+import { useAndroidKeyboardInset } from '../../hooks/useAndroidKeyboardInset';
 import { colors } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityChat'>;
@@ -42,6 +43,8 @@ const mergeMessages = (current: IntercityMessage[], incoming: IntercityMessage[]
 
 export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const { threadType, threadId, title } = route.params;
+  const insets = useSafeAreaInsets();
+  const androidKeyboard = useAndroidKeyboardInset();
   const [messages, setMessages] = useState<IntercityMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -257,7 +260,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <SafeAreaView edges={['top']}>
       <View style={styles.header}>
@@ -292,7 +295,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       />
 
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { paddingBottom: 12 + insets.bottom + androidKeyboard }]}>
         <TextInput
           style={styles.textInput}
           value={newMessage}
