@@ -167,7 +167,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
         <InlineLabel label="Маршрут" value={`${order?.fromCity || '-'} → ${order?.toCity || '-'}`} />
         <InlineLabel label="Выезд" value={formatIntercityDateTime(order?.departureAt)} />
         <InlineLabel label="Мест" value={String(order?.seats || 1)} />
-        <InlineLabel label="Цена" value={`${Math.round(Number(order?.price || 0))} тг`} accentColor={colors.accent} />
+        <InlineLabel label="Цена" value={`${Math.round(Number(order?.price || 0))} ₸`} accentColor={colors.accent} />
         {order?.baggage ? <InlineLabel label="Багаж" value={order.baggage} /> : null}
         {order?.comment ? <InlineLabel label="Комментарий" value={order.comment} /> : null}
       </ServiceCard>

@@ -105,7 +105,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
         ) : null}
         <InlineLabel label="Авто" value={car} />
         <InlineLabel label="Выезд" value={formatTripDeparture(departureAt, departWhenFull)} />
-        <InlineLabel label="Цена за место" value={`${pricePerSeat} тг`} accentColor={colors.accent} />
+        <InlineLabel label="Цена за место" value={`${pricePerSeat} ₸`} accentColor={colors.accent} />
         <InlineLabel label="Свободно мест" value={`${seatsRemaining} из ${seatCapacity}`} />
         <InlineLabel label="Салон" value={womenOnly ? 'Только женщины' : 'Любой'} />
         <InlineLabel label="Багаж" value={baggageSpace ? 'Есть место для багажа' : 'Без багажа'} />
@@ -155,7 +155,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
         />
         <View style={styles.totalCard}>
           <Text style={styles.totalLabel}>Итого к брони</Text>
-          <Text style={styles.totalValue}>{Math.round(total)} тг</Text>
+          <Text style={styles.totalValue}>{Math.round(total)} ₸</Text>
         </View>
       </ServiceCard>
 

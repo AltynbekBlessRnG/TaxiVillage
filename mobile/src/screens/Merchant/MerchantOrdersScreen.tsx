@@ -256,7 +256,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                 : statusLabels[order.status] || order.status}
             </Text>
             <View style={[styles.statusBadge, route.params?.orderId === order.id && styles.statusBadgeActive]}>
-              <Text style={styles.statusBadgeText}>{Math.round(Number(order.totalPrice || 0))} тг</Text>
+              <Text style={styles.statusBadgeText}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
             </View>
           </View>
           <InlineLabel label="Клиент" value={order.passenger?.fullName || order.passenger?.user?.phone || 'Пассажир'} />
@@ -265,7 +265,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
             <InlineLabel
               key={item.id}
               label={`${item.qty} x ${item.name}`}
-              value={`${Math.round(Number(item.price || 0))} тг`}
+              value={`${Math.round(Number(item.price || 0))} ₸`}
             />
           ))}
           {order.status === 'SEARCHING_DRIVER' ? (

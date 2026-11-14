@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors } from '../../theme/colors';
+import { formatPhoneInput } from '../../utils/phone';
 
 const { width } = Dimensions.get('window');
 // Most of a phone, but not a wall of menu on a tablet or an unfolded phone.
@@ -135,7 +136,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
             </View>
             <View style={styles.headerTextWrap}>
               <Text style={styles.name}>{profile?.fullName || profile?.phone || 'Водитель'}</Text>
-              {profile?.phone ? <Text style={styles.phone}>{profile.phone}</Text> : null}
+              {profile?.phone ? <Text style={styles.phone}>{formatPhoneInput(profile.phone)}</Text> : null}
             </View>
           </View>
           

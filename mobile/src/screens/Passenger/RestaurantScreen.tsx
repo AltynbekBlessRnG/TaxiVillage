@@ -221,41 +221,29 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.heroMetaChip}>
               <Text style={styles.heroMetaChipText}>{merchant?.etaMinutes || 35} мин</Text>
             </View>
-            <View style={styles.heroMetaChip}>
-              <Text style={styles.heroMetaChipText}>★ {Number(merchant?.rating || 5).toFixed(1)}</Text>
-            </View>
+            {Number(merchant?.rating) > 0 ? (
+              <View style={styles.heroMetaChip}>
+                <Text style={styles.heroMetaChipText}>★ {Number(merchant?.rating).toFixed(1)}</Text>
+              </View>
+            ) : null}
           </View>
           <View style={styles.heroContent}>
             <Text style={styles.heroTitle}>{merchant?.name || restaurantName}</Text>
             <Text style={styles.heroSubtitle} numberOfLines={1}>
-              {merchant?.cuisine || 'Кухня'} • от {Math.round(Number(merchant?.minOrder || 0))} тг
+              {[
+                merchant?.cuisine,
+                Number(merchant?.minOrder) > 0 ? `заказ от ${Math.round(Number(merchant.minOrder))} ₸` : null,
+              ].filter(Boolean).join(' • ')}
             </Text>
           </View>
         </FoodCoverArt>
 
-        <View style={styles.quickFactsRow}>
-          <View style={styles.quickFactCard}>
-            <Text style={styles.quickFactValue}>{categories.length}</Text>
-            <Text style={styles.quickFactLabel}>категорий</Text>
-          </View>
-          <View style={styles.quickFactCard}>
-            <Text style={styles.quickFactValue}>
-              {categories.reduce((sum: number, category: any) => sum + (category.items?.length || 0), 0)}
-            </Text>
-            <Text style={styles.quickFactLabel}>блюд</Text>
-          </View>
-          <View style={styles.quickFactCard}>
-            <Text style={styles.quickFactValue}>{Math.round(Number(merchant?.minOrder || 0))}</Text>
-            <Text style={styles.quickFactLabel}>мин. чек</Text>
-          </View>
-        </View>
-
+        {/* A backup line to the café only means something when there is a number. */}
+        {merchant?.whatsAppPhone ? (
         <View style={styles.contactRow}>
           <View style={styles.contactInfo}>
             <Text style={styles.contactLabel}>Резервная связь с заведением</Text>
-            <Text style={styles.contactValue}>
-              {merchant?.whatsAppPhone || 'Номер пока не указан'}
-            </Text>
+            <Text style={styles.contactValue}>{merchant.whatsAppPhone}</Text>
           </View>
           {merchant?.whatsAppPhone ? (
             <TouchableOpacity
@@ -289,6 +277,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
             </TouchableOpacity>
           ) : null}
         </View>
+        ) : null}
 
         {categories.length > 0 ? (
           <ScrollView
@@ -363,7 +352,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                       {item.description || 'Без описания'}
                     </Text>
                     <View style={styles.menuBottomRow}>
-                    <Text style={styles.menuPrice}>{Math.round(Number(item.price))} тг</Text>
+                    <Text style={styles.menuPrice}>{Math.round(Number(item.price))} ₸</Text>
                       <View style={styles.quantityActions}>
                         {qty > 0 ? (
                           <TouchableOpacity
@@ -404,7 +393,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
       </ScrollView>
 
       <PrimaryButton
-        title={totalItems > 0 ? `Корзина • ${totalItems} • ${Math.round(totalPrice)} тг` : 'Корзина пуста'}
+        title={totalItems > 0 ? `Корзина • ${totalItems} • ${Math.round(totalPrice)} ₸` : 'Корзина пуста'}
         onPress={() =>
           totalItems > 0
             ? navigation.navigate('Cart', {
@@ -505,33 +494,6 @@ const styles = StyleSheet.create({
     color: colors.foodTextSoft,
     fontSize: 13,
     fontWeight: '700',
-  },
-  quickFactsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
-  },
-  quickFactCard: {
-    flex: 1,
-    minHeight: 74,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  quickFactValue: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
-    marginBottom: 4,
-  },
-  quickFactLabel: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
   },
   categoryRailWrap: {
     marginBottom: 16,

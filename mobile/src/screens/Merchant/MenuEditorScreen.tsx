@@ -488,7 +488,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                   </Text>
                   </View>
                 </View>
-                <Text style={styles.itemSummaryPrice}>{Math.round(Number(item.price))} тг</Text>
+                <Text style={styles.itemSummaryPrice}>{Math.round(Number(item.price))} ₸</Text>
                 <View style={styles.itemActionsRow}>
                   <TouchableOpacity
                     style={[styles.itemActionButton, styles.itemMoveButton]}

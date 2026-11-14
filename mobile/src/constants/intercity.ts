@@ -1,12 +1,19 @@
+// Trips start and end around Usharal, so its own district and the usual
+// destinations come first; the rest of the country follows.
 export const INTERCITY_CITIES = [
+  'Ушарал',
   'Алматы',
+  'Талдыкорган',
+  'Алаколь',
+  'Достык',
+  'Аягоз',
+  'Кабанбай',
+  'Коктума',
   'Астана',
   'Шымкент',
   'Караганда',
   'Тараз',
-  'Талдыкорган',
   'Конаев',
-  'Алаколь',
   'Капчагай',
   'Семей',
   'Павлодар',

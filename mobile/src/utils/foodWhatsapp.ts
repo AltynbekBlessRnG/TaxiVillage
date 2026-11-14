@@ -24,7 +24,7 @@ export function buildWhatsAppOrderMessage({
 }: Omit<WhatsAppOrderParams, 'phone'>) {
   const hasItems = items.length > 0;
   const lines = items.map(
-    (item, index) => `${index + 1}. ${item.name} x${item.qty} — ${Math.round(Number(item.price) * item.qty)} тг`,
+    (item, index) => `${index + 1}. ${item.name} x${item.qty} — ${Math.round(Number(item.price) * item.qty)} ₸`,
   );
   const orderLink = orderId ? `zhetysu://merchant-orders/${orderId}` : null;
 
@@ -34,7 +34,7 @@ export function buildWhatsAppOrderMessage({
     hasItems ? 'Состав заказа:' : null,
     ...(hasItems ? lines : []),
     hasItems ? '' : null,
-    hasItems ? `Итого по блюдам: ${Math.round(total)} тг` : null,
+    hasItems ? `Итого по блюдам: ${Math.round(total)} ₸` : null,
     address ? `Адрес доставки: ${address}` : null,
     comment?.trim() ? `Комментарий: ${comment.trim()}` : null,
     orderLink ? `Ссылка на заказ в приложении: ${orderLink}` : null,

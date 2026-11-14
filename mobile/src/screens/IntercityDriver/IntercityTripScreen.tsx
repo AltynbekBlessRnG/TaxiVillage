@@ -58,11 +58,11 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
   const [trip, setTrip] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [fromCity, setFromCity] = useState('Алматы');
-  const [toCity, setToCity] = useState('Астана');
+  const [fromCity, setFromCity] = useState('Ушарал');
+  const [toCity, setToCity] = useState('Алматы');
   const [date, setDate] = useState(defaultDate);
   const [time, setTime] = useState('09:00');
-  const [pricePerSeat, setPricePerSeat] = useState('18000');
+  const [pricePerSeat, setPricePerSeat] = useState('');
   const [seatCapacity, setSeatCapacity] = useState('4');
   const [comment, setComment] = useState('');
   const [womenOnly, setWomenOnly] = useState(false);
@@ -165,6 +165,10 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const createTrip = async () => {
+    if (!(Number(pricePerSeat) > 0)) {
+      setModal({ visible: true, title: 'Межгород', message: 'Укажите цену за место' });
+      return;
+    }
     setSaving(true);
     try {
       const departureAt = composeIntercityDepartureAt(date, time);
@@ -312,7 +316,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             value={pricePerSeat}
             onChangeText={setPricePerSeat}
             keyboardType="number-pad"
-            placeholder="Цена за место"
+            placeholder="Цена за место, ₸"
             placeholderTextColor={colors.textTertiary}
           />
           <TextInput
@@ -390,7 +394,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       <ServiceCard>
         <InlineLabel label="Статус" value={statusLabels[trip?.status] || 'Рейс'} accentColor={colors.accent} />
         <InlineLabel label="Выезд" value={formatTripDeparture(trip?.departureAt, trip?.departWhenFull)} />
-        <InlineLabel label="Цена за место" value={`${Math.round(Number(trip?.pricePerSeat || 0))} тг`} />
+        <InlineLabel label="Цена за место" value={`${Math.round(Number(trip?.pricePerSeat || 0))} ₸`} />
         <InlineLabel label="Свободно мест" value={`${freeSeatsLeft} из ${seatCapacityTotal}`} accentColor={colors.accent} />
         <InlineLabel label="Салон" value={trip?.womenOnly ? 'Женский' : 'Любой'} />
         <InlineLabel label="Багаж" value={trip?.baggageSpace ? 'Есть место' : 'Без багажа'} />
@@ -465,7 +469,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.bookingInfo}>
                 <Text style={styles.bookingName}>{booking.passenger?.fullName || booking.passenger?.user?.phone || 'Пассажир'}</Text>
                 <Text style={styles.bookingMeta}>
-                  {booking.seatsBooked} мест • {Math.round(Number(booking.totalPrice || 0))} тг
+                  {booking.seatsBooked} мест • {Math.round(Number(booking.totalPrice || 0))} ₸
                 </Text>
                 <Text style={styles.bookingMeta}>Телефон: {booking.passenger?.user?.phone || '-'}</Text>
                 {formatCancelRecord(booking.passengerCancelCount) ? (

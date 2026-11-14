@@ -31,13 +31,14 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
   const dateOptions = useMemo(() => buildIntercityDateOptions(10), []);
   const defaultDate = dateOptions[1]?.value || dateOptions[0]?.value;
   const defaultTime = '09:00';
-  const [fromCity, setFromCity] = useState('Алматы');
-  const [toCity, setToCity] = useState('Астана');
+  const [fromCity, setFromCity] = useState('Ушарал');
+  const [toCity, setToCity] = useState('Алматы');
   const [date, setDate] = useState(defaultDate);
   const [time, setTime] = useState(defaultTime);
   const [seats, setSeats] = useState('2');
   const [baggage, setBaggage] = useState('1 чемодан');
-  const [price, setPrice] = useState('18000');
+  // No suggested fare: a made-up number reads as the going rate.
+  const [price, setPrice] = useState('');
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeOrder, setActiveOrder] = useState<any>(null);
@@ -131,6 +132,9 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
     setLoading(true);
     try {
       validateRoute();
+      if (!(Number(price) > 0)) {
+        throw new Error('Напишите, сколько готовы заплатить за место');
+      }
       const departureAt = composeIntercityDepartureAt(date, time);
       const response = await apiClient.post('/intercity-orders', {
         fromCity,
@@ -257,13 +261,15 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           })}
         </View>
 
+        <Text style={styles.sectionLabel}>Ваша цена за место, ₸</Text>
         <TextInput
           style={styles.input}
           value={price}
-          onChangeText={setPrice}
+          onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
-          placeholder="Цена"
+          placeholder="Например, 10000"
           placeholderTextColor={colors.textTertiary}
+          accessibilityLabel="Ваша цена за место в тенге"
         />
         <TextInput
           style={[styles.input, styles.commentInput]}

@@ -96,7 +96,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
               value={maxPriceDraft}
               onChangeText={setMaxPriceDraft}
               keyboardType="number-pad"
-              placeholder="тг"
+              placeholder="₸"
               placeholderTextColor={colors.textTertiary}
             />
           </View>
@@ -147,7 +147,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
               <Text style={styles.routeText}>{offer.fromCity} → {offer.toCity}</Text>
               <Text style={styles.departureText}>{formatTripDeparture(offer.departureAt, offer.departWhenFull)}</Text>
             </View>
-            <Text style={styles.priceText}>{Math.round(Number(offer.pricePerSeat || 0))} тг</Text>
+            <Text style={styles.priceText}>{Math.round(Number(offer.pricePerSeat || 0))} ₸</Text>
           </View>
 
           <View style={styles.bottomRow}>

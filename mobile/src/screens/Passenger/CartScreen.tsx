@@ -54,7 +54,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             <View key={item.menuItemId} style={styles.row}>
               <View style={styles.rowMeta}>
                 <Text style={styles.rowTitle}>{item.name}</Text>
-                <Text style={styles.rowSubtitle}>{Math.round(Number(item.price) * item.qty)} тг</Text>
+                <Text style={styles.rowSubtitle}>{Math.round(Number(item.price) * item.qty)} ₸</Text>
               </View>
               <View style={styles.stepper}>
                 <TouchableOpacity
@@ -85,15 +85,15 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       <ServiceCard compact>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Сумма блюд</Text>
-          <Text style={styles.totalValue}>{subtotal} тг</Text>
+          <Text style={styles.totalValue}>{subtotal} ₸</Text>
         </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Доставка</Text>
-          <Text style={styles.totalValue}>{delivery} тг</Text>
+          <Text style={styles.totalValue}>{delivery} ₸</Text>
         </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabelAccent}>Итого</Text>
-          <Text style={styles.totalValueAccent}>{total} тг</Text>
+          <Text style={styles.totalValueAccent}>{total} ₸</Text>
         </View>
       </ServiceCard>
 

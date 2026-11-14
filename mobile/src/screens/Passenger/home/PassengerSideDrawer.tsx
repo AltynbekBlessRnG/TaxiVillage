@@ -13,6 +13,7 @@ import { TouchableOpacity } from '../../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveApiAssetUrl } from '../../../utils/assets';
 import { colors } from '../../../theme/colors';
+import { formatPhoneInput } from '../../../utils/phone';
 
 const { width } = Dimensions.get('window');
 // Most of a phone, but not a wall of menu on a tablet or an unfolded phone.
@@ -94,7 +95,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
           </View>
           <View style={styles.headerTextWrap}>
             <Text style={styles.drName}>{fullName || phone || 'Профиль'}</Text>
-            {phone ? <Text style={styles.drPhone}>{phone}</Text> : null}
+            {phone ? <Text style={styles.drPhone}>{formatPhoneInput(phone)}</Text> : null}
           </View>
         </View>
       </View>

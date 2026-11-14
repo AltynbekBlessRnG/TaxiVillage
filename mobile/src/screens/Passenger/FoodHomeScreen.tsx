@@ -64,7 +64,7 @@ const FOOD_CATEGORIES: Array<{
 const QUICK_FILTERS: Array<{ id: QuickFilterId; label: string }> = [
   { id: 'fast', label: 'До 30 мин' },
   { id: 'rating', label: 'Рейтинг 4.5+' },
-  { id: 'budget', label: 'от 1500 тг' },
+  { id: 'budget', label: 'от 1500 ₸' },
 ];
 
 function getCategoryMatches(restaurant: RestaurantSummary) {
@@ -133,7 +133,18 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
     [restaurants],
   );
 
-  const featuredRestaurant = enrichedRestaurants[0] ?? null;
+  // With a single place the "pick of the day" would just repeat the card below.
+  const featuredRestaurant = enrichedRestaurants.length > 1 ? enrichedRestaurants[0] : null;
+
+  // Only kinds of food someone in town actually cooks: a «Суши» chip with no
+  // sushi place behind it is a dead end, not a choice.
+  const availableCategories = useMemo(
+    () => FOOD_CATEGORIES.filter((category) => category.id === 'all'
+      || enrichedRestaurants.some((restaurant) => restaurant.categories.includes(category.id))),
+    [enrichedRestaurants],
+  );
+  // Filters only sort between places; with one or none there is nothing to sort.
+  const showFilters = enrichedRestaurants.length > 1;
 
   const filteredRestaurants = useMemo(() => {
     return enrichedRestaurants.filter((restaurant) => {
@@ -209,21 +220,24 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
               <View style={styles.featuredMetaRow}>
                 <Text style={styles.featuredChip}>{featuredRestaurant.etaMinutes || 35} мин</Text>
+                {Number(featuredRestaurant.rating) > 0 ? (
                 <Text style={styles.featuredChip}>
-                  ★ {Number(featuredRestaurant.rating || 5).toFixed(1)}
+                  ★ {Number(featuredRestaurant.rating).toFixed(1)}
                 </Text>
+                ) : null}
               </View>
             </View>
           </FoodCoverArt>
         </TouchableOpacity>
       ) : null}
 
+      {availableCategories.length > 1 ? (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoryRail}
       >
-        {FOOD_CATEGORIES.map((category) => {
+        {availableCategories.map((category) => {
           const active = activeCategory === category.id;
           return (
             <TouchableOpacity
@@ -241,7 +255,9 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
           );
         })}
       </ScrollView>
+      ) : null}
 
+      {showFilters ? (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -262,12 +278,17 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
           );
         })}
       </ScrollView>
+      ) : null}
 
       {filteredRestaurants.length === 0 ? (
         <View style={styles.emptyBlock}>
-          <Text style={styles.emptyTitle}>Ничего не нашлось</Text>
+          <Text style={styles.emptyTitle}>
+            {restaurants.length === 0 ? 'Заведения скоро появятся' : 'Ничего не нашлось'}
+          </Text>
           <Text style={styles.emptyText}>
-            Сними фильтр или вернись в категорию `Все`, чтобы увидеть больше заведений.
+            {restaurants.length === 0
+              ? 'Кафе Ушарала подключаются к Zhetysu Go. Пока можно заказать такси или курьера.'
+              : 'Уберите фильтр или выберите «Все», чтобы увидеть остальные заведения.'}
           </Text>
         </View>
       ) : null}
@@ -292,9 +313,11 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
             imageStyle={styles.restaurantImageInner}
           >
             <View style={styles.restaurantImageOverlay} />
-            <View style={styles.ratingBadge}>
-              <Text style={styles.ratingBadgeText}>★ {Number(restaurant.rating || 5).toFixed(1)}</Text>
-            </View>
+            {Number(restaurant.rating) > 0 ? (
+              <View style={styles.ratingBadge}>
+                <Text style={styles.ratingBadgeText}>★ {Number(restaurant.rating).toFixed(1)}</Text>
+              </View>
+            ) : null}
           </FoodCoverArt>
 
           <View style={styles.restaurantBody}>
@@ -314,7 +337,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <View style={styles.restaurantMutedPill}>
                 <Text style={styles.restaurantMutedText}>
-                  от {Math.round(Number(restaurant.minOrder || 0))} тг
+                  от {Math.round(Number(restaurant.minOrder || 0))} ₸
                 </Text>
               </View>
             </View>

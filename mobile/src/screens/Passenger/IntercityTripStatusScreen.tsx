@@ -152,7 +152,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
         <InlineLabel label="Телефон" value={order?.trip?.driver?.user?.phone || '-'} />
         <InlineLabel label="Выезд" value={formatTripDeparture(order?.trip?.departureAt, order?.trip?.departWhenFull)} accentColor={colors.accent} />
         <InlineLabel label="Мест" value={String(order?.seatsBooked || 1)} />
-        <InlineLabel label="Сумма" value={`${Math.round(Number(order?.totalPrice || 0))} тг`} />
+        <InlineLabel label="Сумма" value={`${Math.round(Number(order?.totalPrice || 0))} ₸`} />
       </ServiceCard>
 
       {order?.status === 'CANCELED' ? (

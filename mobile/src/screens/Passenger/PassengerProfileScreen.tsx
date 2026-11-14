@@ -20,6 +20,7 @@ import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors } from '../../theme/colors';
+import { formatPhoneInput } from '../../utils/phone';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PassengerProfile'>;
 
@@ -259,7 +260,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             </TouchableOpacity>
             <Text style={styles.fullName}>{profile.fullName}</Text>
-            <Text style={styles.phone}>{profile.phone || 'Номер не указан'}</Text>
+            <Text style={styles.phone}>{profile.phone ? formatPhoneInput(profile.phone) : 'Номер не указан'}</Text>
             <Text style={styles.avatarHint}>Нажми на аватарку, чтобы изменить фото</Text>
           </View>
 

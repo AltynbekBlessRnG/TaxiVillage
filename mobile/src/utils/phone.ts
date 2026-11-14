@@ -21,6 +21,13 @@ export function extractNationalDigits(input: string): string {
     if (digits.startsWith('7')) {
       digits = digits.slice(1);
     }
+    // Someone who types the whole `77051234567` key by key gets their first 7
+    // shown as `+7 7…`, so the eleventh digit arrives with one 7 too many.
+    // Every national number here starts with 7: a leading `77`/`87` past ten
+    // digits is the country code typed out, not a digit to lose at the end.
+    if (digits.length > NATIONAL_LENGTH && /^[78]7/.test(digits)) {
+      digits = digits.slice(1);
+    }
   } else if (digits.startsWith('8')) {
     // `8` and `7` are both used as the trunk/country prefix in everyday writing.
     digits = digits.slice(1);
