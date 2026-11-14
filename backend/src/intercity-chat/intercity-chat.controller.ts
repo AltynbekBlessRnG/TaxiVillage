@@ -3,6 +3,7 @@ import { IsIn, IsString, MaxLength } from 'class-validator';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/roles.guard';
 import { IntercityChatService, IntercityThreadType } from './intercity-chat.service';
+import { IntercityChatGateway } from './intercity-chat.gateway';
 
 class SendIntercityMessageDto {
   @IsIn(['ORDER', 'BOOKING', 'TRIP'])
@@ -26,7 +27,10 @@ class MarkIntercityMessagesReadDto {
 
 @Controller('intercity-chat')
 export class IntercityChatController {
-  constructor(private readonly intercityChatService: IntercityChatService) {}
+  constructor(
+    private readonly intercityChatService: IntercityChatService,
+    private readonly intercityChatGateway: IntercityChatGateway,
+  ) {}
 
   @Get('messages')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -45,13 +49,19 @@ export class IntercityChatController {
 
   @Post('send')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
-  sendMessage(@Req() req: any, @Body() dto: SendIntercityMessageDto) {
-    return this.intercityChatService.sendMessage(
+  async sendMessage(@Req() req: any, @Body() dto: SendIntercityMessageDto) {
+    const message = await this.intercityChatService.sendMessage(
       req.user.userId,
       dto.threadType,
       dto.threadId,
       dto.content,
     );
+    // The app sends over HTTP; without this only the sender saw the message
+    // until the other side reopened the thread.
+    this.intercityChatGateway.server
+      ?.to(`${dto.threadType}:${dto.threadId}`)
+      .emit('intercity-message:sent', message);
+    return message;
   }
 
   @Post('mark-read')

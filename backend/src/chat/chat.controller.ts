@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Query, Req, UseGuards } from '@nestjs/common';
 import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { ChatService } from './chat.service';
+import { ChatGateway } from './chat.gateway';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/roles.guard';
 import { MessageSender } from '@prisma/client';
@@ -17,7 +18,10 @@ class SendMessageDto {
 
 @Controller('chat')
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly chatGateway: ChatGateway,
+  ) {}
 
   @Get('messages/:rideId')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -39,10 +43,15 @@ export class ChatController {
   async sendMessage(@Body() data: SendMessageDto, @Req() req: any) {
     const userId: string = req.user.userId;
     const rideId: string = req.params.rideId;
-    return this.chatService.sendMessage(userId, rideId, {
+    const message = await this.chatService.sendMessage(userId, rideId, {
       content: data.content,
       receiverType: data.receiverType ?? MessageSender.DRIVER,
     });
+    // The app sends over HTTP, so the room has to hear about it from here too:
+    // only the socket path broadcast before, and the other side saw a new
+    // message only after reopening the chat.
+    this.chatGateway.server?.to(`ride:${rideId}`).emit('message:sent', message);
+    return message;
   }
 
   @Post('mark-read/:rideId')
