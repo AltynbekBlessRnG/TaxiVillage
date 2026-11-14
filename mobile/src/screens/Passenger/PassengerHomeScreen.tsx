@@ -148,6 +148,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [reduceMotion, setScreenState]);
 
   const {
+    locateNow,
     userProfile,
     refreshProfile,
     profileReady,
@@ -472,6 +473,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const recenterMap = () => {
     if (!userLocation) {
+      void locateNow();
       return;
     }
 

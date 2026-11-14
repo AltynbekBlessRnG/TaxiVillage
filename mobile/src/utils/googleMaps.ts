@@ -69,6 +69,8 @@ function cleanAddressPart(value?: string) {
   }
 
   return value
+    // Google prefixes some Usharal streets with "р." - nobody says it aloud.
+    .replace(/^\s*р\.\s*/i, '')
     .replace(/\b\d{6}\b/g, '')
     .replace(/,\s*Казахстан\b/gi, '')
     .replace(/\bКазахстан\b/gi, '')

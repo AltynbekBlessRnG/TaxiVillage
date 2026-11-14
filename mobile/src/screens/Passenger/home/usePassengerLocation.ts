@@ -109,7 +109,30 @@ export function usePassengerLocation(params: {
     init().catch(askForPickup);
   }, [refreshProfile]);
 
+  // The my-location button: with no fix yet it must try again rather than do
+  // nothing, or someone who walked to a window has no way to retry.
+  const locateNow = useCallback(async () => {
+    const permission = await Location.requestForegroundPermissionsAsync().catch(() => null);
+    if (permission?.status !== 'granted') {
+      askForPickup();
+      return false;
+    }
+    const position = await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      10000,
+    ).catch(() => null);
+    if (!position) {
+      return false;
+    }
+    const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+    setUserLocation(coords);
+    setMapCenter(coords);
+    await onResolvedCurrentLocationRef.current?.(coords);
+    return true;
+  }, []);
+
   return {
+    locateNow,
     userProfile,
     refreshProfile,
     profileReady,

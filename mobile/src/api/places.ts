@@ -56,18 +56,28 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
 /**
  * What to write in the address field for a point the person picked on the map.
  *
- * Our own directory goes first: it is the only source that knows the village
- * by the names people use. Google is the fallback for anything outside it, and
- * it is allowed to say nothing at all - which is what it does around Usharal,
- * where its only answer is a Plus Code.
+ * A house number is what a driver needs, and Google now has them for most of
+ * Usharal ("Омарова 12а"), so it goes first. Our own directory still names the
+ * spot when someone stands at a landmark people know, and it is the answer
+ * whenever Google has no house there - where Google's only reply would be a
+ * Plus Code, which never reaches the screen.
  */
 export async function resolveAddressForPoint(lat: number, lng: number): Promise<string> {
-  const nearest = await fetchNearestPlace(lat, lng);
+  const [nearest, geocoded] = await Promise.all([
+    fetchNearestPlace(lat, lng),
+    reverseGeocodeWithGoogle(lat, lng).catch(() => ''),
+  ]);
+
+  const house = /\d/.test(geocoded) ? geocoded : '';
+  if (house) {
+    const landmark = nearest?.place;
+    return landmark && landmark.distanceM <= 40 ? `${landmark.name}, ${house}` : house;
+  }
+
   if (nearest?.label) {
     return nearest.label;
   }
 
-  const geocoded = await reverseGeocodeWithGoogle(lat, lng).catch(() => '');
   if (geocoded) {
     return geocoded;
   }

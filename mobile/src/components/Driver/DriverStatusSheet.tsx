@@ -214,11 +214,82 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
   // change and the driver had to reopen it to reach the next button.
   const activeOrderId = currentRide?.id ?? currentCourierOrder?.id ?? null;
 
+  // The order card follows the finger like the shift sheet: the details sit
+  // under the main button, and collapsing slides them below the screen edge.
+  // 0 collapsed, 1 expanded.
+  const activeProgress = useRef(new Animated.Value(0)).current;
+  const activeProgressValue = useRef(0);
+  const activeDragOrigin = useRef(0);
+  const [detailsHeight, setDetailsHeight] = useState(0);
+  const activeMeasuredHeight = useRef(0);
+  const activeTravel = Math.max(1, detailsHeight);
+
+  const reportActiveHeight = useCallback(
+    (expand: boolean) => {
+      const visible = activeMeasuredHeight.current - (expand ? 0 : detailsHeight);
+      if (visible > 0) {
+        onHeightChange?.(visible);
+      }
+    },
+    [detailsHeight, onHeightChange],
+  );
+
+  const settleActive = useCallback(
+    (expand: boolean) => {
+      setIsActiveExpanded(expand);
+      activeProgressValue.current = expand ? 1 : 0;
+      Animated.spring(activeProgress, {
+        toValue: expand ? 1 : 0,
+        useNativeDriver: true,
+        damping: 22,
+        stiffness: 240,
+        mass: 1,
+      }).start(({ finished }) => {
+        if (finished) {
+          reportActiveHeight(expand);
+        }
+      });
+    },
+    [activeProgress, reportActiveHeight],
+  );
+
+  const activeDragResponder = useMemo(
+    () =>
+      PanResponder.create({
+        // Capture so the buttons inside don't swallow a drag that starts on
+        // them; a tap has no vertical travel and still reaches them.
+        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+          Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          activeProgress.stopAnimation();
+          activeDragOrigin.current = activeProgressValue.current;
+        },
+        onPanResponderMove: (_event, gesture) => {
+          const next = Math.min(1, Math.max(0, activeDragOrigin.current - gesture.dy / activeTravel));
+          activeProgressValue.current = next;
+          activeProgress.setValue(next);
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.vy < -0.4) {
+            settleActive(true);
+          } else if (gesture.vy > 0.4) {
+            settleActive(false);
+          } else {
+            settleActive(activeProgressValue.current > 0.5);
+          }
+        },
+      }),
+    [activeProgress, activeTravel, settleActive],
+  );
+
   useEffect(() => {
     if (activeOrderId) {
       setIsActiveExpanded(false);
+      activeProgressValue.current = 0;
+      activeProgress.setValue(0);
     }
-  }, [activeOrderId]);
+  }, [activeOrderId, activeProgress]);
 
   if (currentRide || currentCourierOrder) {
     const rideStatus = currentRide?.status;
@@ -242,206 +313,190 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
     const primaryAction = compactActions.find((action) => action.placement === 'primary');
     const cancelAction = compactActions.find((action) => action.placement === 'cancel');
 
+    // The headline is where the driver is heading right now, and the line
+    // above it says what that step is, so a glance from the road is enough.
+    const carrying = rideStatus === 'IN_PROGRESS'
+      || courierStatus === 'TO_RECIPIENT'
+      || courierStatus === 'DELIVERING';
+    const stepLabel = currentRide
+      ? rideStatus === 'DRIVER_ARRIVED'
+        ? 'Ждёте клиента'
+        : carrying
+          ? 'Везёте клиента'
+          : 'Едете к клиенту'
+      : carrying
+        ? 'Везёте посылку'
+        : 'Заберите посылку';
+    const headlineAddress = currentRide
+      ? (carrying ? currentRide?.toAddress : currentRide?.fromAddress) || '—'
+      : (carrying ? currentCourierOrder?.dropoffAddress : currentCourierOrder?.pickupAddress) || '—';
+    const price = Math.round(
+      Number(
+        currentRide?.finalPrice ??
+          currentRide?.estimatedPrice ??
+          currentCourierOrder?.estimatedPrice ??
+          0,
+      ),
+    );
+    const routePoints: Array<{ label: string; address: string; color: string; landmark?: boolean }> = currentRide
+      ? [
+          {
+            label: 'Откуда',
+            address: currentRide?.fromAddress || '—',
+            color: colors.info,
+            landmark: currentRide?.pickupLocationPrecision === 'LANDMARK_TEXT',
+          },
+          ...(currentRide?.stops ?? []).map((stop: any, index: number) => ({
+            label: `Заезд ${index + 1}`,
+            address: stop.address,
+            color: colors.foodStrong,
+          })),
+          {
+            label: 'Куда',
+            address: currentRide?.toAddress || '—',
+            color: colors.danger,
+            landmark: currentRide?.dropoffLocationPrecision === 'LANDMARK_TEXT',
+          },
+        ]
+      : [
+          { label: 'Забрать', address: currentCourierOrder?.pickupAddress || '—', color: colors.info },
+          { label: 'Отвезти', address: currentCourierOrder?.dropoffAddress || '—', color: colors.danger },
+        ];
+
+    const activeShift = activeProgress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [detailsHeight, 0],
+    });
+    const detailsOpacity = activeProgress.interpolate({
+      inputRange: [0.2, 1],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    });
+
     return (
-      <View
-        style={styles.container}
-        onLayout={handleLayout}
+      <Animated.View
+        style={[
+          styles.container,
+          detailsHeight > 0 ? { transform: [{ translateY: activeShift }] } : null,
+        ]}
+        onLayout={(event) => {
+          activeMeasuredHeight.current = event.nativeEvent.layout.height;
+          reportActiveHeight(isActiveExpanded);
+        }}
       >
-        <View style={[styles.workspace, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={[styles.activeCard, currentCourierOrder && styles.activeCardCourier]}>
-            <View style={styles.handleLineActive} />
-            <TouchableOpacity
-              style={styles.activeSummaryBar}
-              onPress={() => setIsActiveExpanded((prev) => !prev)}
-              activeOpacity={0.9}
-            >
-              <View style={styles.activeSummaryMain}>
-                <Text style={styles.activeSummaryTime}>
-                  {rideStatus === 'IN_PROGRESS' || courierStatus === 'TO_RECIPIENT'
-                    ? 'В пути'
-                    : 'Подача'}
-                </Text>
-                <Text style={styles.activeSummaryAddress} numberOfLines={2}>
-                  {currentRide?.fromAddress || currentCourierOrder?.pickupAddress || '-'}
-                </Text>
-              </View>
-              <View style={styles.activeSummarySide}>
-                <Text
-                  style={[
-                    styles.activeSummaryPrice,
-                    currentCourierOrder && styles.activeSummaryPriceCourier,
-                  ]}
-                >
-                  {Math.round(
-                    Number(
-                      currentRide?.finalPrice ??
-                        currentRide?.estimatedPrice ??
-                        currentCourierOrder?.estimatedPrice ??
-                        0,
-                    ),
-                  )}{' '}
-                  ₸
-                </Text>
-                <Text style={styles.activeSummaryChevron}>{isActiveExpanded ? '⌄' : '⌃'}</Text>
-              </View>
-            </TouchableOpacity>
-
-            {isActiveExpanded ? (
-              <>
-                <View style={styles.summaryDivider} />
-                <View style={styles.activeExpandedRow}>
-                  <View style={styles.activeExpandedMain}>
-                    {currentRide ? (
-                      <View style={styles.routeCardActive}>
-                        <View style={styles.routePointCompact}>
-                          <View style={[styles.dot, { backgroundColor: colors.info }]} />
-                          <View style={styles.routeTextWrap}>
-                            <Text style={styles.routeText}>{currentRide?.fromAddress || '-'}</Text>
-                            {currentRide?.pickupLocationPrecision === 'LANDMARK_TEXT' ? (
-                              <View style={styles.precisionBadge}>
-                                <Text style={styles.precisionBadgeText}>Ориентир</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </View>
-                        {(currentRide?.stops ?? []).length > 0 || currentRide?.toAddress ? (
-                          <View style={styles.routeArrowWrap}>
-                            <Ionicons name="arrow-down" size={16} color={colors.textTertiary} />
-                          </View>
-                        ) : null}
-                        {(currentRide?.stops ?? []).map((stop: any, index: number) => (
-                          <React.Fragment key={`${stop.address}-${index}`}>
-                            <View style={styles.routePointCompact}>
-                              <View style={[styles.dot, { backgroundColor: colors.foodStrong }]} />
-                              <Text style={styles.routeText}>{stop.address}</Text>
-                            </View>
-                            <View style={styles.routeArrowWrap}>
-                              <Ionicons name="arrow-down" size={16} color={colors.textTertiary} />
-                            </View>
-                          </React.Fragment>
-                        ))}
-                        <View style={styles.routePointCompact}>
-                          <View style={[styles.dot, { backgroundColor: colors.danger }]} />
-                          <View style={styles.routeTextWrap}>
-                            <Text style={styles.routeText}>{currentRide?.toAddress || '-'}</Text>
-                            {currentRide?.dropoffLocationPrecision === 'LANDMARK_TEXT' ? (
-                              <View style={styles.precisionBadge}>
-                                <Text style={styles.precisionBadgeText}>Ориентир</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </View>
-                      </View>
-                    ) : null}
-
-                    {currentCourierOrder ? (
-                      <View style={styles.routeCardActive}>
-                        <View style={styles.routePointCompact}>
-                          <View style={[styles.dot, { backgroundColor: colors.info }]} />
-                          <Text style={styles.routeText}>
-                            {currentCourierOrder?.pickupAddress || '-'}
-                          </Text>
-                        </View>
-                        <View style={styles.routeArrowWrap}>
-                          <Ionicons name="arrow-down" size={16} color={colors.textTertiary} />
-                        </View>
-                        <View style={styles.routePointCompact}>
-                          <View style={[styles.dot, { backgroundColor: colors.danger }]} />
-                          <Text style={styles.routeText}>
-                            {currentCourierOrder?.dropoffAddress || '-'}
-                          </Text>
-                        </View>
-                        {currentCourierOrder?.itemDescription ? (
-                          <Text style={styles.courierMiniMeta}>
-                            {currentCourierOrder.itemDescription}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-
-                  {iconActions.length > 0 ? (
-                    <View style={styles.actionIconColumn}>
-                      {iconActions.map((action) => (
-                        <TouchableOpacity
-                          key={action.label}
-                          style={styles.actionIconBtn}
-                          onPress={action.onPress}
-                          accessibilityRole="button"
-                          accessibilityLabel={action.label}
-                        >
-                          <Ionicons name={action.icon} size={22} color={colors.text} />
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-
-                {primaryAction && cancelAction ? (
-                  <View style={styles.bottomActionRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.bottomHalfAction,
-                        primaryAction.tone === 'success'
-                          ? styles.bottomHalfActionSuccess
-                          : styles.bottomHalfActionPrimary,
-                      ]}
-                      onPress={primaryAction.onPress}
-                    >
-                      <Ionicons
-                        name={primaryAction.icon}
-                        size={18}
-                        color={primaryAction.tone === 'success' ? colors.onSuccess : colors.onAccent}
-                        style={styles.bottomPrimaryIcon}
-                      />
-                      <Text
-                        style={[
-                          styles.bottomHalfActionText,
-                          primaryAction.tone === 'success' && styles.bottomHalfActionTextSuccess,
-                        ]}
-                      >
-                        {primaryAction.label}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.bottomHalfActionCancel}
-                      onPress={cancelAction.onPress}
-                    >
-                      <Text style={styles.bottomHalfActionCancelText}>{cancelAction.label}</Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : null}
-
-                {primaryAction && !cancelAction ? (
-                  <TouchableOpacity
-                    style={[
-                      styles.bottomPrimaryFull,
-                      primaryAction.tone === 'success' && styles.bottomPrimaryFullSuccess,
-                    ]}
-                    onPress={primaryAction.onPress}
-                  >
-                    <Ionicons
-                      name={primaryAction.icon}
-                      size={18}
-                      color={primaryAction.tone === 'success' ? colors.onSuccess : colors.onAccent}
-                      style={styles.bottomPrimaryIcon}
-                    />
-                    <Text
-                      style={[
-                        styles.bottomPrimaryFullText,
-                        primaryAction.tone === 'success' && styles.bottomPrimaryFullTextSuccess,
-                      ]}
-                    >
-                      {primaryAction.label}
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-              </>
-            ) : null}
+        <View
+          style={[styles.activeSheet, { paddingBottom: insets.bottom + 16 }]}
+          {...activeDragResponder.panHandlers}
+        >
+          <View
+            style={styles.grabArea}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Заказ"
+            accessibilityHint="Проведите вверх, чтобы увидеть маршрут, вниз — чтобы свернуть"
+            accessibilityValue={{ text: isActiveExpanded ? 'Развёрнут' : 'Свёрнут' }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(event) => settleActive(event.nativeEvent.actionName === 'increment')}
+          >
+            <View style={styles.grabHandle} />
           </View>
+
+          <View style={styles.activeHeader}>
+            <View style={styles.activeHeaderMain}>
+              <Text style={styles.activeStep}>{stepLabel}</Text>
+              <Text style={styles.activeAddress} numberOfLines={2}>
+                {headlineAddress}
+              </Text>
+            </View>
+            <Text
+              style={[styles.activePrice, currentCourierOrder && styles.activeSummaryPriceCourier]}
+            >
+              {price} ₸
+            </Text>
+          </View>
+
+          {primaryAction ? (
+            <TouchableOpacity
+              style={[
+                styles.activePrimary,
+                primaryAction.tone === 'success' && styles.activePrimarySuccess,
+              ]}
+              onPress={primaryAction.onPress}
+              accessibilityRole="button"
+            >
+              <Ionicons
+                name={primaryAction.icon}
+                size={22}
+                color={primaryAction.tone === 'success' ? colors.onSuccess : colors.onAccent}
+                style={styles.bottomPrimaryIcon}
+              />
+              <Text
+                style={[
+                  styles.activePrimaryText,
+                  primaryAction.tone === 'success' && styles.bottomPrimaryFullTextSuccess,
+                ]}
+              >
+                {primaryAction.label}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+
+          <Animated.View
+            style={[styles.activeDetails, { opacity: detailsOpacity }]}
+            pointerEvents={isActiveExpanded ? 'auto' : 'none'}
+            onLayout={(event) => setDetailsHeight(event.nativeEvent.layout.height)}
+          >
+            <View style={styles.activeRoute}>
+              {routePoints.map((point, index) => (
+                <View key={`${point.label}-${index}`} style={styles.activeRoutePoint}>
+                  <View style={styles.activeRouteRail}>
+                    <View style={[styles.dot, { backgroundColor: point.color, marginRight: 0 }]} />
+                    {index < routePoints.length - 1 ? <View style={styles.activeRouteLine} /> : null}
+                  </View>
+                  <View style={styles.routeTextWrap}>
+                    <Text style={styles.activeRouteLabel}>{point.label}</Text>
+                    <Text style={styles.activeRouteAddress}>{point.address}</Text>
+                    {point.landmark ? (
+                      <View style={styles.precisionBadge}>
+                        <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+              {currentCourierOrder?.itemDescription ? (
+                <Text style={styles.courierMiniMeta}>{currentCourierOrder.itemDescription}</Text>
+              ) : null}
+            </View>
+
+            {iconActions.length > 0 ? (
+              <View style={styles.activeContactRow}>
+                {iconActions.map((action) => (
+                  <TouchableOpacity
+                    key={action.label}
+                    style={styles.activeContactBtn}
+                    onPress={action.onPress}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name={action.icon} size={20} color={colors.text} />
+                    <Text style={styles.activeContactText}>{action.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
+
+            {cancelAction ? (
+              <TouchableOpacity
+                style={styles.activeCancel}
+                onPress={cancelAction.onPress}
+                accessibilityRole="button"
+              >
+                <Text style={styles.bottomHalfActionCancelText}>{cancelAction.label}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </Animated.View>
         </View>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -698,8 +753,131 @@ const styles = StyleSheet.create({
   },
   expandArea: { overflow: 'hidden' },
   expandLayer: { position: 'absolute', top: 0, left: 0, right: 0 },
-  onlineShell: {
-    marginBottom: 0,
+  activeSheet: {
+    backgroundColor: colors.bg,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: colors.borderStrong,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.26,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 18,
+  },
+  activeHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  activeHeaderMain: {
+    flex: 1,
+  },
+  activeStep: {
+    color: colors.textSecondary,
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  activeAddress: {
+    color: colors.text,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  activePrice: {
+    color: colors.infoText,
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: '900',
+    marginTop: 21,
+    fontVariant: ['tabular-nums'],
+  },
+  activePrimary: {
+    marginTop: 18,
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: colors.accentStrong,
+    paddingHorizontal: 18,
+  },
+  activePrimarySuccess: {
+    backgroundColor: colors.success,
+  },
+  activePrimaryText: {
+    color: colors.onAccent,
+    fontSize: 19,
+    fontWeight: '900',
+  },
+  activeDetails: {
+    paddingTop: 22,
+  },
+  activeRoute: {
+    marginBottom: 6,
+  },
+  activeRoutePoint: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  activeRouteRail: {
+    width: 22,
+    alignItems: 'center',
+    paddingTop: 6,
+    marginRight: 12,
+  },
+  activeRouteLine: {
+    flex: 1,
+    width: 2,
+    marginVertical: 4,
+    borderRadius: 1,
+    backgroundColor: colors.border,
+  },
+  activeRouteLabel: {
+    color: colors.textTertiary,
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  activeRouteAddress: {
+    color: colors.text,
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '600',
+    paddingBottom: 14,
+  },
+  activeContactRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  activeContactBtn: {
+    flex: 1,
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  activeContactText: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  activeCancel: {
+    marginTop: 10,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grabArea: {
     alignSelf: 'stretch',
@@ -814,29 +992,10 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
 
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    justifyContent: 'center',
-  },
-  statusDot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
-  statusText: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  waitingPanel: {
-    backgroundColor: colors.bg,
-  },
   offerBlockCompact: {
     marginTop: 10,
   },
 
-  infoCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   infoCardCompact: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -869,11 +1028,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     marginTop: 4,
-  },
-  infoText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    lineHeight: 18,
   },
   chartRow: {
     flexDirection: 'row',
@@ -915,21 +1069,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
 
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  cardRight: { flexDirection: 'row', alignItems: 'center' },
-  cardValue: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  chevron: { color: colors.textTertiary, fontSize: 22, marginLeft: 10, marginTop: -2 },
 
   metricsCard: {
     backgroundColor: colors.surface,
@@ -940,15 +1079,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  offerBlock: {
-    marginBottom: 14,
-  },
-  offerTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 10,
   },
   offerCard: {
     backgroundColor: colors.surface,
@@ -996,90 +1126,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  activeCard: {
-    backgroundColor: colors.bg,
-    paddingHorizontal: 14,
-    paddingTop: 18,
-    paddingBottom: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  activeCardCourier: { backgroundColor: colors.bg, borderColor: colors.border },
-  handleLineActive: {
-    alignSelf: 'center',
-    width: 42,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: colors.surfacePressed,
-    marginBottom: 12,
-  },
-  activeSummaryBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  activeSummaryMain: {
-    flex: 1,
-    marginRight: 12,
-  },
-  activeSummaryTime: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  activeSummaryAddress: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  activeSummarySide: {
-    alignItems: 'flex-end',
-  },
-  activeSummaryPrice: {
-    color: colors.infoText,
-    fontSize: 20,
-    fontWeight: '900',
-  },
   activeSummaryPriceCourier: {
     color: colors.highlight,
   },
-  activeSummaryChevron: {
-    color: colors.textTertiary,
-    fontSize: 18,
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  routeCardActive: {
-    paddingTop: 2,
-  },
-  summaryDivider: {
-    height: 2,
-    backgroundColor: colors.surfaceInverse,
-    borderRadius: 999,
-    marginTop: 12,
-    marginBottom: 12,
-    opacity: 0.95,
-  },
-  routeArrowWrap: {
-    marginLeft: 22,
-    marginVertical: 4,
-  },
-  activeExpandedRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 8,
-  },
-  activeExpandedMain: {
-    flex: 1,
-    marginRight: 12,
-  },
-  routePointCompact: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   routeTextWrap: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
-  routeText: { color: colors.textMuted, fontSize: 14, flex: 1, fontWeight: '600' },
   precisionBadge: {
     alignSelf: 'flex-start',
     marginTop: 6,
@@ -1102,88 +1153,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 4,
   },
-  actionIconColumn: {
-    width: 56,
-    alignItems: 'center',
-    gap: 10,
-    paddingTop: 6,
-  },
-  actionIconBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomActionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    gap: 10,
-  },
-  bottomHalfAction: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  bottomHalfActionPrimary: {
-    backgroundColor: colors.accentStrong,
-  },
-  bottomHalfActionSuccess: {
-    backgroundColor: colors.success,
-  },
-  bottomHalfActionCancel: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.dangerSurface,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  bottomHalfActionText: {
-    color: colors.onAccent,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  bottomHalfActionTextSuccess: {
-    color: colors.onSuccess,
-  },
   bottomHalfActionCancelText: {
     color: colors.dangerTextStrong,
     fontSize: 14,
     fontWeight: '900',
   },
-  bottomPrimaryFull: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.accentStrong,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-  },
-  bottomPrimaryFullSuccess: {
-    backgroundColor: colors.success,
-  },
   bottomPrimaryIcon: {
     marginRight: 8,
-  },
-  bottomPrimaryFullText: {
-    color: colors.onAccent,
-    fontSize: 15,
-    fontWeight: '900',
   },
   bottomPrimaryFullTextSuccess: {
     color: colors.onSuccess,
@@ -1261,7 +1237,7 @@ function buildRideActions({
   }
 
   actions.push({
-    label: 'Чат',
+    label: 'Написать',
     icon: 'chatbubble-ellipses-outline',
     tone: 'default',
     placement: 'icon',
