@@ -29,6 +29,7 @@ import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { loadAuth } from '../../storage/authStorage';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTrip'>;
 
@@ -469,7 +470,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.bookingInfo}>
                 <Text style={styles.bookingName}>{booking.passenger?.fullName || booking.passenger?.user?.phone || 'Пассажир'}</Text>
                 <Text style={styles.bookingMeta}>
-                  {booking.seatsBooked} мест • {Math.round(Number(booking.totalPrice || 0))} ₸
+                  {booking.seatsBooked} {plural(Number(booking.seatsBooked), ['место', 'места', 'мест'])} • {Math.round(Number(booking.totalPrice || 0))} ₸
                 </Text>
                 <Text style={styles.bookingMeta}>Телефон: {booking.passenger?.user?.phone || '-'}</Text>
                 {formatCancelRecord(booking.passengerCancelCount) ? (

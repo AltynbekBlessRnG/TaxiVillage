@@ -491,10 +491,10 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         } catch (e: any) {
           let errorMessage = e?.response?.data?.message || 'Не удалось выйти на линию';
           if (e?.response?.status === 401) {
-            errorMessage = 'Сессия устарела. Попробуйте открыть приложение заново или войти еще раз.';
+            errorMessage = 'Сессия устарела. Откройте приложение заново или войдите ещё раз.';
           }
           if (errorMessage.includes('не одобрен') || errorMessage.includes('одобрение профиля')) {
-            errorMessage = 'Аккаунт еще не одобрен. Откройте профиль и проверьте документы.';
+            errorMessage = 'Аккаунт ещё не одобрен. Откройте профиль и проверьте документы.';
           } else if (errorMessage.includes('автомобиле') || errorMessage.includes('автомобиль')) {
             errorMessage = 'Заполните автомобиль в профиле, чтобы выйти на линию.';
           } else if (

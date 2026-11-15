@@ -20,6 +20,7 @@ import {
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityOffers'>;
 
@@ -162,7 +163,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
               ) : null}
             </View>
             <View style={styles.metaRow}>
-              <Text style={styles.metaPill}>{Number(offer.seatsRemaining ?? offer.seatCapacity ?? 0)} мест</Text>
+              <Text style={styles.metaPill}>{Number(offer.seatsRemaining ?? offer.seatCapacity ?? 0)} {plural(Number(offer.seatsRemaining ?? offer.seatCapacity ?? 0), ['место', 'места', 'мест'])}</Text>
               <Text style={styles.metaPill}>{offer.womenOnly ? 'Женский' : 'Любой'}</Text>
             </View>
           </View>

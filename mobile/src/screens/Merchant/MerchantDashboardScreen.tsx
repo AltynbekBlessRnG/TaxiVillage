@@ -142,7 +142,7 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
       if (permission.status !== 'granted') {
         openModal({
           title: 'Нужен доступ',
-          message: 'Разреши доступ к галерее, чтобы загрузить фото заведения.',
+          message: 'Разрешите доступ к галерее, чтобы загрузить фото заведения.',
           primaryLabel: 'Понятно',
         });
         return;
@@ -187,7 +187,7 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
     if (!name.trim()) {
       openModal({
         title: 'Нужно название',
-        message: 'Укажи название заведения.',
+        message: 'Укажите название заведения.',
         primaryLabel: 'Понятно',
       });
       return;

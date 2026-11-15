@@ -109,7 +109,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
 
       if (!silent) {
         setError(
-          'Подтверждение пока не пришло. Откройте бота и нажмите там кнопку отправки номера.',
+          'Подтверждение пока не пришло. Откройте бота и нажмите там «Поделиться номером».',
         );
       }
     } catch (e: any) {
@@ -197,7 +197,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.card}>
             <Text style={styles.instructions}>1. Нажмите «Открыть Telegram».</Text>
-            <Text style={styles.instructions}>2. В Telegram нажмите кнопку «Отправить номер».</Text>
+            <Text style={styles.instructions}>2. В Telegram нажмите кнопку «Поделиться номером».</Text>
             <Text style={styles.instructions}>3. Вернитесь сюда — дальше всё произойдёт само.</Text>
 
             {localDebugCode ? (

@@ -30,7 +30,7 @@ type CatalogCategoryId =
   | 'coffee'
   | 'bakery';
 
-type QuickFilterId = 'fast' | 'rating' | 'budget';
+type QuickFilterId = 'fast' | 'budget';
 
 type RestaurantSummary = {
   id: string;
@@ -61,9 +61,10 @@ const FOOD_CATEGORIES: Array<{
   { id: 'bakery', label: 'Выпечка', emoji: '🥐', keywords: ['выпеч', 'булоч', 'пекар', 'dessert'] },
 ];
 
+// Places can't be rated yet (the stored 5.0 is a column default), so no
+// stars, no «Высокий рейтинг» and no rating filter until reviews exist.
 const QUICK_FILTERS: Array<{ id: QuickFilterId; label: string }> = [
   { id: 'fast', label: 'До 30 мин' },
-  { id: 'rating', label: 'Рейтинг 4.5+' },
   { id: 'budget', label: 'от 1500 ₸' },
 ];
 
@@ -93,11 +94,7 @@ function getPromoTag(restaurant: RestaurantSummary) {
     return 'Быстро привезут';
   }
 
-  if (Number(restaurant.rating ?? 0) >= 4.8) {
-    return 'Высокий рейтинг';
-  }
-
-  return restaurant.cuisine || 'Популярно рядом';
+  return null;
 }
 
 export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
@@ -153,10 +150,6 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
       }
 
       if (activeFilter === 'fast' && Number(restaurant.etaMinutes ?? 40) > 30) {
-        return false;
-      }
-
-      if (activeFilter === 'rating' && Number(restaurant.rating ?? 0) < 4.5) {
         return false;
       }
 
@@ -220,11 +213,6 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
               <View style={styles.featuredMetaRow}>
                 <Text style={styles.featuredChip}>{featuredRestaurant.etaMinutes || 35} мин</Text>
-                {Number(featuredRestaurant.rating) > 0 ? (
-                <Text style={styles.featuredChip}>
-                  ★ {Number(featuredRestaurant.rating).toFixed(1)}
-                </Text>
-                ) : null}
               </View>
             </View>
           </FoodCoverArt>
@@ -313,11 +301,6 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
             imageStyle={styles.restaurantImageInner}
           >
             <View style={styles.restaurantImageOverlay} />
-            {Number(restaurant.rating) > 0 ? (
-              <View style={styles.ratingBadge}>
-                <Text style={styles.ratingBadgeText}>★ {Number(restaurant.rating).toFixed(1)}</Text>
-              </View>
-            ) : null}
           </FoodCoverArt>
 
           <View style={styles.restaurantBody}>
@@ -332,14 +315,18 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
               <View style={styles.restaurantWhatsappPill}>
                 <Text style={styles.restaurantWhatsappText}>Заказ внутри Zhetysu Go</Text>
               </View>
-              <View style={styles.restaurantPromoPill}>
-                <Text style={styles.restaurantPromoText}>{getPromoTag(restaurant)}</Text>
-              </View>
-              <View style={styles.restaurantMutedPill}>
-                <Text style={styles.restaurantMutedText}>
-                  от {Math.round(Number(restaurant.minOrder || 0))} ₸
-                </Text>
-              </View>
+              {getPromoTag(restaurant) ? (
+                <View style={styles.restaurantPromoPill}>
+                  <Text style={styles.restaurantPromoText}>{getPromoTag(restaurant)}</Text>
+                </View>
+              ) : null}
+              {Number(restaurant.minOrder) > 0 ? (
+                <View style={styles.restaurantMutedPill}>
+                  <Text style={styles.restaurantMutedText}>
+                    заказ от {Math.round(Number(restaurant.minOrder))} ₸
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </TouchableOpacity>
@@ -509,22 +496,6 @@ const styles = StyleSheet.create({
   restaurantImageOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(9,9,11,0.18)',
-  },
-  ratingBadge: {
-    alignSelf: 'flex-end',
-    marginTop: 14,
-    marginRight: 14,
-    backgroundColor: 'rgba(9,9,11,0.74)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-  },
-  ratingBadgeText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '800',
   },
   restaurantBody: {
     paddingHorizontal: 2,

@@ -22,6 +22,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
 
@@ -201,6 +202,27 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
       subtitle=""
       backLabel="К заведениям"
       onBack={() => navigation.goBack()}
+      // Always in reach: the cart used to sit after the last dish, so after
+      // adding a plov the way to order was a scroll to the bottom.
+      footer={
+      <PrimaryButton
+        title={totalItems > 0 ? `Корзина • ${totalItems} • ${Math.round(totalPrice)} ₸` : 'Корзина пуста'}
+        onPress={() =>
+          totalItems > 0
+            ? navigation.navigate('Cart', {
+                restaurantId,
+                restaurantName,
+                merchantWhatsAppPhone: merchant?.whatsAppPhone || null,
+                items: cart,
+              })
+            : openModal({
+                title: 'Корзина пуста',
+                message: 'Сначала добавьте хотя бы одно блюдо.',
+                primaryLabel: 'Понятно',
+              })
+        }
+      />
+      }
     >
       <ScrollView
         ref={scrollRef}
@@ -221,11 +243,6 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.heroMetaChip}>
               <Text style={styles.heroMetaChipText}>{merchant?.etaMinutes || 35} мин</Text>
             </View>
-            {Number(merchant?.rating) > 0 ? (
-              <View style={styles.heroMetaChip}>
-                <Text style={styles.heroMetaChipText}>★ {Number(merchant?.rating).toFixed(1)}</Text>
-              </View>
-            ) : null}
           </View>
           <View style={styles.heroContent}>
             <Text style={styles.heroTitle}>{merchant?.name || restaurantName}</Text>
@@ -329,7 +346,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           >
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{category.name}</Text>
-              <Text style={styles.sectionMeta}>{category.items?.length || 0} блюд</Text>
+              <Text style={styles.sectionMeta}>{category.items?.length || 0} {plural(category.items?.length || 0, ['позиция', 'позиции', 'позиций'])}</Text>
             </View>
 
             {category.items.map((item: any) => {
@@ -365,6 +382,9 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                             <Ionicons name="remove" size={18} color={colors.text} style={styles.quantityButtonGhostText} />
                           </TouchableOpacity>
                         ) : null}
+                        {/* The count sits between − and +, as on any stepper;
+                            «+ 1» on the button read as "add one more". */}
+                        {qty > 0 ? <Text style={styles.quantityCount}>{qty}</Text> : null}
                         <TouchableOpacity
                           hitSlop={3}
                           style={styles.quantityButton}
@@ -376,11 +396,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                               : `Добавить в корзину: ${item.name}`
                           }
                         >
-                          {qty > 0 ? (
-                            <Text style={styles.quantityButtonText}>{`+ ${qty}`}</Text>
-                          ) : (
-                            <Ionicons name="add" size={18} color={colors.foodTextSoft} />
-                          )}
+                          <Ionicons name="add" size={18} color={colors.foodTextSoft} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -392,23 +408,6 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
         ))}
       </ScrollView>
 
-      <PrimaryButton
-        title={totalItems > 0 ? `Корзина • ${totalItems} • ${Math.round(totalPrice)} ₸` : 'Корзина пуста'}
-        onPress={() =>
-          totalItems > 0
-            ? navigation.navigate('Cart', {
-                restaurantId,
-                restaurantName,
-                merchantWhatsAppPhone: merchant?.whatsAppPhone || null,
-                items: cart,
-              })
-            : openModal({
-                title: 'Корзина пуста',
-                message: 'Сначала добавь хотя бы одно блюдо.',
-                primaryLabel: 'Понятно',
-              })
-        }
-      />
 
       <DarkAlertModal
         visible={modal.visible}
@@ -651,6 +650,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  quantityCount: {
+    minWidth: 24,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   quantityButton: {
     width: 38,
     height: 38,
@@ -664,11 +671,6 @@ const styles = StyleSheet.create({
   quantityButtonGhost: {
     backgroundColor: colors.surface,
     borderColor: colors.borderStrong,
-  },
-  quantityButtonText: {
-    color: colors.foodTextSoft,
-    fontSize: 15,
-    fontWeight: '900',
   },
   quantityButtonGhostText: {
     color: colors.text,

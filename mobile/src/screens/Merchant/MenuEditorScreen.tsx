@@ -25,6 +25,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MenuEditor'>;
 
@@ -79,7 +80,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const createCategory = async () => {
     if (!categoryName.trim()) {
-      showAlert('Нужна категория', 'Укажи название категории меню.');
+      showAlert('Нужна категория', 'Укажите название категории меню.');
       return;
     }
 
@@ -108,7 +109,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const saveCategory = async () => {
     if (!editingCategoryId || !editingCategoryName.trim()) {
-      showAlert('Нужна категория', 'Укажи новое название категории.');
+      showAlert('Нужна категория', 'Укажите новое название категории.');
       return;
     }
 
@@ -162,7 +163,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== 'granted') {
-        showAlert('Нужен доступ', 'Разреши доступ к галерее, чтобы загрузить фото блюда.');
+        showAlert('Нужен доступ', 'Разрешите доступ к галерее, чтобы загрузить фото блюда.');
         return;
       }
 
@@ -199,12 +200,12 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const createItem = async () => {
     if (!selectedCategoryId) {
-      showAlert('Сначала категория', 'Выбери категорию, в которую нужно добавить блюдо.');
+      showAlert('Сначала категория', 'Выберите категорию, в которую нужно добавить блюдо.');
       return;
     }
 
     if (!itemName.trim() || !itemPrice.trim()) {
-      showAlert('Не хватает данных', 'Укажи название и цену блюда.');
+      showAlert('Не хватает данных', 'Укажите название и цену блюда.');
       return;
     }
 
@@ -462,7 +463,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
           <View key={category.id} style={styles.categorySummaryBlock}>
             <InlineLabel
               label={category.name}
-              value={`${category.items?.length || 0} блюд`}
+              value={`${category.items?.length || 0} ${plural(category.items?.length || 0, ['позиция', 'позиции', 'позиций'])}`}
               accentColor={colors.food}
             />
             {category.items?.map((item: any) => (

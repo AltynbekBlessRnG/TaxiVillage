@@ -43,7 +43,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       accentColor={colors.food}
       eyebrow="Корзина"
       title={restaurantName}
-      subtitle="Проверь блюда и перейди к адресу, оплате и доставке."
+      subtitle="Проверьте блюда и переходите к адресу и оплате."
       backLabel="К меню"
       onBack={() => navigation.goBack()}
     >

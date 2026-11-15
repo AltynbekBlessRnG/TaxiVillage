@@ -19,6 +19,8 @@ type ServiceScreenProps = {
   backLabel?: string;
   onBack?: () => void;
   children: React.ReactNode;
+  /** Pinned under the scroll, always in reach: a cart, a submit. */
+  footer?: React.ReactNode;
 };
 
 export const ServiceScreen: React.FC<ServiceScreenProps> = ({
@@ -29,6 +31,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
   backLabel = 'Назад',
   onBack,
   children,
+  footer,
 }) => (
   <SafeAreaView style={styles.container} edges={['top', 'right', 'bottom', 'left']}>
     <KeyboardAvoidingView
@@ -61,6 +64,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
         </View>
         {children}
       </ScrollView>
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
     </KeyboardAvoidingView>
   </SafeAreaView>
 );
@@ -127,6 +131,14 @@ export const ChipRow: React.FC<{ items: string[] }> = ({ items }) => (
 );
 
 const styles = StyleSheet.create({
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 8,
+    backgroundColor: colors.bg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.bg,

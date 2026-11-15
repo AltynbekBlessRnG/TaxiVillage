@@ -174,7 +174,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
 
   const saveBasicProfile = useCallback(async () => {
     if (!fullName.trim()) {
-      showAlert('Ошибка', 'Укажи имя для профиля');
+      showAlert('Ошибка', 'Укажите имя для профиля');
       return;
     }
 
