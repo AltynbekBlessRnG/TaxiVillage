@@ -31,6 +31,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors } from '../../theme/colors';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MerchantDashboard'>;
 
@@ -384,17 +385,23 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.metricsStrip}>
           <View style={styles.metricItem}>
             <Text style={styles.metricValue}>{profile?.menuCategories?.length || 0}</Text>
-            <Text style={styles.metricLabel}>категорий</Text>
+            <Text style={styles.metricLabel}>
+              {plural(profile?.menuCategories?.length || 0, ['категория', 'категории', 'категорий'])}
+            </Text>
           </View>
           <View style={styles.metricDivider} />
           <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>{Math.round(Number(profile?.minOrder || 0))}</Text>
-            <Text style={styles.metricLabel}>мин. чек</Text>
+            <Text style={styles.metricValue}>
+              {Number(profile?.minOrder) > 0 ? `${Math.round(Number(profile.minOrder))} ₸` : 'Нет'}
+            </Text>
+            <Text style={styles.metricLabel}>мин. заказ</Text>
           </View>
           <View style={styles.metricDivider} />
           <View style={styles.metricItem}>
             <Text style={styles.metricValue}>{profile?.completedOrderCount || 0}</Text>
-            <Text style={styles.metricLabel}>заказов</Text>
+            <Text style={styles.metricLabel}>
+              {plural(profile?.completedOrderCount || 0, ['заказ', 'заказа', 'заказов'])} выполнено
+            </Text>
           </View>
         </View>
 
