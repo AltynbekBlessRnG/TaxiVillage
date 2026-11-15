@@ -1,9 +1,9 @@
 import { INestApplicationContext } from '@nestjs/common';
-import { IoAdapter } from '@nestjs/platform-socket.io';
+import { SafeIoAdapter } from '../common/safe-io.adapter';
 import { createAdapter } from '@socket.io/redis-adapter';
 import type Redis from 'ioredis';
 
-export class SocketIoRedisAdapter extends IoAdapter {
+export class SocketIoRedisAdapter extends SafeIoAdapter {
   constructor(
     app: INestApplicationContext,
     private readonly pubClient: Redis,

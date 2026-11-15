@@ -48,9 +48,10 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
   const etaMinutes = etaSeconds ? Math.max(1, Math.round(etaSeconds / 60)) : null;
   const driverName = activeRide?.driver?.fullName || 'Водитель';
-  const carInfo = [activeRide?.driver?.car?.color, activeRide?.driver?.car?.make, activeRide?.driver?.car?.model]
+  const car = activeRide?.driver?.car;
+  const carInfo = [[car?.make, car?.model].filter(Boolean).join(' '), car?.color?.toLowerCase()]
     .filter(Boolean)
-    .join(' ');
+    .join(', ');
   const plate = activeRide?.driver?.car?.plateNumber || '—';
 
   return (
@@ -186,8 +187,12 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
 function rideHeadline(status: string, etaMinutes: number | null, car?: any) {
   if (status === 'DRIVER_ASSIGNED' || status === 'ON_THE_WAY') {
-    const carLabel = [car?.color, car?.make, car?.model].filter(Boolean).join(' ');
-    return `Через ~${etaMinutes ?? 3} мин приедет ${carLabel || 'водитель'}`;
+    // «Белый Toyota Camry» trips over gender; the car's colour is already on
+    // the icon and in the card below, so the headline names make and model.
+    const carLabel = [car?.make, car?.model].filter(Boolean).join(' ');
+    return carLabel
+      ? `${carLabel} будет через ~${etaMinutes ?? 3} мин`
+      : `Водитель будет через ~${etaMinutes ?? 3} мин`;
   }
   if (status === 'DRIVER_ARRIVED') {
     return 'Водитель уже на месте';
@@ -199,7 +204,7 @@ function rideHeadline(status: string, etaMinutes: number | null, car?: any) {
     return 'Поездка завершена';
   }
   if (status === 'CANCELED') {
-    return 'Заказ отменен';
+    return 'Заказ отменён';
   }
   return 'Ищем водителя';
 }
@@ -218,7 +223,7 @@ function courierHeadline(status: string, etaMinutes: number | null) {
     return 'Доставка завершена';
   }
   if (status === 'CANCELED') {
-    return 'Заказ отменен';
+    return 'Заказ отменён';
   }
   return 'Ищем курьера';
 }

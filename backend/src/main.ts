@@ -1,3 +1,5 @@
+import { SafeIoAdapter } from './common/safe-io.adapter';
+import { StripSecretsInterceptor } from './common/strip-secrets.interceptor';
 import 'reflect-metadata';
 import { randomUUID } from 'crypto';
 import { NestFactory } from '@nestjs/core';
@@ -32,8 +34,10 @@ async function bootstrap() {
     app.useWebSocketAdapter(redisAdapter);
     Logger.log('Socket.IO Redis adapter enabled', 'Redis');
   } else {
+    app.useWebSocketAdapter(new SafeIoAdapter(app));
     Logger.warn('Redis adapter disabled, falling back to in-memory Socket.IO', 'Redis');
   }
+  app.useGlobalInterceptors(new StripSecretsInterceptor());
 
   app.enableCors();
 

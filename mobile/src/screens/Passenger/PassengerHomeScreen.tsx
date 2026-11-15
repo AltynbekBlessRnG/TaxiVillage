@@ -264,34 +264,39 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [incomingChatToast, setIncomingChatToast]);
 
   useEffect(() => {
-    Promise.all([refreshActiveRide(), refreshActiveCourierOrder()])
-      .then(([activeRideItem, activeCourierItem]) => {
-        const hasPendingSearch =
-          !!currentRideId || !!activeRideId || !!activeCourierOrderId;
-
-        if (!activeRideItem && !activeCourierItem && !hasPendingSearch) {
-          setShowSearchingDetails(false);
-          if (screenState === 'SEARCHING') {
-            setScreenState('IDLE');
-          }
-        }
-      })
-      .catch(() => {});
-
-    const unsubscribe = navigation.addListener('focus', () => {
+    // On open and on every return to this screen: a ride or delivery already
+    // under way is shown as such. Before, the map drew the driver while the
+    // sheet still offered «Куда едем?», so after a restart the passenger had
+    // no driver card, no call button and no way to cancel.
+    const syncWithServer = () =>
       Promise.all([refreshActiveRide(), refreshActiveCourierOrder()])
         .then(([activeRideItem, activeCourierItem]) => {
+          const flow = usePassengerFlowStore.getState();
+          if (activeRideItem || activeCourierItem) {
+            if (flow.screenState === 'IDLE') {
+              if (!activeRideItem && activeCourierItem) {
+                setActiveService('Курьер');
+              }
+              setScreenState('SEARCHING');
+            }
+            return;
+          }
+
           const hasPendingSearch =
             !!currentRideId || !!activeRideId || !!activeCourierOrderId;
-
-          if (!activeRideItem && !activeCourierItem && !hasPendingSearch) {
+          if (!hasPendingSearch) {
             setShowSearchingDetails(false);
-            if (screenState === 'SEARCHING') {
+            if (flow.screenState === 'SEARCHING') {
               setScreenState('IDLE');
             }
           }
         })
         .catch(() => {});
+
+    void syncWithServer();
+
+    const unsubscribe = navigation.addListener('focus', () => {
+      void syncWithServer();
       Promise.allSettled([
         refreshProfile(),
         refreshMessagesSummary(),
@@ -310,7 +315,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
     refreshProfile,
     refreshMessagesSummary,
     refreshThreadUnread,
-    screenState,
+    setActiveService,
     setScreenState,
     setShowSearchingDetails,
   ]);
