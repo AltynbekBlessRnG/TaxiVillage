@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -15,6 +15,7 @@ import {
   ServiceScreen,
 } from '../../components/ServiceScreen';
 import { colors } from '../../theme/colors';
+import { apiClient } from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
 
@@ -25,8 +26,19 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     () => cartItems.reduce((sum, item) => sum + parseInt(item.price, 10) * item.qty, 0),
     [cartItems],
   );
-  const delivery = 1200;
-  const total = subtotal + delivery;
+  // The place's own fee, the one the server charges; a fixed 1200 here
+  // disagreed with checkout and with the bill.
+  const [delivery, setDelivery] = useState<number | null>(null);
+  useEffect(() => {
+    apiClient
+      .get(`/merchants/${restaurantId}/menu`)
+      .then((response) => {
+        const fee = Number(response.data?.deliveryFee);
+        setDelivery(Number.isFinite(fee) ? fee : null);
+      })
+      .catch(() => null);
+  }, [restaurantId]);
+  const total = subtotal + (delivery ?? 0);
 
   const updateQty = (menuItemId: string, delta: number) => {
     setCartItems((current) =>
@@ -89,7 +101,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Доставка</Text>
-          <Text style={styles.totalValue}>{delivery} ₸</Text>
+          <Text style={styles.totalValue}>{delivery === null ? '…' : `${delivery} ₸`}</Text>
         </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabelAccent}>Итого</Text>
@@ -104,7 +116,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             restaurantId,
             restaurantName,
             merchantWhatsAppPhone,
-            total: `${total}`,
+            // Dishes only: checkout adds delivery itself.
+            total: `${subtotal}`,
             items: cartItems,
           })
         }

@@ -17,6 +17,8 @@ import {
   ServiceCard,
   ServiceScreen,
 } from '../../components/ServiceScreen';
+import { resolveAddressForPoint } from '../../api/places';
+import { usePassengerFlowStore } from './home/usePassengerFlowStore';
 import { colors } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodCheckout'>;
@@ -27,12 +29,19 @@ const createIdempotencyKey = () =>
 
 export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
   const { restaurantName, total, items } = route.params;
-  const [address, setAddress] = useState('');
+  // Start from where the app already placed the person on the map, so the
+  // usual case — delivery home — needs no typing at all.
+  const pickup = usePassengerFlowStore.getState();
+  const knownPoint = pickup.fromCoord && pickup.fromLocationPrecision === 'EXACT'
+    && !/Определяем|Откуда вас|Точка на карте/.test(pickup.fromAddress)
+    ? pickup
+    : null;
+  const [address, setAddress] = useState(knownPoint?.fromAddress ?? '');
   const [comment, setComment] = useState('');
   const [deliveryCoords, setDeliveryCoords] = useState<{
     lat: number;
     lng: number;
-  } | null>(null);
+  } | null>(knownPoint?.fromCoord ?? null);
   const [promoCode, setPromoCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [deliveryFee, setDeliveryFee] = useState(700);
@@ -45,7 +54,9 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     message: '',
   });
 
-  const subtotal = Number(total || 0);
+  // From the dishes themselves, not from what the cart passed: the cart
+  // used to send its total with its own delivery already inside.
+  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.qty, 0) || Number(total || 0);
   const finalTotal = Math.max(subtotal - discountAmount + deliveryFee, 0);
 
   useEffect(() => {
@@ -104,17 +115,11 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
       lng: position.coords.longitude,
     };
     setDeliveryCoords(coords);
-    const places = await Location.reverseGeocodeAsync({
-      latitude: coords.lat,
-      longitude: coords.lng,
-    }).catch(() => []);
-    const place = places[0];
-    if (place) {
-      setAddress(
-        [place.street, place.streetNumber, place.city || place.subregion]
-          .filter(Boolean)
-          .join(', '),
-      );
+    // The same naming as the taxi pickup: house number from Google, landmark
+    // from our directory; the device geocoder spelled Usharal its own way.
+    const named = await resolveAddressForPoint(coords.lat, coords.lng).catch(() => '');
+    if (named && named !== 'Точка на карте') {
+      setAddress(named);
     }
   };
 
@@ -254,7 +259,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
               setDiscountAmount(0);
             }}
             style={[styles.input, styles.promoInput]}
-            placeholder="USHARAL500"
+            placeholder="Если есть"
             placeholderTextColor={colors.textTertiary}
             autoCapitalize="characters"
           />
