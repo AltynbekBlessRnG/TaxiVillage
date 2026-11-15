@@ -1253,8 +1253,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           <Polyline
             coordinates={renderedRouteCoordinates}
             strokeColor={currentModeIsCourier ? colors.warning : colors.info}
-            strokeWidth={4}
-            lineDashPattern={currentModeIsCourier ? undefined : [10, 6]}
+            strokeWidth={5}
+            lineCap="round"
+            lineJoin="round"
           />
         )}
 

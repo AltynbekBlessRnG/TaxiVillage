@@ -127,7 +127,7 @@ const SearchingRadarMarker: React.FC<{ lat: number; lng: number }> = ({ lat, lng
 export const PassengerMapScene: React.FC<Props> = React.memo(({
   mapRef,
   initialRegion,
-  screenState,
+  screenState: _screenState,
   activeService,
   userLocation,
   nearbyDrivers,
@@ -176,14 +176,9 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
         <Polyline
           coordinates={routeCoordinates}
           strokeColor={activeService === 'Курьер' || activeCourierOrder ? colors.warning : colors.info}
-          strokeWidth={4}
-          lineDashPattern={
-            activeRide?.status === 'SEARCHING_DRIVER' ||
-            activeCourierOrder?.status === 'SEARCHING_COURIER' ||
-            screenState === 'SEARCHING'
-              ? [8, 6]
-              : undefined
-          }
+          strokeWidth={5}
+          lineCap="round"
+          lineJoin="round"
         />
       ) : null}
 
