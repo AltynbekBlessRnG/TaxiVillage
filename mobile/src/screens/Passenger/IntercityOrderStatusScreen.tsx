@@ -1,14 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createIntercitySocket } from '../../api/intercitySocket';
-import { InlineLabel, PrimaryButton, ServiceCard, ServiceScreen } from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { TouchableOpacity } from '../../components/Touchable';
+import { Avatar, RoundIcon, RouteLine } from '../../components/Sheet/SheetParts';
+import { plural } from '../../utils/plural';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import { formatIntercityDateTime } from '../../constants/intercity';
+import { formatTripCar, splitIntercityDeparture } from '../../constants/intercity';
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { saveNotificationToInbox } from '../../storage/notificationsInbox';
@@ -187,94 +191,151 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
     }
   };
 
+  const when = splitIntercityDeparture(order?.departureAt);
+  const seats = Number(order?.seats || 1);
+  const chatUnread = order ? intercityUnreadByThread[`ORDER:${order.id}`] ?? 0 : 0;
+  const statusColor =
+    order?.status === 'CANCELED' ? colors.dangerText : order?.status === 'COMPLETED' ? colors.successText : colors.accent;
+  const inviteWhen = splitIntercityDeparture(pendingInvite?.trip?.departureAt);
+
   return (
     <FadeInScreen>
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
       title="Моя заявка"
-      subtitle=""
-      backLabel="На главную"
       onBack={() => navigation.navigate('PassengerHome', {})}
+      footer={
+        canCancel ? (
+          <TouchableOpacity
+            style={styles.ghostButton}
+            activeOpacity={0.9}
+            disabled={cancelling}
+            onPress={() => cancelOrder().catch(() => null)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{cancelling ? 'Отменяем…' : 'Отменить заявку'}</Text>
+          </TouchableOpacity>
+        ) : undefined
+      }
     >
-      <ServiceCard>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>{statusLabels[order?.status] || 'Межгород'}</Text>
+      <View style={styles.card}>
+        <View style={styles.statusRow}>
+          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+          <Text style={[styles.statusText, { color: statusColor }]}>
+            {statusLabels[order?.status] || 'Статус обновляется'}
+          </Text>
         </View>
-        <InlineLabel label="Маршрут" value={`${order?.fromCity || '-'} → ${order?.toCity || '-'}`} />
-        <InlineLabel label="Выезд" value={formatIntercityDateTime(order?.departureAt)} />
-        <InlineLabel label="Мест" value={String(order?.seats || 1)} />
-        <InlineLabel label="Цена" value={`${Math.round(Number(order?.price || 0))} ₸`} accentColor={colors.accent} />
-        {order?.baggage ? <InlineLabel label="Багаж" value={order.baggage} /> : null}
-        {order?.comment ? <InlineLabel label="Комментарий" value={order.comment} /> : null}
-      </ServiceCard>
-
-      {order?.driver ? (
-        <ServiceCard compact>
-          <InlineLabel label="Водитель" value={order.driver.fullName || order.driver.user?.phone || 'Водитель'} />
-          <VerifiedBadge verified={order.driver.documentsVerified} />
-          <InlineLabel
-            label="Авто"
-            value={
-              [order.driver.car?.make, order.driver.car?.model, order.driver.car?.color].filter(Boolean).join(' • ') ||
-              'Авто не указано'
-            }
-          />
-          <InlineLabel label="Номер" value={order.driver.car?.plateNumber || '-'} />
-        </ServiceCard>
-      ) : null}
+        <RouteLine
+          from={order?.fromCity || '—'}
+          to={order?.toCity || '—'}
+          fromNote={`${when.time}, ${when.day}`}
+        />
+        <View style={styles.factsRow}>
+          <View style={styles.fact}>
+            <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />
+            <Text style={styles.factText}>{seats} {plural(seats, ['место', 'места', 'мест'])}</Text>
+          </View>
+          {order?.baggage ? (
+            <View style={styles.fact}>
+              <Ionicons name="bag-handle-outline" size={18} color={colors.sheetTextSecondary} />
+              <Text style={styles.factText}>{order.baggage}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.price}>
+            {Math.round(Number(order?.price || 0))} ₸<Text style={styles.priceUnit}> за место</Text>
+          </Text>
+        </View>
+        {order?.comment ? <Text style={styles.comment}>«{order.comment}»</Text> : null}
+      </View>
 
       {pendingInvite ? (
-        <ServiceCard compact>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>Приглашение в рейс</Text>
+        <>
+          <Text style={styles.section}>Вас зовут в рейс</Text>
+          <View style={styles.card}>
+            <View style={styles.personRow}>
+              <Avatar name={pendingInvite.trip?.driver?.fullName} />
+              <View style={styles.flex}>
+                <Text style={styles.personName} numberOfLines={1}>
+                  {pendingInvite.trip?.driver?.fullName || pendingInvite.trip?.driver?.user?.phone || 'Водитель'}
+                </Text>
+                <Text style={styles.personSub} numberOfLines={1}>
+                  {formatTripCar(pendingInvite.trip) || 'Авто не указано'}
+                </Text>
+                <Text style={styles.personSub}>{`${inviteWhen.time}, ${inviteWhen.day}`}</Text>
+                <VerifiedBadge verified={pendingInvite.trip?.driver?.documentsVerified} />
+              </View>
+              {/* The driver's offer is for the whole request, not per seat. */}
+              <View style={styles.invitePriceBlock}>
+                <Text style={styles.invitePrice}>{Math.round(Number(pendingInvite.priceOffered || 0))} ₸</Text>
+                <Text style={styles.priceUnit}>за {seats} {plural(seats, ['место', 'места', 'мест'])}</Text>
+              </View>
+            </View>
+            <View style={styles.inviteActions}>
+              <TouchableOpacity
+                style={[styles.inviteButton, styles.inviteAccept]}
+                activeOpacity={0.9}
+                onPress={() => acceptInvite(pendingInvite.id).catch(() => null)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.inviteAcceptText}>Еду</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.inviteButton, styles.inviteDecline]}
+                activeOpacity={0.9}
+                onPress={() => declineInvite(pendingInvite.id).catch(() => null)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.ghostButtonText}>Не подходит</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-          <InlineLabel
-            label="Рейс"
-            value={`${pendingInvite.trip?.fromCity || '-'} → ${pendingInvite.trip?.toCity || '-'}`}
-          />
-          <InlineLabel label="Выезд" value={formatIntercityDateTime(pendingInvite.trip?.departureAt)} />
-          <InlineLabel
-            label="Водитель"
-            value={pendingInvite.trip?.driver?.fullName || pendingInvite.trip?.driver?.user?.phone || 'Водитель'}
-          />
-          <InlineLabel
-            label="Авто"
-            value={
-              [pendingInvite.trip?.driver?.car?.make, pendingInvite.trip?.driver?.car?.model, pendingInvite.trip?.driver?.car?.color]
-                .filter(Boolean)
-                .join(' • ') || 'Авто не указано'
-            }
-          />
-          <InlineLabel label="Цена" value={`${Math.round(Number(pendingInvite.priceOffered || 0))} ₸`} accentColor={colors.accent} />
-          <PrimaryButton title="Принять место в рейсе" onPress={() => acceptInvite(pendingInvite.id).catch(() => null)} />
-          <PrimaryButton title="Не подходит" onPress={() => declineInvite(pendingInvite.id).catch(() => null)} />
-        </ServiceCard>
+        </>
       ) : null}
 
       {order?.driver ? (
-        <PrimaryButton
-          title={
-            (intercityUnreadByThread[`ORDER:${order.id}`] ?? 0) > 0
-              ? `Чат с водителем (${Math.min(intercityUnreadByThread[`ORDER:${order.id}`], 99)})`
-              : 'Чат с водителем'
-          }
-          onPress={() =>
-            navigation.navigate('IntercityChat', {
-              threadType: 'ORDER',
-              threadId: order.id,
-              title: 'Чат по заявке',
-            })
-          }
-        />
+        <View style={[styles.card, styles.personRow]}>
+          <Avatar name={order.driver.fullName} size={48} />
+          <View style={styles.flex}>
+            <Text style={styles.personName} numberOfLines={1}>
+              {order.driver.fullName || order.driver.user?.phone || 'Водитель'}
+            </Text>
+            <Text style={styles.personSub} numberOfLines={1}>
+              {[formatTripCar({ driver: order.driver }), order.driver.car?.plateNumber].filter(Boolean).join(' · ') ||
+                'Авто не указано'}
+            </Text>
+            <VerifiedBadge verified={order.driver.documentsVerified} />
+          </View>
+          <TouchableOpacity
+            onPress={() =>
+              navigation.navigate('IntercityChat', {
+                threadType: 'ORDER',
+                threadId: order.id,
+                title: 'Чат по заявке',
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={chatUnread > 0 ? `Чат с водителем, новых: ${chatUnread}` : 'Чат с водителем'}
+          >
+            <RoundIcon name="chatbubble-outline" />
+            {chatUnread > 0 ? (
+              <View style={styles.unread}>
+                <Text style={styles.unreadText}>{Math.min(chatUnread, 99)}</Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
+          {order.driver.user?.phone ? (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(`tel:${order.driver.user.phone}`).catch(() => null)}
+              accessibilityRole="button"
+              accessibilityLabel={`Позвонить водителю ${order.driver.user.phone}`}
+            >
+              <RoundIcon name="call-outline" accent />
+            </TouchableOpacity>
+          ) : null}
+        </View>
       ) : null}
-      {canCancel ? (
-        <PrimaryButton
-          title={cancelling ? 'Отменяем...' : 'Отменить заявку'}
-          onPress={() => cancelOrder().catch(() => null)}
-        />
-      ) : null}
-      <PrimaryButton title="К такси" onPress={() => navigation.navigate('PassengerHome', {})} />
+
       <DarkAlertModal
         visible={modal.visible}
         title={modal.title}
@@ -288,18 +349,65 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.sheet,
-  },
-  pill: {
-    alignSelf: 'flex-start',
+  flex: { flex: 1, minWidth: 0 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    padding: 16,
     marginBottom: 12,
   },
-  pillText: {
-    color: colors.accentText,
-    fontWeight: '800',
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 16, fontWeight: '800' },
+  factsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 18,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
   },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  factText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  price: { marginLeft: 'auto', color: colors.accent, fontSize: 18, fontWeight: '900' },
+  comment: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 10 },
+  section: { color: colors.text, fontSize: 15, fontWeight: '800', marginTop: 4, marginBottom: 10 },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  personName: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  priceUnit: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600' },
+  invitePriceBlock: { alignItems: 'flex-end' },
+  invitePrice: { color: colors.accent, fontSize: 22, fontWeight: '900' },
+  inviteActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  inviteButton: { flex: 1, minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  inviteAccept: { backgroundColor: colors.accent },
+  inviteAcceptText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
+  inviteDecline: { backgroundColor: colors.sheetRaised },
+  unread: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: colors.dangerStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadText: { color: colors.white, fontSize: 11, fontWeight: '800' },
+  ghostButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostButtonText: { color: colors.text, fontSize: 16, fontWeight: '800' },
 });
