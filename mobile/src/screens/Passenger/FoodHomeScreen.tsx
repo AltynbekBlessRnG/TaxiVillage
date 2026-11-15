@@ -312,9 +312,6 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
               {restaurant.cuisine || restaurant.description || 'Кухня уточняется'}
             </Text>
             <View style={styles.restaurantMetaRow}>
-              <View style={styles.restaurantWhatsappPill}>
-                <Text style={styles.restaurantWhatsappText}>Заказ внутри Zhetysu Go</Text>
-              </View>
               {getPromoTag(restaurant) ? (
                 <View style={styles.restaurantPromoPill}>
                   <Text style={styles.restaurantPromoText}>{getPromoTag(restaurant)}</Text>
@@ -522,13 +519,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   restaurantPromoPill: {
-  },
-  restaurantWhatsappPill: {
-  },
-  restaurantWhatsappText: {
-    color: colors.successText,
-    fontSize: 12,
-    fontWeight: '800',
   },
   restaurantPromoText: {
     color: colors.successText,

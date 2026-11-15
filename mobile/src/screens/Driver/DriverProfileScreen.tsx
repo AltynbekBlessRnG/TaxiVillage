@@ -328,7 +328,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
           : current,
       );
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить аватарку';
+      const message = error?.response?.data?.message || 'Не удалось загрузить фото';
       setModal({
         visible: true,
         title: 'Ошибка',

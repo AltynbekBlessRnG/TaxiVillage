@@ -129,7 +129,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         avatarUrl: response.data?.url || null,
       }));
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить аватарку';
+      const message = error?.response?.data?.message || 'Не удалось загрузить фото';
       setModal({
         visible: true,
         title: 'Ошибка',
@@ -261,7 +261,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
             <Text style={styles.fullName}>{profile.fullName}</Text>
             <Text style={styles.phone}>{profile.phone ? formatPhoneInput(profile.phone) : 'Номер не указан'}</Text>
-            <Text style={styles.avatarHint}>Нажми на аватарку, чтобы изменить фото</Text>
+            <Text style={styles.avatarHint}>Нажмите на фото, чтобы его сменить</Text>
           </View>
 
           <View style={styles.sectionCard}>
@@ -272,7 +272,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <View style={styles.infoBody}>
                 <Text style={styles.infoLabel}>Номер телефона</Text>
-                <Text style={styles.infoValue}>{profile.phone || 'Не указан'}</Text>
+                <Text style={styles.infoValue}>{profile.phone ? formatPhoneInput(profile.phone) : 'Не указан'}</Text>
               </View>
             </View>
           </View>
@@ -280,8 +280,8 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.sectionCard}>
             <Text style={styles.sectionEyebrow}>Оплата</Text>
             <View style={styles.paymentRow}>
-              <View style={styles.cashBadge}>
-                <Ionicons name="cash-outline" size={18} color={colors.onAccent} />
+              <View style={styles.infoIcon}>
+                <Ionicons name="cash-outline" size={18} color={colors.text} />
               </View>
               <View style={styles.infoBody}>
                 <Text style={styles.infoLabel}>Способ оплаты</Text>
@@ -526,13 +526,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  cashBadge: {
-    width: 44,
-    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
