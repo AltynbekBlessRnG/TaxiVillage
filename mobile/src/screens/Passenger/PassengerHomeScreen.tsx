@@ -112,6 +112,14 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
     setServiceSheet(null);
     setActiveService('Такси');
   }, [setActiveService]);
+  // The cross on a step inside food or intercity comes back here with this.
+  const closeSheetRequested = route.params?.closeServiceSheet;
+  useEffect(() => {
+    if (closeSheetRequested) {
+      closeServiceSheet();
+      navigation.setParams({ closeServiceSheet: undefined });
+    }
+  }, [closeSheetRequested, closeServiceSheet, navigation]);
   const { unreadCount: unreadNotificationsCount } = useNotificationsInbox();
   const { unreadCount: unreadMessagesCount, refresh: refreshMessagesSummary } = useMessagesSummary({ autoRefresh: false });
   const { rideUnreadById, refresh: refreshThreadUnread } = useThreadUnread({ autoRefresh: false });

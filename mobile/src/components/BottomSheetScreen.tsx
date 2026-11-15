@@ -38,11 +38,19 @@ export const useSheet = () => useContext(SheetContext);
 type Props = {
   visible: boolean;
   title: string;
+  /** Swipe down, Back, the dimmed map and the cross all call this. */
   onClose: () => void;
+  /** The cross; defaults to onClose. A step deep in a service closes it all. */
+  onCloseAll?: () => void;
+  /** Draws a back arrow before the title: the sheet is a step inside a service. */
+  onBack?: () => void;
+  /** Called once the sheet has slid fully out after `visible` went false. */
+  onHidden?: () => void;
   children: React.ReactNode;
 };
 
-const HEIGHT_SHARE = 0.9;
+// The owner asked for the sheets "чуть выше": the map shows only as a strip.
+const HEIGHT_SHARE = 0.94;
 
 /**
  * A service opened over the map instead of as a window of its own: it grows
@@ -53,7 +61,15 @@ const HEIGHT_SHARE = 0.9;
  * detents on Android. The drag is decided on the UI thread — a responder
  * claimed from JS loses the race to a scroll view that has anything to scroll.
  */
-export const BottomSheetScreen: React.FC<Props> = ({ visible, title, onClose, children }) => {
+export const BottomSheetScreen: React.FC<Props> = ({
+  visible,
+  title,
+  onClose,
+  onCloseAll,
+  onBack,
+  onHidden,
+  children,
+}) => {
   const { height } = useWindowDimensions();
   const sheetHeight = Math.round(height * HEIGHT_SHARE);
   const reduceMotion = useReduceMotion();
@@ -65,6 +81,12 @@ export const BottomSheetScreen: React.FC<Props> = ({ visible, title, onClose, ch
   const touchStartY = useSharedValue(0);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onHiddenRef = useRef(onHidden);
+  onHiddenRef.current = onHidden;
+  const finishHide = useRef(() => {
+    setMounted(false);
+    onHiddenRef.current?.();
+  }).current;
   const requestClose = useRef(() => onCloseRef.current()).current;
 
   useEffect(() => {
@@ -83,7 +105,7 @@ export const BottomSheetScreen: React.FC<Props> = ({ visible, title, onClose, ch
       { duration: reduceMotion ? 0 : 240, easing: Easing.in(Easing.quad) },
       (finished) => {
         if (finished) {
-          runOnJS(setMounted)(false);
+          runOnJS(finishHide)();
         }
       },
     );
@@ -191,12 +213,22 @@ export const BottomSheetScreen: React.FC<Props> = ({ visible, title, onClose, ch
           <View style={styles.header}>
             <View style={styles.grabber} />
             <View style={styles.titleRow}>
+              {onBack ? (
+                <TouchableOpacity
+                  style={styles.roundButton}
+                  onPress={onBack}
+                  accessibilityRole="button"
+                  accessibilityLabel="Назад"
+                >
+                  <Ionicons name="chevron-back" size={22} color={colors.text} />
+                </TouchableOpacity>
+              ) : null}
               <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
                 {title}
               </Text>
               <TouchableOpacity
-                style={styles.closeButton}
-                onPress={onClose}
+                style={styles.roundButton}
+                onPress={onCloseAll ?? onClose}
                 accessibilityRole="button"
                 accessibilityLabel="Закрыть"
               >
@@ -227,11 +259,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
   sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: colors.sheet,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
     borderTopWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetEdge,
     overflow: 'hidden',
   },
   header: {
@@ -244,30 +276,31 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: colors.surfacePressed,
+    backgroundColor: colors.sheetGrabber,
+    marginTop: 2,
     marginBottom: 10,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
   },
   title: {
     flex: 1,
     color: colors.text,
-    fontSize: 26,
+    fontSize: 25,
     lineHeight: 32,
     fontWeight: '900',
   },
-  closeButton: {
+  roundButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   body: {
     flex: 1,

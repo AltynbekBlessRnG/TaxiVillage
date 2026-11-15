@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -185,17 +184,19 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
+  // Same tree as the loaded screen, so the sheet stays put when data lands.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.food} />
-      </View>
+      <FadeInScreen>
+        <ServiceScreen asSheet loading accentColor={colors.food} title={restaurantName} />
+      </FadeInScreen>
     );
   }
 
   return (
     <FadeInScreen>
     <ServiceScreen
+      asSheet
       accentColor={colors.food}
       eyebrow="Меню"
       title={restaurantName}

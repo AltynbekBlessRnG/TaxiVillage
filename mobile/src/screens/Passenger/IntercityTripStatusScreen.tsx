@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
@@ -120,17 +120,19 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
     }
   };
 
+  // Same tree as the loaded screen, so the sheet stays put when data lands.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
+      <FadeInScreen>
+        <ServiceScreen asSheet loading accentColor={colors.accent} title="Статус бронирования" />
+      </FadeInScreen>
     );
   }
 
   return (
     <FadeInScreen>
     <ServiceScreen
+      asSheet
       accentColor={colors.accent}
       title="Статус бронирования"
       subtitle=""

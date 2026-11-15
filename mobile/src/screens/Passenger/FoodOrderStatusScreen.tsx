@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MapView, { Marker } from 'react-native-maps';
 import { useFocusEffect } from '@react-navigation/native';
@@ -161,17 +161,19 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
     };
   }, [route.params.orderId]);
 
+  // Same tree as the loaded screen, so the sheet stays put when data lands.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.food} />
-      </View>
+      <FadeInScreen>
+        <ServiceScreen asSheet loading accentColor={colors.food} title="Заказ оформлен" />
+      </FadeInScreen>
     );
   }
 
   return (
     <FadeInScreen>
     <ServiceScreen
+      asSheet
       accentColor={colors.food}
       eyebrow="Еда"
       title="Заказ оформлен"

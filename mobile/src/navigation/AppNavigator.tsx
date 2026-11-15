@@ -48,7 +48,11 @@ export type RootStackParamList = {
     telegramBotUrl: string | null;
     debugCode?: string;
   };
-  PassengerHome: { selectedAddress?: { address: string; lat: number; lng: number } };
+  PassengerHome: {
+    selectedAddress?: { address: string; lat: number; lng: number };
+    /** Set by a service sheet's cross: close the food or intercity sheet too. */
+    closeServiceSheet?: boolean;
+  };
   PassengerProfile: undefined;
   FoodHome: undefined;
   Restaurant: { restaurantId: string; restaurantName: string };
@@ -122,6 +126,15 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Passenger service steps draw themselves as a sheet over the screen below
+// (ServiceScreen asSheet), so the route must not paint or animate itself.
+const sheetOptions = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  gestureEnabled: false,
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
+
 export const AppNavigator: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList>('Login');
@@ -173,20 +186,20 @@ export const AppNavigator: React.FC = () => {
         component={FoodHomeScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
-      <Stack.Screen name="Restaurant" component={RestaurantScreen} />
-      <Stack.Screen name="Cart" component={CartScreen} />
-      <Stack.Screen name="FoodCheckout" component={FoodCheckoutScreen} />
-      <Stack.Screen name="FoodOrderStatus" component={FoodOrderStatusScreen} />
-      <Stack.Screen name="FoodOrderHistory" component={FoodOrderHistoryScreen} />
+      <Stack.Screen name="Restaurant" component={RestaurantScreen} options={sheetOptions} />
+      <Stack.Screen name="Cart" component={CartScreen} options={sheetOptions} />
+      <Stack.Screen name="FoodCheckout" component={FoodCheckoutScreen} options={sheetOptions} />
+      <Stack.Screen name="FoodOrderStatus" component={FoodOrderStatusScreen} options={sheetOptions} />
+      <Stack.Screen name="FoodOrderHistory" component={FoodOrderHistoryScreen} options={sheetOptions} />
       <Stack.Screen
         name="IntercityHome"
         component={IntercityHomeScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
-      <Stack.Screen name="IntercityOffers" component={IntercityOffersScreen} />
-      <Stack.Screen name="IntercityBooking" component={IntercityBookingScreen} />
-      <Stack.Screen name="IntercityTripStatus" component={IntercityTripStatusScreen} />
-      <Stack.Screen name="IntercityOrderStatus" component={IntercityOrderStatusScreen} />
+      <Stack.Screen name="IntercityOffers" component={IntercityOffersScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityBooking" component={IntercityBookingScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityTripStatus" component={IntercityTripStatusScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityOrderStatus" component={IntercityOrderStatusScreen} options={sheetOptions} />
       <Stack.Screen name="IntercityChat" component={IntercityChatScreen} />
       <Stack.Screen
         name="FavoriteAddresses"

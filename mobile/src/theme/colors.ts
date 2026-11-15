@@ -22,6 +22,18 @@ export const colors = {
   // Light fill for the primary button; text on it is textInverse.
   surfaceInverse: '#F4F4F5',
 
+  // Sheets that open over the map: dark, but lifted off the black app so the
+  // map and the screen behind still read as behind. Cards on a sheet use
+  // sheetCard, steppers and avatars sheetRaised.
+  sheet: '#17181C',
+  sheetCard: '#212329',
+  sheetRaised: '#2D2F36',
+  sheetBorder: '#2F3138',
+  sheetEdge: '#3A3C44',
+  sheetGrabber: '#4A4C55',
+  // Secondary text on sheet surfaces (6.9:1 on sheetCard).
+  sheetTextSecondary: '#A9ABB4',
+
   // Lines.
   border: '#27272A',
   borderStrong: '#3F3F46',

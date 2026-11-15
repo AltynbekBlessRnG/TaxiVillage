@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -12,7 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
-import { useSheet } from './BottomSheetScreen';
+import { useNavigation } from '@react-navigation/native';
+import { BottomSheetScreen, useSheet } from './BottomSheetScreen';
 
 type ServiceScreenProps = {
   accentColor: string;
@@ -22,12 +24,73 @@ type ServiceScreenProps = {
   subtitle?: string;
   backLabel?: string;
   onBack?: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  /** A spinner in place of the content, inside the same sheet and header. */
+  loading?: boolean;
   /** Pinned under the scroll, always in reach: a cart, a submit. */
   footer?: React.ReactNode;
+  /**
+   * Draw the screen as a sheet over whatever is behind it (the map, or the
+   * service sheet it was opened from). The route must be registered as a
+   * transparent modal. Swipe down and Back go back a step; the cross
+   * returns to the map with every service sheet closed.
+   */
+  asSheet?: boolean;
 };
 
-export const ServiceScreen: React.FC<ServiceScreenProps> = ({
+/** A pushed screen drawn as a sheet: it slides out, then the route goes. */
+const RoutedSheet: React.FC<{ title: string; onBack?: () => void; children: React.ReactNode }> = ({
+  title,
+  onBack,
+  children,
+}) => {
+  const navigation = useNavigation<any>();
+  const [open, setOpen] = useState(true);
+  const after = useRef<(() => void) | null>(null);
+  const leave = useCallback((then: () => void) => {
+    if (after.current) {
+      return;
+    }
+    after.current = then;
+    setOpen(false);
+  }, []);
+  const back = useCallback(
+    () => leave(onBack ?? (() => navigation.goBack())),
+    [leave, navigation, onBack],
+  );
+  const closeAll = useCallback(
+    () => leave(() => navigation.navigate('PassengerHome', { closeServiceSheet: true })),
+    [leave, navigation],
+  );
+  return (
+    <View style={styles.routedRoot} pointerEvents="box-none">
+      <BottomSheetScreen
+        visible={open}
+        title={title}
+        onClose={back}
+        onBack={back}
+        onCloseAll={closeAll}
+        onHidden={() => after.current?.()}
+      >
+        {children}
+      </BottomSheetScreen>
+    </View>
+  );
+};
+
+export const ServiceScreen: React.FC<ServiceScreenProps> = (props) => {
+  const parentSheet = useSheet();
+  if (props.asSheet && !parentSheet) {
+    return (
+      <RoutedSheet title={props.title} onBack={props.onBack}>
+        <ServiceBody {...props} />
+      </RoutedSheet>
+    );
+  }
+  return <ServiceBody {...props} />;
+};
+
+const ServiceBody: React.FC<ServiceScreenProps> = ({
   accentColor: _accentColor,
   eyebrow: _eyebrow,
   title,
@@ -36,6 +99,8 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
   onBack,
   children,
   footer,
+  asSheet: _asSheet,
+  loading = false,
 }) => {
   // Inside a bottom sheet the sheet draws the title and takes the top edge,
   // and a pull down at the top of the content puts the sheet away.
@@ -75,7 +140,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
   );
   return (
   <SafeAreaView
-    style={styles.container}
+    style={[styles.container, sheet && styles.sheetContainer]}
     edges={sheet ? ['right', 'bottom', 'left'] : ['top', 'right', 'bottom', 'left']}
   >
     <KeyboardAvoidingView
@@ -83,8 +148,16 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
     >
-      {sheet ? <GestureDetector gesture={sheet.scrollGesture}>{scroll}</GestureDetector> : scroll}
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      {loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={_accentColor} />
+        </View>
+      ) : sheet ? (
+        <GestureDetector gesture={sheet.scrollGesture}>{scroll}</GestureDetector>
+      ) : (
+        scroll
+      )}
+      {footer && !loading ? <View style={[styles.footer, sheet && styles.sheetFooter]}>{footer}</View> : null}
     </KeyboardAvoidingView>
   </SafeAreaView>
   );
@@ -152,6 +225,22 @@ export const ChipRow: React.FC<{ items: string[] }> = ({ items }) => (
 );
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  routedRoot: {
+    flex: 1,
+  },
+  sheetContainer: {
+    backgroundColor: colors.sheet,
+  },
+  sheetFooter: {
+    backgroundColor: colors.sheet,
+    borderTopColor: colors.sheetBorder,
+    paddingBottom: 14,
+  },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 10,

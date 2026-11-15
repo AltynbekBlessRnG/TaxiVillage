@@ -52,6 +52,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <ServiceScreen
+      asSheet
       accentColor={colors.food}
       eyebrow="Еда"
       title="Мои заказы"

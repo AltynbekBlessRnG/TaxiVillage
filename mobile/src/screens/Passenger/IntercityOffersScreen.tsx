@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   TextInput,
@@ -55,17 +54,19 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
     loadOffers().catch(() => null);
   }, [loadOffers]);
 
+  // Same tree as the loaded screen, so the sheet stays put when data lands.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
+      <FadeInScreen>
+        <ServiceScreen asSheet loading accentColor={colors.accent} title={`${route.params.fromCity} → ${route.params.toCity}`} />
+      </FadeInScreen>
     );
   }
 
   return (
     <FadeInScreen>
     <ServiceScreen
+      asSheet
       accentColor={colors.accent}
       title={`${route.params.fromCity} → ${route.params.toCity}`}
       subtitle=""

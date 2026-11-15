@@ -81,6 +81,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
 
   return (
     <ServiceScreen
+      asSheet
       accentColor={colors.accent}
       title="Подтверждение поездки"
       subtitle=""

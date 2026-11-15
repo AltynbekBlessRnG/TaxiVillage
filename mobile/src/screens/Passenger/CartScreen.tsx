@@ -52,6 +52,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <ServiceScreen
+      asSheet
       accentColor={colors.food}
       eyebrow="Корзина"
       title={restaurantName}

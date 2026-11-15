@@ -166,6 +166,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <ServiceScreen
+      asSheet
       accentColor={colors.food}
       eyebrow="Доставка еды"
       title={restaurantName}
