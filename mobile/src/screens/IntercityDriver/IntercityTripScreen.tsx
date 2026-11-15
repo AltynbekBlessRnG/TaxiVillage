@@ -573,7 +573,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 6,
   },
   fieldValue: {

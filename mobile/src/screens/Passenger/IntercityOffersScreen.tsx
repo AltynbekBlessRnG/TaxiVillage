@@ -218,7 +218,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     marginBottom: 6,
-    textTransform: 'uppercase',
   },
   filterValue: {
     color: colors.text,
@@ -304,11 +303,5 @@ const styles = StyleSheet.create({
     color: colors.accentTextSoft,
     fontSize: 12,
     fontWeight: '700',
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
   },
 });

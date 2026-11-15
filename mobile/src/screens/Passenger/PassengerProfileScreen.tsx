@@ -509,7 +509,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 12,
     fontWeight: '900',
-    textTransform: 'uppercase',
     marginBottom: 14,
   },
   infoRow: {
@@ -534,8 +533,6 @@ const styles = StyleSheet.create({
   cashBadge: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.highlight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -547,7 +544,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 6,
   },
   infoValue: {

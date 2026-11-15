@@ -249,18 +249,12 @@ const styles = StyleSheet.create({
   },
   currentBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.accentSurface,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
     marginBottom: 10,
   },
   currentBadgeText: {
     color: colors.accentText,
     fontSize: 11,
     fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
   },
   routeText: {
     color: colors.text,

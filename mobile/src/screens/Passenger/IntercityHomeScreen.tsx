@@ -362,7 +362,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 6,
-    textTransform: 'uppercase',
   },
   fieldValue: {
     color: colors.text,
@@ -491,7 +490,6 @@ const styles = StyleSheet.create({
     color: colors.accentText,
     fontSize: 12,
     fontWeight: '900',
-    textTransform: 'uppercase',
     marginBottom: 8,
   },
   activeRoute: {

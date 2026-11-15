@@ -13,6 +13,7 @@ import { colors } from '../theme/colors';
 
 type ServiceScreenProps = {
   accentColor: string;
+  /** Kept for callers; no longer drawn — the title and back link already say where you are. */
   eyebrow?: string;
   title: string;
   subtitle?: string;
@@ -24,8 +25,8 @@ type ServiceScreenProps = {
 };
 
 export const ServiceScreen: React.FC<ServiceScreenProps> = ({
-  accentColor,
-  eyebrow,
+  accentColor: _accentColor,
+  eyebrow: _eyebrow,
   title,
   subtitle,
   backLabel = 'Назад',
@@ -50,13 +51,6 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
               <Text style={styles.backText}>← {backLabel}</Text>
             </TouchableOpacity>
-          ) : null}
-          {eyebrow ? (
-            <View style={styles.headerBadgeRow}>
-              <View style={[styles.eyebrowBadge, { borderColor: `${accentColor}55`, backgroundColor: `${accentColor}15` }]}>
-                <Text style={[styles.eyebrow, { color: accentColor }]}>{eyebrow}</Text>
-              </View>
-            </View>
           ) : null}
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -169,22 +163,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  headerBadgeRow: {
-    marginBottom: 10,
-  },
-  eyebrowBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
   title: {
     color: colors.text,
     fontSize: 32,
@@ -271,12 +249,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   chip: {
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
   },
   chipText: {
     color: colors.textMuted,

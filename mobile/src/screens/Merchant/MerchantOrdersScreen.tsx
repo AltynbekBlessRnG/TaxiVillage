@@ -255,7 +255,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                 ? 'У вашего курьера'
                 : statusLabels[order.status] || order.status}
             </Text>
-            <View style={[styles.statusBadge, route.params?.orderId === order.id && styles.statusBadgeActive]}>
+            <View style={styles.statusBadge}>
               <Text style={styles.statusBadgeText}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
             </View>
           </View>
@@ -348,13 +348,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusBadge: {
-    backgroundColor: colors.foodSurface,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  statusBadgeActive: {
-    backgroundColor: colors.successSurface,
   },
   statusBadgeText: {
     color: colors.foodTextSoft,

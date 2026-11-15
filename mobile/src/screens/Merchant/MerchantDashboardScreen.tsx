@@ -648,9 +648,7 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 2,
-    letterSpacing: 0.7,
   },
   topBarSubtitle: {
     color: colors.text,
@@ -700,12 +698,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroMetaChip: {
-    backgroundColor: 'rgba(9,9,11,0.72)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
   },
   heroMetaChipText: {
     color: colors.foodTextSoft,
@@ -784,7 +776,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   section: {
     backgroundColor: colors.surface,
@@ -811,9 +802,7 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 6,
-    letterSpacing: 0.7,
   },
   sectionTitle: {
     color: colors.text,
@@ -853,7 +842,6 @@ const styles = StyleSheet.create({
     color: colors.successText,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 4,
   },
   whatsappPanelValue: {

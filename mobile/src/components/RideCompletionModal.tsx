@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
   driverLabel: {
     fontSize: 12,
     color: colors.textTertiary,
-    textTransform: 'uppercase',
     fontWeight: '700',
     marginBottom: 4,
   },

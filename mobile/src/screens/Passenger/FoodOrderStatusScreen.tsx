@@ -347,10 +347,6 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.foodSurface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
     marginBottom: 14,
   },
   statusText: {

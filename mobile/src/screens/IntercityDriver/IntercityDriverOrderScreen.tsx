@@ -224,10 +224,6 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.accentSurface,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
     marginBottom: 12,
   },
   statusPillText: {

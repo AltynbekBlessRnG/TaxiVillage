@@ -268,8 +268,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -292,7 +290,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 6,
   },
   cardValue: {
@@ -316,7 +313,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 6,
   },
   commentText: {

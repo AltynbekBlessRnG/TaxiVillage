@@ -354,18 +354,11 @@ const styles = StyleSheet.create({
   precisionBadge: {
     alignSelf: 'flex-start',
     marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   precisionBadgeText: {
     color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
   },
   commentBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14, paddingHorizontal: 2 },
   commentText: { color: colors.textTertiary, fontSize: 13, fontStyle: 'italic', flexShrink: 1 },

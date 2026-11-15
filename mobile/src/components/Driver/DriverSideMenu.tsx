@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   phone: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
   statsRow: { flexDirection: 'row', marginTop: 20, gap: 15 },
   statBox: { flex: 1, backgroundColor: colors.surfaceSunken, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong },
-  statLabel: { color: colors.textTertiary, fontSize: 11, textTransform: 'uppercase', marginBottom: 4 },
+  statLabel: { color: colors.textTertiary, fontSize: 11, marginBottom: 4 },
   statValueGreen: { color: colors.success, fontSize: 18, fontWeight: '700' },
   statValueYellow: { color: colors.warning, fontSize: 18, fontWeight: '700' },
   menuItems: { padding: 20, flex: 1 },

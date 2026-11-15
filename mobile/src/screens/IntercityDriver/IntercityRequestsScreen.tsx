@@ -346,7 +346,6 @@ const styles = StyleSheet.create({
     color: colors.accentText,
     fontSize: 12,
     fontWeight: '900',
-    textTransform: 'uppercase',
     marginBottom: 8,
   },
   routeText: {

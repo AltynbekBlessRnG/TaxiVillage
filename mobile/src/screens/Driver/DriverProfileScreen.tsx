@@ -768,10 +768,6 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     alignSelf: 'flex-start',
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
   },
   statusPillText: {
     fontSize: 13,
@@ -799,7 +795,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   section: {
     backgroundColor: colors.surfaceSunken,

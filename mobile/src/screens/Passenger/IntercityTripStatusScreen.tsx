@@ -258,10 +258,6 @@ const styles = StyleSheet.create({
   },
   pill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.accentSurface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
     marginBottom: 12,
   },
   pillText: {

@@ -12,6 +12,8 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
+import { StatusDot } from '../../components/StatusDot';
+import { formatPhoneInput } from '../../utils/phone';
 
 type Props = {
   visible: boolean;
@@ -84,11 +86,9 @@ export const MerchantSideDrawer: React.FC<Props> = ({
             </Text>
           </View>
           <Text style={styles.drName}>{name || 'Заведение'}</Text>
-          {phone ? <Text style={styles.drPhone}>{phone}</Text> : null}
-          <View style={[styles.statusPill, isOpen ? styles.statusPillOpen : styles.statusPillClosed]}>
-            <Text style={[styles.statusPillText, isOpen ? styles.statusPillTextOpen : styles.statusPillTextClosed]}>
-              {isOpen ? 'Открыто' : 'Закрыто'}
-            </Text>
+          {phone ? <Text style={styles.drPhone}>{phone ? formatPhoneInput(phone) : ''}</Text> : null}
+          <View style={styles.statusPill}>
+            <StatusDot label={isOpen ? 'Открыто' : 'Закрыто'} tone={isOpen ? 'ok' : 'off'} />
           </View>
         </View>
 
@@ -182,25 +182,7 @@ const styles = StyleSheet.create({
   statusPill: {
     alignSelf: 'flex-start',
     marginTop: 14,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
   },
-  statusPillOpen: {
-    backgroundColor: colors.successSurface,
-    borderColor: colors.successBorder,
-  },
-  statusPillClosed: {
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.dangerBorder,
-  },
-  statusPillText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  statusPillTextOpen: { color: colors.successText },
-  statusPillTextClosed: { color: colors.dangerText },
   drawerBody: { padding: 20 },
   drawerItem: {
     paddingVertical: 18,

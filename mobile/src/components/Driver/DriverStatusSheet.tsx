@@ -906,8 +906,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   summaryValue: { color: colors.text, fontSize: 18, fontWeight: '900' },
   summaryDividerVertical: { width: 1, alignSelf: 'stretch', backgroundColor: colors.surfaceRaised },
@@ -1066,7 +1064,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
 
 
@@ -1111,7 +1108,6 @@ const styles = StyleSheet.create({
   metricLabel: {
     color: colors.textTertiary,
     fontSize: 11,
-    textTransform: 'uppercase',
     marginBottom: 4,
     fontWeight: '600',
   },
@@ -1134,18 +1130,11 @@ const styles = StyleSheet.create({
   precisionBadge: {
     alignSelf: 'flex-start',
     marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   precisionBadgeText: {
     color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
   },
   courierMiniMeta: {
     color: colors.textSecondary,

@@ -468,12 +468,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroMetaChip: {
-    backgroundColor: 'rgba(9,9,11,0.72)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
   },
   heroMetaChipText: {
     color: colors.foodTextSoft,
@@ -517,7 +511,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 4,
-    textTransform: 'uppercase',
   },
   contactValue: {
     color: colors.text,

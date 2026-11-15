@@ -533,7 +533,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   section: {
     backgroundColor: colors.surfaceSunken,
@@ -680,10 +679,6 @@ const styles = StyleSheet.create({
     maxWidth: 200,
   },
   documentStatusPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
   },
   documentStatusApproved: {
     backgroundColor: colors.successSurface,

@@ -143,7 +143,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '900',
-    textTransform: 'uppercase',
     marginTop: 12,
     marginBottom: 8,
     marginLeft: 4,

@@ -51,8 +51,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
     marginBottom: 8,
   },
   links: { gap: 2 },

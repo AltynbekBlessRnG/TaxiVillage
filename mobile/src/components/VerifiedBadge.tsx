@@ -26,12 +26,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 4,
-    backgroundColor: colors.successSurface,
-    borderWidth: 1,
-    borderColor: colors.successBorder,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
     marginTop: 4,
   },
   text: {

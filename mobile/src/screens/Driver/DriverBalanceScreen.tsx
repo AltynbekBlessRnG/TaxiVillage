@@ -190,7 +190,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 10,
-    textTransform: 'uppercase',
   },
   heroValue: {
     color: colors.text,
@@ -200,10 +199,6 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
   },
   statusPillReady: {
     backgroundColor: colors.successSurface,
@@ -240,7 +235,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginTop: 12,
     marginBottom: 4,
   },

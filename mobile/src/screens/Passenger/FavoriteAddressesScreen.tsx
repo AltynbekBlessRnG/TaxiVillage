@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     maxHeight: '85%',
   },
   modalTitle: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 18, textAlign: 'center' },
-  presetLabel: { color: colors.textTertiary, fontSize: 13, marginBottom: 10, textTransform: 'uppercase' },
+  presetLabel: { color: colors.textTertiary, fontSize: 13, marginBottom: 10 },
   presetButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   presetButton: { backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   presetButtonActive: { backgroundColor: colors.surfaceRaised },

@@ -323,7 +323,6 @@ const styles = StyleSheet.create({
     color: colors.textInverse,
     fontSize: 16,
     fontWeight: '900',
-    textTransform: 'uppercase',
   },
   routeCard: {
     backgroundColor: colors.surfaceSunken,
@@ -338,7 +337,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 8,
-    textTransform: 'uppercase',
   },
   routeRow: {
     flexDirection: 'row',
@@ -396,7 +394,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 4,
-    textTransform: 'uppercase',
   },
   priceValue: {
     color: colors.infoText,

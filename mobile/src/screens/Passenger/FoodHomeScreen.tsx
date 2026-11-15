@@ -388,9 +388,7 @@ const styles = StyleSheet.create({
     color: colors.foodTextSoft,
     fontSize: 11,
     fontWeight: '800',
-    textTransform: 'uppercase',
     marginBottom: 8,
-    letterSpacing: 0.8,
   },
   featuredTitle: {
     color: colors.text,
@@ -410,12 +408,6 @@ const styles = StyleSheet.create({
   },
   featuredChip: {
     color: colors.foodTextSoft,
-    backgroundColor: 'rgba(9,9,11,0.62)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -530,16 +522,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   restaurantPromoPill: {
-    backgroundColor: colors.successSurface,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
   },
   restaurantWhatsappPill: {
-    backgroundColor: colors.successSurface,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
   },
   restaurantWhatsappText: {
     color: colors.successText,
@@ -552,12 +536,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   restaurantMutedPill: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
   },
   restaurantMutedText: {
     color: colors.textMuted,
