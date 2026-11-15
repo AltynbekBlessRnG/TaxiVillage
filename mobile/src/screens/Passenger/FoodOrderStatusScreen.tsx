@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MapView, { Marker } from 'react-native-maps';
 import { useFocusEffect } from '@react-navigation/native';
@@ -8,13 +9,10 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createFoodOrdersSocket } from '../../api/socket';
 import { loadAuth } from '../../storage/authStorage';
-import {
-  InlineLabel,
-  PrimaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { TouchableOpacity } from '../../components/Touchable';
+import { Avatar, RoundIcon, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
+import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
@@ -35,25 +33,31 @@ const statusLabels: Record<string, string> = {
   CANCELED: 'Отменено',
 };
 
-const foodStages = [
-  { key: 'PLACED', title: 'Заказ оформлен' },
-  { key: 'ACCEPTED', title: 'Заведение приняло заказ' },
-  { key: 'PREPARING', title: 'Готовится' },
-  { key: 'SEARCHING_DRIVER', title: 'Ищем водителя' },
-  { key: 'DRIVER_ASSIGNED', title: 'Водитель назначен' },
-  { key: 'AT_MERCHANT', title: 'Водитель в заведении' },
-  { key: 'ON_DELIVERY', title: 'Курьер в пути' },
-  { key: 'DELIVERED', title: 'Доставлено' },
+/**
+ * Four steps the eater cares about, not the eight the kitchen and the
+ * dispatcher go through: everything between "accepted" and "on the way"
+ * is cooking, whoever is fetching the bag.
+ */
+const FOOD_STEPS: ProgressStep[] = [
+  { icon: 'checkmark', label: 'Принят' },
+  { icon: 'flame-outline', label: 'Готовится' },
+  { icon: 'bicycle-outline', label: 'В пути' },
+  { icon: 'home-outline', label: 'У вас' },
 ];
 
-/** The merchant's own courier skips every step about finding one of ours. */
-const ownCourierStages = [
-  { key: 'PLACED', title: 'Заказ оформлен' },
-  { key: 'ACCEPTED', title: 'Заведение приняло заказ' },
-  { key: 'PREPARING', title: 'Готовится' },
-  { key: 'ON_DELIVERY', title: 'Курьер заведения в пути' },
-  { key: 'DELIVERED', title: 'Доставлено' },
-];
+const stepOf = (status?: string) => {
+  switch (status) {
+    case 'PLACED':
+    case 'ACCEPTED':
+      return 0;
+    case 'ON_DELIVERY':
+      return 2;
+    case 'DELIVERED':
+      return 3;
+    default:
+      return 1;
+  }
+};
 
 function statusLabel(order: any) {
   if (order?.ownCourier && order?.status === 'ON_DELIVERY') {
@@ -165,87 +169,106 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
   if (loading) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.food} title="Заказ оформлен" />
+        <ServiceScreen asSheet loading accentColor={colors.food} title="Мой заказ" />
       </FadeInScreen>
     );
   }
+
+  // Right after ordering, the cart and the restaurant are still underneath;
+  // going back into a cart that has been sent makes no sense, so go to the map.
+  // From Мои заказы, back is the list.
+  const leave = () => {
+    const state = navigation.getState();
+    const previous = state.routes[state.index - 1]?.name;
+    if (previous === 'FoodOrderHistory') {
+      navigation.goBack();
+    } else {
+      navigation.navigate('PassengerHome', { closeServiceSheet: true });
+    }
+  };
+  const canceled = order?.status === 'CANCELED';
+  const step = stepOf(order?.status);
+  const items: any[] = Array.isArray(order?.items) ? order.items : [];
+  const dishes = items
+    .map((item) => (item.qty > 1 ? `${item.name} × ${item.qty}` : item.name))
+    .join(', ');
+  const driverPhone = order?.driver?.user?.phone;
+  const eta = order?.merchant?.etaMinutes;
 
   return (
     <FadeInScreen>
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      eyebrow="Еда"
-      title="Заказ оформлен"
-      subtitle="Здесь отображаются приготовление и доставка заказа."
-      backLabel="На главную"
-      onBack={() => navigation.navigate('PassengerHome', {})}
+      title="Мой заказ"
+      onBack={leave}
+      footer={
+        order?.status === 'PLACED' ? (
+          <TouchableOpacity
+            style={styles.ghostButton}
+            activeOpacity={0.9}
+            disabled={actionLoading}
+            onPress={cancelOrder}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{actionLoading ? 'Отменяем…' : 'Отменить заказ'}</Text>
+          </TouchableOpacity>
+        ) : ['DELIVERED', 'CANCELED'].includes(order?.status) ? (
+          <TouchableOpacity
+            style={styles.repeatButton}
+            activeOpacity={0.9}
+            disabled={actionLoading}
+            onPress={repeatOrder}
+            accessibilityRole="button"
+          >
+            <Text style={styles.repeatButtonText}>{actionLoading ? 'Создаём…' : 'Повторить заказ'}</Text>
+          </TouchableOpacity>
+        ) : undefined
+      }
     >
-      <View style={styles.heroBlock}>
-        <Text style={styles.heroTitle}>{order?.merchant?.name || 'Ваш заказ принят'}</Text>
-        <Text style={styles.heroText}>{statusLabel(order) || 'Статус обновляется'}</Text>
+      <View style={styles.card}>
+        <Text style={[styles.statusTitle, canceled && styles.statusTitleCanceled]}>
+          {statusLabel(order) || 'Статус обновляется'}
+        </Text>
+        <Text style={styles.statusSub}>
+          {[order?.merchant?.name, !canceled && step < 3 && eta ? `около ${eta} мин` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+        {canceled ? (
+          order?.cancellationReason ? (
+            <Text style={styles.cancelReason}>{order.cancellationReason}</Text>
+          ) : null
+        ) : (
+          <StepProgress steps={FOOD_STEPS} current={step} color={colors.food} />
+        )}
       </View>
 
-      <ServiceCard>
-        <SectionTitle>Статус кухни</SectionTitle>
-        <View style={styles.statusPill}>
-          <Text style={styles.statusText}>{statusLabel(order) || 'Заказ'}</Text>
-        </View>
-        <InlineLabel label="Заведение" value={order?.merchant?.name || '-'} />
-        <InlineLabel label="Адрес доставки" value={order?.deliveryAddress || '-'} />
-        {order?.ownCourier ? (
-          <InlineLabel
-            label="Доставляет"
-            value={
-              order.merchantPhoneSnapshot
-                ? `Курьер заведения • ${order.merchantPhoneSnapshot}`
-                : 'Курьер заведения'
-            }
-          />
-        ) : null}
-        <InlineLabel label="Блюда" value={`${Math.round(Number(order?.subtotal || 0))} ₸`} />
-        <InlineLabel label="Доставка" value={`${Math.round(Number(order?.deliveryFee || 0))} ₸`} />
-        {Number(order?.discountAmount || 0) > 0 ? (
-          <InlineLabel
-            label="Скидка"
-            value={`−${Math.round(Number(order.discountAmount))} ₸`}
-            accentColor={colors.successText}
-          />
-        ) : null}
-        <InlineLabel label="Итого" value={`${Math.round(Number(order?.totalPrice || 0))} ₸`} accentColor={colors.infoText} />
-        <InlineLabel
-          label="Оплата"
-          value={order?.paymentMethod === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными'}
-        />
-        {order?.cancellationReason ? (
-          <InlineLabel
-            label="Причина отмены"
-            value={order.cancellationReason}
-            accentColor={colors.dangerText}
-          />
-        ) : null}
-      </ServiceCard>
-
       {order?.driver ? (
-        <ServiceCard compact>
-          <SectionTitle>Водитель</SectionTitle>
-          <VerifiedBadge verified={order.driver.documentsVerified} />
-          <InlineLabel
-            label="Имя"
-            value={order.driver.fullName || order.driver.user?.phone || 'Водитель'}
-          />
-          <InlineLabel
-            label="Автомобиль"
-            value={
-              order.driver.car
-                ? `${order.driver.car.make} ${order.driver.car.model}, ${order.driver.car.plateNumber}`
-                : 'Автомобиль не указан'
-            }
-          />
-          <InlineLabel
-            label="Телефон"
-            value={order.driver.user?.phone || 'Не указан'}
-          />
+        <View style={styles.card}>
+          <View style={styles.personRow}>
+            <Avatar name={order.driver.fullName} size={48} />
+            <View style={styles.flex}>
+              <Text style={styles.personName} numberOfLines={1}>
+                {order.driver.fullName || driverPhone || 'Водитель'}
+              </Text>
+              <Text style={styles.personSub} numberOfLines={1}>
+                {order.driver.car
+                  ? `${order.driver.car.make} ${order.driver.car.model} · ${order.driver.car.plateNumber}`
+                  : 'Автомобиль не указан'}
+              </Text>
+              <VerifiedBadge verified={order.driver.documentsVerified} />
+            </View>
+            {driverPhone ? (
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`tel:${driverPhone}`).catch(() => null)}
+                accessibilityRole="button"
+                accessibilityLabel={`Позвонить водителю ${driverPhone}`}
+              >
+                <RoundIcon name="call-outline" accent />
+              </TouchableOpacity>
+            ) : null}
+          </View>
           {order.driver.lat != null && order.driver.lng != null ? (
             <MapView
               style={styles.driverMap}
@@ -259,131 +282,139 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
               zoomEnabled={false}
             >
               <Marker
-                coordinate={{
-                  latitude: order.driver.lat,
-                  longitude: order.driver.lng,
-                }}
+                coordinate={{ latitude: order.driver.lat, longitude: order.driver.lng }}
                 title="Водитель"
                 pinColor={colors.food}
               />
               {order.deliveryLat != null && order.deliveryLng != null ? (
                 <Marker
-                  coordinate={{
-                    latitude: order.deliveryLat,
-                    longitude: order.deliveryLng,
-                  }}
+                  coordinate={{ latitude: order.deliveryLat, longitude: order.deliveryLng }}
                   title="Адрес доставки"
                   pinColor={colors.info}
                 />
               ) : null}
             </MapView>
           ) : null}
-        </ServiceCard>
-      ) : null}
-
-      <ServiceCard compact>
-        <SectionTitle>Этапы</SectionTitle>
-        <View style={styles.timeline}>
-          {(order?.ownCourier ? ownCourierStages : foodStages).map((stage, index, stages) => {
-            const currentIndex = stages.findIndex((item) => item.key === order?.status);
-            const isCompleted = currentIndex >= index || order?.status === 'DELIVERED';
-            return (
-              <View key={stage.key} style={styles.timelineRow}>
-                <View style={[styles.timelineDot, isCompleted && styles.timelineDotActive]} />
-                <Text style={[styles.timelineText, isCompleted && styles.timelineTextActive]}>{stage.title}</Text>
-              </View>
-            );
-          })}
         </View>
-      </ServiceCard>
+      ) : null}
 
-      {order?.status === 'PLACED' ? (
-        <PrimaryButton
-          title={actionLoading ? 'Отменяем…' : 'Отменить заказ'}
-          onPress={cancelOrder}
-          accentColor={colors.dangerText}
-          disabled={actionLoading}
-        />
+      {order?.ownCourier ? (
+        <View style={[styles.card, styles.row]}>
+          <Ionicons name="bicycle-outline" size={22} color={colors.foodText} />
+          <View style={styles.flex}>
+            <Text style={styles.label}>Везёт курьер заведения</Text>
+            <Text style={styles.value}>{order.merchantPhoneSnapshot || 'Телефон не указан'}</Text>
+          </View>
+          {order.merchantPhoneSnapshot ? (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(`tel:${order.merchantPhoneSnapshot}`).catch(() => null)}
+              accessibilityRole="button"
+              accessibilityLabel={`Позвонить в заведение ${order.merchantPhoneSnapshot}`}
+            >
+              <RoundIcon name="call-outline" accent />
+            </TouchableOpacity>
+          ) : null}
+        </View>
       ) : null}
-      {['DELIVERED', 'CANCELED'].includes(order?.status) ? (
-        <PrimaryButton
-          title={actionLoading ? 'Создаём…' : 'Повторить заказ'}
-          onPress={repeatOrder}
-          disabled={actionLoading}
+
+      <View style={[styles.card, styles.row]}>
+        <Ionicons name="location-outline" size={22} color={colors.foodText} />
+        <View style={styles.flex}>
+          <Text style={styles.label}>Куда</Text>
+          <Text style={styles.value}>{order?.deliveryAddress || '—'}</Text>
+        </View>
+      </View>
+
+      <View style={[styles.card, styles.row]}>
+        <FoodCoverArt
+          seed={items[0]?.menuItemId || order?.id || 'food'}
+          hints={[items[0]?.name, order?.merchant?.name]}
+          emojiSize={22}
+          centered
+          style={styles.thumb}
+          imageStyle={styles.thumbInner}
         />
-      ) : null}
-      <PrimaryButton
-        title="Мои заказы"
-        onPress={() => navigation.navigate('FoodOrderHistory')}
-        accentColor={colors.foodText}
-      />
-      <PrimaryButton title="На главную" onPress={() => navigation.navigate('PassengerHome', {})} />
+        <View style={styles.flex}>
+          <Text style={styles.value} numberOfLines={2}>{dishes || 'Блюда'}</Text>
+          <Text style={styles.personSub}>
+            {order?.paymentMethod === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными'}
+            {Number(order?.discountAmount || 0) > 0 ? ` · скидка ${Math.round(Number(order.discountAmount))} ₸` : ''}
+          </Text>
+        </View>
+        <Text style={styles.sum}>{Math.round(Number(order?.totalPrice || 0))} ₸</Text>
+      </View>
     </ServiceScreen>
     </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.sheet,
-  },
-  heroBlock: {
+  flex: { flex: 1, minWidth: 0 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    padding: 16,
     marginBottom: 12,
-    paddingHorizontal: 4,
   },
-  heroTitle: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '900',
-    marginBottom: 8,
-  },
-  heroText: {
-    color: colors.foodText,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  statusPill: {
-    alignSelf: 'flex-start',
-    marginBottom: 14,
-  },
-  statusText: {
-    color: colors.foodTextSoft,
-    fontWeight: '800',
-  },
-  timeline: {
-    gap: 10,
-  },
-  timelineRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 20,
   },
-  timelineDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: colors.borderStrong,
-    marginRight: 12,
-  },
-  timelineDotActive: {
-    backgroundColor: colors.food,
-  },
-  timelineText: {
-    color: colors.sheetTextSecondary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  timelineTextActive: {
+  statusTitle: {
     color: colors.text,
+    fontSize: 26,
+    fontWeight: '900',
   },
+  statusTitleCanceled: {
+    color: colors.dangerText,
+  },
+  statusSub: {
+    color: colors.sheetTextSecondary,
+    fontSize: 15,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  cancelReason: {
+    color: colors.textMuted,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: -6,
+  },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  personName: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  label: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600' },
+  value: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  sum: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  thumb: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden' },
+  thumbInner: { borderRadius: 12 },
   driverMap: {
-    height: 170,
+    height: 160,
     borderRadius: 16,
-    overflow: 'hidden',
-    marginTop: 12,
+    marginTop: 14,
   },
+  ghostButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostButtonText: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  repeatButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceInverse,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  repeatButtonText: { color: colors.textInverse, fontSize: 16, fontWeight: '900' },
 });
