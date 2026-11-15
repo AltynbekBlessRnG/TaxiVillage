@@ -96,6 +96,9 @@ export const colors = {
   // Fill for a destructive button whose label is dangerText, not white.
   dangerFill: '#7F1D1D',
 
+  // "Только женщины" on intercity trips.
+  womenText: '#F9A8D4',
+
   highlight: '#FACC15',
   shadow: '#000000',
 } as const;
