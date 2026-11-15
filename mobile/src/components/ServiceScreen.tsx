@@ -10,6 +10,9 @@ import {
 import { TouchableOpacity } from './Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { useSheet } from './BottomSheetScreen';
 
 type ServiceScreenProps = {
   accentColor: string;
@@ -33,19 +36,29 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
   onBack,
   children,
   footer,
-}) => (
-  <SafeAreaView style={styles.container} edges={['top', 'right', 'bottom', 'left']}>
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
-    >
-      <ScrollView
+}) => {
+  // Inside a bottom sheet the sheet draws the title and takes the top edge,
+  // and a pull down at the top of the content puts the sheet away.
+  const sheet = useSheet();
+  const ownScrollY = useSharedValue(0);
+  const sheetScrollY = sheet?.scrollY ?? ownScrollY;
+  const reportScroll = useAnimatedScrollHandler((event) => {
+    sheetScrollY.value = event.contentOffset.y;
+  });
+  const Scroll = sheet ? Animated.ScrollView : ScrollView;
+  const scroll = (
+      <Scroll
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        // No rubber band inside a sheet: the pull at the top belongs to the sheet.
+        overScrollMode={sheet ? 'never' : undefined}
+        bounces={!sheet}
+        scrollEventThrottle={sheet ? 16 : undefined}
+        onScroll={sheet ? reportScroll : undefined}
       >
+        {sheet ? null : (
         <View style={styles.header}>
           {onBack ? (
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
@@ -56,12 +69,26 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           <View style={styles.headerDivider} />
         </View>
+        )}
         {children}
-      </ScrollView>
+      </Scroll>
+  );
+  return (
+  <SafeAreaView
+    style={styles.container}
+    edges={sheet ? ['right', 'bottom', 'left'] : ['top', 'right', 'bottom', 'left']}
+  >
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+    >
+      {sheet ? <GestureDetector gesture={sheet.scrollGesture}>{scroll}</GestureDetector> : scroll}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </KeyboardAvoidingView>
   </SafeAreaView>
-);
+  );
+};
 
 export const ServiceCard: React.FC<{ children: React.ReactNode; compact?: boolean }> = ({
   children,

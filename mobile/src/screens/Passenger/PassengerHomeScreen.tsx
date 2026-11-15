@@ -45,6 +45,9 @@ import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors } from '../../theme/colors';
 import { RideCompletionModal } from '../../components/RideCompletionModal';
+import { BottomSheetScreen } from '../../components/BottomSheetScreen';
+import { FoodHomeScreen } from './FoodHomeScreen';
+import { IntercityHomeScreen } from './IntercityHomeScreen';
 
 const { width } = Dimensions.get('window');
 
@@ -103,6 +106,12 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   const [loading, setLoading] = useState(false);
   const [nearbyDrivers, setNearbyDrivers] = useState<Array<{ id: string; lat: number; lng: number; fullName: string }>>([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [serviceSheet, setServiceSheet] = useState<'food' | 'intercity' | null>(null);
+  // Putting the sheet away is going back to the map, so taxi is selected again.
+  const closeServiceSheet = useCallback(() => {
+    setServiceSheet(null);
+    setActiveService('Такси');
+  }, [setActiveService]);
   const { unreadCount: unreadNotificationsCount } = useNotificationsInbox();
   const { unreadCount: unreadMessagesCount, refresh: refreshMessagesSummary } = useMessagesSummary({ autoRefresh: false });
   const { rideUnreadById, refresh: refreshThreadUnread } = useThreadUnread({ autoRefresh: false });
@@ -612,9 +621,9 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
             if (service === 'Курьер') {
               resetTaxiDraft();
             } else if (service === 'Еда') {
-              navigation.navigate('FoodHome');
+              setServiceSheet('food');
             } else if (service === 'Межгород') {
-              navigation.navigate('IntercityHome');
+              setServiceSheet('intercity');
             } else if (service === 'Такси') {
               resetCourierDraft();
             }
@@ -786,6 +795,24 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           navigation.replace('Login');
         }}
       />
+
+      {/* Food and intercity open over the map, not as windows of their own.
+          They keep this screen's navigation, so a restaurant or a trip list
+          still pushes as a full screen and Back returns to the open sheet. */}
+      <BottomSheetScreen
+        visible={serviceSheet === 'food'}
+        title="Рестораны"
+        onClose={closeServiceSheet}
+      >
+        <FoodHomeScreen navigation={navigation as any} route={{ key: 'FoodHome', name: 'FoodHome' } as any} />
+      </BottomSheetScreen>
+      <BottomSheetScreen
+        visible={serviceSheet === 'intercity'}
+        title="Межгород"
+        onClose={closeServiceSheet}
+      >
+        <IntercityHomeScreen navigation={navigation as any} route={{ key: 'IntercityHome', name: 'IntercityHome' } as any} />
+      </BottomSheetScreen>
 
       {finishedRide ? (
         <RideCompletionModal
