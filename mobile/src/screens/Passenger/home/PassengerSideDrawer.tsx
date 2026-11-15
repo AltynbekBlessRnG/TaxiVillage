@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveApiAssetUrl } from '../../../utils/assets';
@@ -56,6 +57,19 @@ export const PassengerSideDrawer: React.FC<Props> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const avatarUri = resolveApiAssetUrl(avatarUrl);
+  // Words alone made every row look the same; the icon is what the eye finds first.
+  const items: Array<{
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    unread: number;
+    onPress: () => void;
+  }> = [
+    { label: 'Личный кабинет', icon: 'person-outline', unread: 0, onPress: onOpenProfile },
+    { label: 'Уведомления', icon: 'notifications-outline', unread: unreadNotificationsCount, onPress: onOpenNotifications },
+    { label: 'Сообщения', icon: 'chatbubble-outline', unread: unreadMessagesCount, onPress: onOpenMessages },
+    { label: 'История заказов', icon: 'time-outline', unread: 0, onPress: onOpenRideHistory },
+    { label: 'Мои адреса', icon: 'location-outline', unread: 0, onPress: onOpenFavoriteAddresses },
+  ];
 
   return (
     <>
@@ -101,46 +115,25 @@ export const PassengerSideDrawer: React.FC<Props> = ({
       </View>
 
       <ScrollView style={styles.drawerScroll}>
-        <TouchableOpacity style={styles.drawerItem} onPress={onOpenProfile}>
-          <Text style={styles.drawerText}>Личный кабинет</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.drawerItem} onPress={onOpenNotifications}>
-          <View style={styles.drawerItemRow}>
-            <Text style={styles.drawerText}>Уведомления</Text>
-            {unreadNotificationsCount > 0 ? (
-              <View style={styles.drawerBadge}>
-                <Text style={styles.drawerBadgeText}>
-                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.drawerItem} onPress={onOpenMessages}>
-          <View style={styles.drawerItemRow}>
-            <Text style={styles.drawerText}>Сообщения</Text>
-            {unreadMessagesCount > 0 ? (
-              <View style={styles.drawerBadge}>
-                <Text style={styles.drawerBadgeText}>
-                  {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.drawerItem} onPress={onOpenRideHistory}>
-          <Text style={styles.drawerText}>История заказов</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.drawerItem} onPress={onOpenFavoriteAddresses}>
-          <Text style={styles.drawerText}>Мои адреса</Text>
-        </TouchableOpacity>
+        {items.map((item) => (
+          <TouchableOpacity key={item.label} style={styles.drawerItem} onPress={item.onPress}>
+            <View style={styles.drawerItemRow}>
+              <Ionicons name={item.icon} size={22} color={colors.sheetTextSecondary} style={styles.drawerIcon} />
+              <Text style={styles.drawerText}>{item.label}</Text>
+              {item.unread > 0 ? (
+                <View style={styles.drawerBadge}>
+                  <Text style={styles.drawerBadgeText}>{item.unread > 99 ? '99+' : item.unread}</Text>
+                </View>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+        ))}
 
         <TouchableOpacity style={[styles.drawerItem, styles.logoutItem]} onPress={() => void onLogout()}>
-          <Text style={[styles.drawerText, styles.logoutText]}>Выйти</Text>
+          <View style={styles.drawerItemRow}>
+            <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.drawerIcon} />
+            <Text style={[styles.drawerText, styles.logoutText]}>Выйти</Text>
+          </View>
         </TouchableOpacity>
       </ScrollView>
     </Animated.View>
@@ -157,12 +150,15 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     width: DRAWER_WIDTH,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     zIndex: 1000,
     borderRightWidth: 1,
-    borderColor: colors.surface,
+    borderColor: colors.sheetBorder,
+    borderTopRightRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
-  drawerHeader: { backgroundColor: colors.surface, padding: 28 },
+  drawerHeader: { backgroundColor: colors.sheetCard, padding: 28 },
   avatarRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -172,9 +168,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.sheetRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -192,11 +186,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   drName: { color: colors.white, fontSize: 22, fontWeight: '800' },
-  drPhone: { color: colors.textTertiary, fontSize: 15, marginTop: 6 },
+  drPhone: { color: colors.sheetTextSecondary, fontSize: 15, marginTop: 6 },
   drawerScroll: { padding: 20 },
-  drawerItem: { paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  drawerItemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  drawerText: { color: colors.textMuted, fontSize: 17, fontWeight: '500' },
+  drawerItem: { paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: colors.sheetCard },
+  drawerItemRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  drawerIcon: { width: 24, textAlign: 'center' },
+  drawerText: { flex: 1, color: colors.textMuted, fontSize: 17, fontWeight: '500' },
   drawerBadge: {
     minWidth: 28,
     height: 28,
