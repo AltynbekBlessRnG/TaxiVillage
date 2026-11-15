@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { showAlert } from '../../../components/AppAlert';
 import { apiClient } from '../../../api/client';
 import { loadAuth } from '../../../storage/authStorage';
 import { createRidesSocket } from '../../../api/socket';
@@ -17,13 +16,19 @@ const ACTIVE_RIDE_STATUSES = [
 // The driver can change the price when finishing, so the copy of the ride we
 // are holding still carries the estimate. Read it back before the state is
 // cleared, and fall back to no figure at all rather than showing a stale one.
-async function loadFinalRidePrice(rideId: string): Promise<number | null> {
+export type FinishedRide = { id: string; price: number | null; driverName: string };
+
+async function loadFinishedRide(rideId: string): Promise<FinishedRide> {
   try {
     const res = await apiClient.get(`/rides/${rideId}`);
     const price = Number(res.data?.finalPrice ?? res.data?.estimatedPrice ?? 0);
-    return Number.isFinite(price) && price > 0 ? Math.round(price) : null;
+    return {
+      id: rideId,
+      price: Number.isFinite(price) && price > 0 ? Math.round(price) : null,
+      driverName: res.data?.driver?.fullName || 'Водитель',
+    };
   } catch {
-    return null;
+    return { id: rideId, price: null, driverName: 'Водитель' };
   }
 }
 
@@ -44,6 +49,9 @@ export function usePassengerRideState(params: {
   const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
   const [socketState, setSocketState] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
   const [incomingChatToast, setIncomingChatToast] = useState<{ id: string; text: string } | null>(null);
+  // The ride just completed, waiting for the passenger's stars. Without it
+  // nothing ever called /rides/:id/rate and every driver stayed at 5.0.
+  const [finishedRide, setFinishedRide] = useState<FinishedRide | null>(null);
   const socketRef = useRef<ReturnType<typeof createRidesSocket> | null>(null);
 
   // `message:sent` only reaches sockets that joined the ride's chat room, and
@@ -165,11 +173,10 @@ export function usePassengerRideState(params: {
           if (updatedRide.status === 'COMPLETED') {
             // The banner comes from the server; this is the in-app word, so
             // the sheet does not just vanish mid-screen with the ride over.
-            const finalPrice = await loadFinalRidePrice(updatedRide.id);
-            const priceLine = finalPrice ? ` Стоимость: ${finalPrice} ₸.` : '';
+            const finished = await loadFinishedRide(updatedRide.id);
             clearRideState();
             onReturnedToIdleRef.current?.();
-            showAlert('Поездка завершена', `Спасибо, что выбрали Zhetysu Go!${priceLine}`);
+            setFinishedRide(finished);
             return;
           }
 
@@ -274,5 +281,7 @@ export function usePassengerRideState(params: {
     setIncomingChatToast,
     refreshActiveRide,
     clearRideState,
+    finishedRide,
+    setFinishedRide,
   };
 }

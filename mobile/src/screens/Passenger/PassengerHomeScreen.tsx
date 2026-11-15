@@ -44,6 +44,7 @@ import { useMessagesSummary } from '../../hooks/useMessagesSummary';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors } from '../../theme/colors';
+import { RideCompletionModal } from '../../components/RideCompletionModal';
 
 const { width } = Dimensions.get('window');
 
@@ -195,6 +196,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
     incomingChatToast,
     setIncomingChatToast,
     refreshActiveRide,
+    finishedRide,
+    setFinishedRide,
   } = usePassengerRideState({
     onBecameActive: () => changeState('SEARCHING'),
     onReturnedToIdle: handleRideReturnedToIdle,
@@ -779,6 +782,16 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           navigation.replace('Login');
         }}
       />
+
+      {finishedRide ? (
+        <RideCompletionModal
+          visible
+          rideId={finishedRide.id}
+          finalPrice={finishedRide.price}
+          driverName={finishedRide.driverName}
+          onClose={() => setFinishedRide(null)}
+        />
+      ) : null}
     </View>
   );
 };

@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
+import { callPhone } from '../../utils/phoneCall';
 
 interface Props {
   activeRide?: any | null;
@@ -145,6 +146,18 @@ export const ActiveOrderSheet: React.FC<Props> = ({
             </View>
 
             <View style={styles.actionRow}>
+              {/* People here settle "where are you" with a call; the chat
+                  alone made the passenger the only one who couldn't. */}
+              {activeRide?.driver?.user?.phone ? (
+                <TouchableOpacity
+                  style={styles.iconButton}
+                  onPress={() => void callPhone(activeRide.driver.user.phone)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Позвонить водителю"
+                >
+                  <Ionicons name="call-outline" size={20} color={colors.textInverse} />
+                </TouchableOpacity>
+              ) : null}
               {activeRide?.driver && onOpenRideChat ? (
                 <TouchableOpacity
                   style={styles.iconButton}

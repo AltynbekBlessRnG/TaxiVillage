@@ -199,8 +199,10 @@ const styles = StyleSheet.create({
   buttonStacked: {
     paddingVertical: 15,
   },
+  // The same light button as every primary action in the app; orange was
+  // the food accent and made a plain «Понятно» look like a food promo.
   buttonPrimary: {
-    backgroundColor: colors.foodStrong,
+    backgroundColor: colors.surfaceInverse,
   },
   buttonCancel: {
     borderWidth: 1,

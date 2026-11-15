@@ -16,7 +16,7 @@ interface RideCompletionModalProps {
   visible: boolean;
   onClose: () => void;
   rideId: string;
-  finalPrice: number;
+  finalPrice: number | null;
   driverName: string;
   onRatingSubmitted?: () => void;
 }
@@ -38,7 +38,6 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
 
   const submitRating = async () => {
     if (rating === 0) {
-      showAlert('Ошибка', 'Пожалуйста, поставьте оценку');
       return;
     }
 
@@ -48,7 +47,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
       onClose();
       onRatingSubmitted?.();
     } catch {
-      showAlert('Ошибка', 'Не удалось отправить оценку');
+      showAlert('Не получилось', 'Оценка не отправилась. Проверьте интернет и попробуйте ещё раз.');
     } finally {
       setSubmitting(false);
     }
@@ -76,7 +75,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
 
           {/* Заголовок и Цена */}
           <Text style={styles.modalTitle}>Поездка завершена</Text>
-          <Text style={styles.priceText}>{finalPrice} ₸</Text>
+          {finalPrice ? <Text style={styles.priceText}>{finalPrice} ₸</Text> : null}
           
           {/* Инфо о водителе */}
           <View style={styles.driverBox}>
@@ -95,6 +94,9 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
                   onPress={() => handleRating(star)}
                   style={styles.starButton}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${star} из 5`}
+                  accessibilityState={{ selected: star <= rating }}
                 >
                   <Text style={[
                     styles.starIcon, 
