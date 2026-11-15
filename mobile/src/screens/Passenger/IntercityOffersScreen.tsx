@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
   },
   filterRow: {
     flexDirection: 'row',
@@ -204,9 +204,9 @@ const styles = StyleSheet.create({
   },
   filterField: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 12,
@@ -238,15 +238,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emptyText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
   offerCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 16,
     marginBottom: 12,
   },
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   departureText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   carText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     marginTop: 4,
   },

@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   heroText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 15,
     lineHeight: 22,
   },
@@ -197,10 +197,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modeCard: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 14,
   },
   modeCardActive: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     color: colors.accentTextSoft,
   },
   modeCardText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -225,10 +225,10 @@ const styles = StyleSheet.create({
     color: colors.accentText,
   },
   input: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     color: colors.text,
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -240,14 +240,14 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   totalCard: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 16,
   },
   totalLabel: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 6,

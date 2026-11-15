@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
   },
   hero: {
     minHeight: 214,
@@ -500,9 +500,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     padding: 16,
     borderRadius: 20,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   contactInfo: {
     flex: 1,
@@ -538,9 +538,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 18,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   categoryTabActive: {
     backgroundColor: colors.foodSurface,
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     color: colors.foodTextSoft,
   },
   categoryTabMeta: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.sheetBorder,
   },
   menuImage: {
     width: 82,
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   menuDescription: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     marginBottom: 8,
   },
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     alignItems: 'center',
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quantityButtonGhost: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderColor: colors.borderStrong,
   },
   quantityButtonGhostText: {
@@ -673,9 +673,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   emptyBlock: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     borderRadius: 22,
     padding: 18,
     marginBottom: 14,
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   emptyText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     lineHeight: 20,
   },

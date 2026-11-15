@@ -5,6 +5,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,7 +13,7 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
-import { ServiceCard, ServiceScreen } from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { saveNotificationToInbox } from '../../storage/notificationsInbox';
 import {
   buildIntercityDateOptions,
@@ -165,105 +166,166 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       subtitle=""
       backLabel="К такси"
       onBack={() => navigation.goBack()}
-    >
-      {activeOrder ? (
-        <ServiceCard compact>
-          <Text style={styles.activeEyebrow}>Активная заявка</Text>
-          <Text style={styles.activeRoute}>{`${activeOrder.fromCity} → ${activeOrder.toCity}`}</Text>
-          <Text style={styles.activeMeta}>Открой заявку, чтобы посмотреть статус или отменить ее.</Text>
-          <TouchableOpacity
-            style={styles.openActiveButton}
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('IntercityOrderStatus', { orderId: activeOrder.id })}
-          >
-            <Text style={styles.openActiveButtonText}>Открыть заявку</Text>
+      // Pinned: both actions used to sit under the whole form, a scroll away.
+      footer={
+        <View style={styles.actionsRow}>
+          <TouchableOpacity style={[styles.ctaButton, styles.ctaGhost]} activeOpacity={0.9} onPress={openOffers}>
+            <Text style={styles.ctaGhostText}>Показать рейсы</Text>
           </TouchableOpacity>
-        </ServiceCard>
+          <TouchableOpacity
+            style={[styles.ctaButton, styles.ctaPrimary, loading && styles.ctaPrimaryDisabled]}
+            activeOpacity={0.9}
+            onPress={() => {
+              if (!loading) {
+                createProposal().catch?.(() => null);
+              }
+            }}
+          >
+            <Text style={styles.ctaPrimaryText}>{loading ? 'Создаем...' : 'Оставить заявку'}</Text>
+          </TouchableOpacity>
+        </View>
+      }
+    >
+      {/* What is already under way comes first, one tap from its status. */}
+      {activeOrder ? (
+        <TouchableOpacity
+          style={styles.activeRow}
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('IntercityOrderStatus', { orderId: activeOrder.id })}
+          accessibilityRole="button"
+        >
+          <Ionicons name="hourglass-outline" size={22} color={colors.accentText} />
+          <View style={styles.routeText}>
+            <Text style={styles.fieldLabel}>Моя заявка</Text>
+            <Text style={styles.fieldValueSmall} numberOfLines={1}>
+              {`${activeOrder.fromCity} → ${activeOrder.toCity}`}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
+        </TouchableOpacity>
       ) : null}
 
       {activeBooking ? (
-        <ServiceCard compact>
-          <Text style={styles.activeEyebrow}>Активная бронь</Text>
-          <Text style={styles.activeRoute}>{`${activeBooking.trip?.fromCity || '-'} → ${activeBooking.trip?.toCity || '-'}`}</Text>
-          <Text style={styles.activeMeta}>Бронь уже создана. Открой, чтобы посмотреть поездку.</Text>
-          <TouchableOpacity
-            style={styles.openActiveButton}
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('IntercityTripStatus', { bookingId: activeBooking.id })}
-          >
-            <Text style={styles.openActiveButtonText}>Открыть бронь</Text>
-          </TouchableOpacity>
-        </ServiceCard>
+        <TouchableOpacity
+          style={styles.activeRow}
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('IntercityTripStatus', { bookingId: activeBooking.id })}
+          accessibilityRole="button"
+        >
+          <Ionicons name="car-outline" size={22} color={colors.accentText} />
+          <View style={styles.routeText}>
+            <Text style={styles.fieldLabel}>Моя поездка</Text>
+            <Text style={styles.fieldValueSmall} numberOfLines={1}>
+              {`${activeBooking.trip?.fromCity || '-'} → ${activeBooking.trip?.toCity || '-'}`}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
+        </TouchableOpacity>
       ) : null}
 
-      <ServiceCard compact>
-        <View style={styles.routeColumn}>
-          <TouchableOpacity style={styles.selectField} activeOpacity={0.9} onPress={() => setPicker('from')}>
+      {/* One route block, like the pickup card on the map: two rows, one swap. */}
+      <View style={styles.routeGroup}>
+        <TouchableOpacity
+          style={styles.routeRow}
+          activeOpacity={0.9}
+          onPress={() => setPicker('from')}
+          accessibilityRole="button"
+          accessibilityLabel={`Откуда: ${fromCity}`}
+        >
+          <View style={styles.dotFrom} />
+          <View style={styles.routeText}>
             <Text style={styles.fieldLabel}>Откуда</Text>
             <Text style={styles.fieldValue}>{fromCity}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity hitSlop={1} style={styles.swapButton} activeOpacity={0.9} onPress={() => {
-            const nextFrom = toCity;
-            const nextTo = fromCity;
-            setFromCity(nextFrom);
-            setToCity(nextTo);
-          }}>
-            <Text style={styles.swapButtonText}>⇅</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.selectField} activeOpacity={0.9} onPress={() => setPicker('to')}>
+          </View>
+        </TouchableOpacity>
+        <View style={styles.routeDivider} />
+        <TouchableOpacity
+          style={styles.routeRow}
+          activeOpacity={0.9}
+          onPress={() => setPicker('to')}
+          accessibilityRole="button"
+          accessibilityLabel={`Куда: ${toCity}`}
+        >
+          <View style={styles.dotTo} />
+          <View style={styles.routeText}>
             <Text style={styles.fieldLabel}>Куда</Text>
             <Text style={styles.fieldValue}>{toCity}</Text>
-          </TouchableOpacity>
-        </View>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.swapButton}
+          activeOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel="Поменять города местами"
+          onPress={() => {
+            setFromCity(toCity);
+            setToCity(fromCity);
+          }}
+        >
+          <Ionicons name="swap-vertical" size={20} color={colors.text} />
+        </TouchableOpacity>
+      </View>
 
-        <View style={styles.row}>
-          <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('date')}>
+      <View style={styles.row}>
+        <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('date')}>
+          <Ionicons name="calendar-outline" size={20} color={colors.sheetTextSecondary} />
+          <View style={styles.routeText}>
             <Text style={styles.fieldLabel}>Дата</Text>
-            <Text style={styles.fieldValueSmall}>{selectedDateLabel}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('time')}>
+            <Text style={styles.fieldValueSmall} numberOfLines={1}>{selectedDateLabel}</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('time')}>
+          <Ionicons name="time-outline" size={20} color={colors.sheetTextSecondary} />
+          <View style={styles.routeText}>
             <Text style={styles.fieldLabel}>Время</Text>
-            <Text style={styles.fieldValue}>{time}</Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={styles.fieldValueSmall}>{time}</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
 
-        <Text style={styles.sectionLabel}>Места</Text>
-        <View style={styles.choiceRow}>
-          {seatOptions.map((option) => {
-            const active = seats === option;
-            return (
-              <TouchableOpacity
-                key={option}
-                style={[styles.choiceChip, active && styles.choiceChipActive]}
-                activeOpacity={0.9}
-                onPress={() => setSeats(option)}
-              >
-                <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{option}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+      <Text style={styles.sectionLabel}>Сколько мест</Text>
+      <View style={styles.choiceRow}>
+        {seatOptions.map((option) => {
+          const active = seats === option;
+          return (
+            <TouchableOpacity
+              key={option}
+              style={[styles.choiceChip, styles.seatChip, active && styles.choiceChipActive]}
+              activeOpacity={0.9}
+              onPress={() => setSeats(option)}
+              accessibilityRole="button"
+              accessibilityLabel={`Мест: ${option}`}
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.choiceText, styles.seatText, active && styles.choiceTextActive]}>{option}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
-        <Text style={styles.sectionLabel}>Багаж</Text>
-        <View style={styles.choiceRow}>
-          {baggageOptions.map((option) => {
-            const active = baggage === option;
-            return (
-              <TouchableOpacity
-                key={option}
-                style={[styles.choiceWideChip, active && styles.choiceChipActive]}
-                activeOpacity={0.9}
-                onPress={() => setBaggage(option)}
-              >
-                <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{option}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+      <Text style={styles.sectionLabel}>Багаж</Text>
+      <View style={styles.choiceRow}>
+        {baggageOptions.map((option) => {
+          const active = baggage === option;
+          return (
+            <TouchableOpacity
+              key={option}
+              style={[styles.choiceChip, styles.baggageChip, active && styles.choiceChipActive]}
+              activeOpacity={0.9}
+              onPress={() => setBaggage(option)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{option}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
-        <Text style={styles.sectionLabel}>Ваша цена за место, ₸</Text>
+      <Text style={styles.sectionLabel}>Ваша цена за место</Text>
+      <View style={styles.priceField}>
         <TextInput
-          style={styles.input}
+          style={styles.priceInput}
           value={price}
           onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
@@ -271,32 +333,16 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           placeholderTextColor={colors.textTertiary}
           accessibilityLabel="Ваша цена за место в тенге"
         />
-        <TextInput
-          style={[styles.input, styles.commentInput]}
-          value={comment}
-          onChangeText={setComment}
-          placeholder="Комментарий"
-          placeholderTextColor={colors.textTertiary}
-          multiline
-        />
-      </ServiceCard>
-
-      <View style={styles.actionsRow}>
-        <TouchableOpacity style={[styles.ctaButton, styles.ctaGhost]} activeOpacity={0.9} onPress={openOffers}>
-          <Text style={styles.ctaGhostText}>Показать рейсы</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.ctaButton, styles.ctaPrimary, loading && styles.ctaPrimaryDisabled]}
-          activeOpacity={0.9}
-          onPress={() => {
-            if (!loading) {
-              createProposal().catch?.(() => null);
-            }
-          }}
-        >
-          <Text style={styles.ctaPrimaryText}>{loading ? 'Создаем...' : 'Оставить заявку'}</Text>
-        </TouchableOpacity>
+        <Text style={styles.priceUnit}>₸</Text>
       </View>
+      <TextInput
+        style={[styles.input, styles.commentInput]}
+        value={comment}
+        onChangeText={setComment}
+        placeholder="Комментарий водителю"
+        placeholderTextColor={colors.textTertiary}
+        multiline
+      />
 
       <OptionPickerModal
         visible={picker === 'from'}
@@ -342,63 +388,82 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  routeColumn: {
-    gap: 12,
-    marginBottom: 14,
-  },
-  selectField: {
-    backgroundColor: colors.bg,
+  routeGroup: {
+    backgroundColor: colors.sheetCard,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
+    borderColor: colors.sheetBorder,
+    marginBottom: 12,
+  },
+  routeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 68,
+    paddingHorizontal: 18,
+    paddingRight: 72,
+  },
+  routeText: {
+    flex: 1,
+  },
+  routeDivider: {
+    height: 1,
+    backgroundColor: colors.sheetBorder,
+    marginLeft: 40,
+    marginRight: 72,
+  },
+  dotFrom: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.info },
+  dotTo: { width: 8, height: 8, backgroundColor: colors.danger },
+  swapButton: {
+    position: 'absolute',
+    right: 14,
+    top: '50%',
+    marginTop: -22,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.sheetRaised,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  selectField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 14,
   },
   halfField: {
     flex: 1,
   },
   fieldLabel: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 6,
+    color: colors.sheetTextSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 2,
   },
   fieldValue: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
   },
   fieldValueSmall: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   row: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 14,
-  },
-  swapButton: {
-    alignSelf: 'flex-end',
-    width: 42,
-    height: 42,
-    marginTop: -2,
-    marginBottom: -6,
-    borderRadius: 21,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceSunken,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  swapButtonText: {
-    color: colors.accentTextSoft,
-    fontSize: 18,
-    fontWeight: '900',
+    gap: 10,
+    marginBottom: 20,
   },
   sectionLabel: {
-    color: colors.textSecondary,
-    fontSize: 13,
+    color: colors.text,
+    fontSize: 15,
     fontWeight: '800',
     marginBottom: 10,
   },
@@ -406,43 +471,69 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 20,
   },
   choiceChip: {
-    minWidth: 52,
-    backgroundColor: colors.bg,
-    borderRadius: 18,
+    minHeight: 48,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
-  choiceWideChip: {
-    backgroundColor: colors.bg,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  seatChip: {
+    flex: 1,
   },
+  baggageChip: {
+    flexBasis: '47%',
+    flexGrow: 1,
+  },
+  // Filled, not outlined: the choice has to be readable at a glance.
   choiceChipActive: {
     borderColor: colors.accent,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.accent,
   },
   choiceText: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
+  seatText: {
+    fontSize: 17,
+  },
   choiceTextActive: {
-    color: colors.accentTextSoft,
+    color: colors.onAccent,
+    fontWeight: '800',
+  },
+  priceField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.sheetCard,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  priceInput: {
+    flex: 1,
+    minHeight: 60,
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  priceUnit: {
+    color: colors.sheetTextSecondary,
+    fontSize: 22,
+    fontWeight: '800',
   },
   input: {
-    backgroundColor: colors.bg,
-    borderRadius: 22,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     paddingHorizontal: 16,
     paddingVertical: 15,
     color: colors.text,
@@ -450,7 +541,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   commentInput: {
-    minHeight: 96,
+    minHeight: 84,
     textAlignVertical: 'top',
     marginBottom: 0,
   },
@@ -467,8 +558,8 @@ const styles = StyleSheet.create({
   },
   ctaGhost: {
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceSunken,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
   },
   ctaGhostText: {
     color: colors.text,
@@ -486,36 +577,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
-  activeEyebrow: {
-    color: colors.accentText,
-    fontSize: 12,
-    fontWeight: '900',
-    marginBottom: 8,
-  },
-  activeRoute: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  activeMeta: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 12,
-  },
-  openActiveButton: {
-    minHeight: 48,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceSunken,
+  activeRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  openActiveButtonText: {
-    color: colors.accentTextSoft,
-    fontSize: 14,
-    fontWeight: '800',
+    gap: 12,
+    minHeight: 62,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.sheetCard,
   },
 });

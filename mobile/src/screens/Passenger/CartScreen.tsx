@@ -136,10 +136,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   rowSubtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepperButtonGhost: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderColor: colors.borderStrong,
   },
   stepperButtonText: {
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   totalLabel: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     fontWeight: '700',
   },

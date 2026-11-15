@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
   },
   heroBlock: {
     marginBottom: 12,
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   timelineText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     fontWeight: '600',
   },

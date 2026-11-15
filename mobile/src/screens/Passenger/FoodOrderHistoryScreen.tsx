@@ -109,7 +109,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: 30 },
-  empty: { color: colors.textSecondary, fontSize: 15 },
+  empty: { color: colors.sheetTextSecondary, fontSize: 15 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -119,5 +119,5 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontWeight: '900', fontSize: 17, flex: 1 },
   status: { color: colors.successText, fontWeight: '800', fontSize: 12 },
   statusCanceled: { color: colors.dangerText },
-  items: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 8 },
+  items: { color: colors.sheetTextSecondary, fontSize: 12, lineHeight: 18, marginTop: 8 },
 });

@@ -166,7 +166,10 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
 export const ServiceCard: React.FC<{ children: React.ReactNode; compact?: boolean }> = ({
   children,
   compact = false,
-}) => <View style={[styles.card, compact && styles.compactCard]}>{children}</View>;
+}) => {
+  const sheet = useSheet();
+  return <View style={[styles.card, compact && styles.compactCard, sheet && styles.sheetCard]}>{children}</View>;
+};
 
 export const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Text style={styles.sectionTitle}>{children}</Text>
@@ -195,11 +198,18 @@ export const PrimaryButton: React.FC<{
 export const SecondaryButton: React.FC<{
   title: string;
   onPress: () => void;
-}> = ({ title, onPress }) => (
-  <TouchableOpacity style={styles.secondaryButton} onPress={onPress} activeOpacity={0.9}>
-    <Text style={styles.secondaryButtonText}>{title}</Text>
-  </TouchableOpacity>
-);
+}> = ({ title, onPress }) => {
+  const sheet = useSheet();
+  return (
+    <TouchableOpacity
+      style={[styles.secondaryButton, sheet && styles.sheetCard]}
+      onPress={onPress}
+      activeOpacity={0.9}
+    >
+      <Text style={styles.secondaryButtonText}>{title}</Text>
+    </TouchableOpacity>
+  );
+};
 
 export const InlineLabel: React.FC<{ label: string; value: string; accentColor?: string }> = ({
   label,
@@ -235,6 +245,10 @@ const styles = StyleSheet.create({
   },
   sheetContainer: {
     backgroundColor: colors.sheet,
+  },
+  sheetCard: {
+    backgroundColor: colors.sheetCard,
+    borderColor: colors.sheetBorder,
   },
   sheetFooter: {
     backgroundColor: colors.sheet,
@@ -349,7 +363,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   inlineLabelText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     flex: 1,
   },
