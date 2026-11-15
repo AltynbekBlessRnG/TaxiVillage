@@ -10,14 +10,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import {
-  ChipRow,
-  InlineLabel,
-  PrimaryButton,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
-import { formatCancelRecord, formatTripDeparture } from '../../constants/intercity';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { Avatar, RouteLine } from '../../components/Sheet/SheetParts';
+import { plural } from '../../utils/plural';
+import { formatCancelRecord, splitIntercityDeparture } from '../../constants/intercity';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
@@ -44,7 +41,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
   } = route.params;
   const [loading, setLoading] = useState(false);
   const [bookingType, setBookingType] = useState<'SEAT' | 'FULL_CABIN'>('SEAT');
-  const [seatsBooked, setSeatsBooked] = useState('1');
+  const [seatsBooked, setSeatsBooked] = useState(1);
   const [comment, setComment] = useState('');
   const [modal, setModal] = useState<{ visible: boolean; title: string; message: string }>({
     visible: false,
@@ -53,7 +50,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
   });
 
   const total = useMemo(() => {
-    const parsedSeats = bookingType === 'FULL_CABIN' ? seatsRemaining : Math.max(Number(seatsBooked || 1), 1);
+    const parsedSeats = bookingType === 'FULL_CABIN' ? seatsRemaining : seatsBooked;
     return parsedSeats * Number(pricePerSeat || 0);
   }, [bookingType, pricePerSeat, seatsBooked, seatsRemaining]);
 
@@ -62,7 +59,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
     try {
       const response = await apiClient.post(`/intercity-trips/${tripId}/book`, {
         bookingType,
-        seatsBooked: bookingType === 'FULL_CABIN' ? seatsRemaining : Math.max(Number(seatsBooked || 1), 1),
+        seatsBooked: bookingType === 'FULL_CABIN' ? seatsRemaining : seatsBooked,
         comment: comment.trim() || undefined,
       });
 
@@ -79,91 +76,126 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
     }
   };
 
+  const when = splitIntercityDeparture(departureAt);
+  const maxSeats = Math.max(seatsRemaining, 1);
+  const cancelRecord = formatCancelRecord(driverCancelCount);
+
   return (
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Подтверждение поездки"
-      subtitle=""
-      backLabel="К предложениям"
+      title="Бронь"
       onBack={() => navigation.goBack()}
+      footer={
+        <View style={styles.footerRow}>
+          <View style={styles.flex}>
+            <Text style={styles.totalLabel}>Итого</Text>
+            <Text style={styles.totalValue}>{Math.round(total)} ₸</Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.bookButton, loading && styles.bookButtonBusy]}
+            activeOpacity={0.9}
+            disabled={loading}
+            onPress={() => {
+              createOrder().catch(() => null);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.bookButtonText}>{loading ? 'Бронируем…' : 'Забронировать'}</Text>
+          </TouchableOpacity>
+        </View>
+      }
     >
-      <View style={styles.heroBlock}>
-        <Text style={styles.heroRoute}>{fromCity} → {toCity}</Text>
-        <Text style={styles.heroText}>{driverName} • {formatTripDeparture(departureAt, departWhenFull)}</Text>
+      <View style={styles.card}>
+        <RouteLine
+          from={fromCity}
+          to={toCity}
+          fromNote={departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
+        />
+        {stops.length ? <Text style={styles.stops}>Через {stops.join(', ')}</Text> : null}
+        <View style={styles.driverRow}>
+          <Avatar name={driverName} />
+          <View style={styles.flex}>
+            <Text style={styles.driverName} numberOfLines={1}>{driverName}</Text>
+            <Text style={styles.car} numberOfLines={1}>{car}</Text>
+            <VerifiedBadge verified={driverVerified} />
+          </View>
+          <Text style={styles.price}>{pricePerSeat} ₸</Text>
+        </View>
+        {cancelRecord ? <Text style={styles.cancelRecord}>{cancelRecord}</Text> : null}
       </View>
 
-      <ServiceCard>
-        <InlineLabel label="Маршрут" value={`${fromCity} → ${toCity}`} />
-        <InlineLabel label="Водитель" value={driverName} />
-        <VerifiedBadge verified={driverVerified} />
-        {formatCancelRecord(driverCancelCount) ? (
-          <InlineLabel
-            label="Отмены"
-            value={formatCancelRecord(driverCancelCount) || ''}
-            accentColor={colors.warningText}
-          />
-        ) : null}
-        <InlineLabel label="Авто" value={car} />
-        <InlineLabel label="Выезд" value={formatTripDeparture(departureAt, departWhenFull)} />
-        <InlineLabel label="Цена за место" value={`${pricePerSeat} ₸`} accentColor={colors.accent} />
-        <InlineLabel label="Свободно мест" value={`${seatsRemaining} из ${seatCapacity}`} />
-        <InlineLabel label="Салон" value={womenOnly ? 'Только женщины' : 'Любой'} />
-        <InlineLabel label="Багаж" value={baggageSpace ? 'Есть место для багажа' : 'Без багажа'} />
-        <InlineLabel label="Животные" value={allowAnimals ? 'Разрешены' : 'Не допускаются'} />
-        {stops.length ? <InlineLabel label="Остановки" value={stops.join(' • ')} /> : null}
-      </ServiceCard>
-
-      <ServiceCard compact>
-        <ChipRow items={['1 место', '2 места', 'Полный салон']} />
-        <View style={styles.typeRow}>
-          <TouchableOpacity
-            style={[styles.modeCard, bookingType === 'SEAT' && styles.modeCardActive]}
-            onPress={() => setBookingType('SEAT')}
-          >
-            <Text style={[styles.modeCardTitle, bookingType === 'SEAT' && styles.modeCardTitleActive]}>По местам</Text>
-            <Text style={[styles.modeCardText, bookingType === 'SEAT' && styles.modeCardTextActive]}>
-              Подходит, если нужен 1-2 места
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.modeCard, bookingType === 'FULL_CABIN' && styles.modeCardActive]}
-            onPress={() => setBookingType('FULL_CABIN')}
-          >
-            <Text style={[styles.modeCardTitle, bookingType === 'FULL_CABIN' && styles.modeCardTitleActive]}>Полный салон</Text>
-            <Text style={[styles.modeCardText, bookingType === 'FULL_CABIN' && styles.modeCardTextActive]}>
-              Вся машина под тебя
-            </Text>
-          </TouchableOpacity>
-        </View>
-        {bookingType === 'SEAT' ? (
-          <TextInput
-            style={styles.input}
-            value={seatsBooked}
-            onChangeText={setSeatsBooked}
-            keyboardType="number-pad"
-            placeholder="Количество мест"
-            placeholderTextColor={colors.textTertiary}
-          />
-        ) : null}
-        <TextInput
-          style={[styles.input, styles.commentInput]}
-          value={comment}
-          onChangeText={setComment}
-          placeholder="Комментарий для водителя"
-          placeholderTextColor={colors.textTertiary}
-          multiline
+      {/* What the trip allows, as four marks instead of a list of rows. */}
+      <View style={[styles.card, styles.facts]}>
+        <Fact icon="car-seat" family="mci" text={`${seatsRemaining} из ${seatCapacity}\nсвободно`} lit />
+        <Fact icon="bag-handle-outline" text={baggageSpace ? 'Багаж\nможно' : 'Без\nбагажа'} />
+        <Fact icon="paw-outline" text={allowAnimals ? 'Животные\nможно' : 'Без\nживотных'} />
+        <Fact
+          icon={womenOnly ? 'woman-outline' : 'people-outline'}
+          text={womenOnly ? 'Только\nженщины' : 'Салон\nобщий'}
+          color={womenOnly ? colors.womenText : undefined}
         />
-        <View style={styles.totalCard}>
-          <Text style={styles.totalLabel}>Итого к брони</Text>
-          <Text style={styles.totalValue}>{Math.round(total)} ₸</Text>
-        </View>
-      </ServiceCard>
+      </View>
 
-      <PrimaryButton
-        title={loading ? 'Бронируем...' : 'Забронировать место'}
-        onPress={createOrder}
+      <View style={styles.modeRow}>
+        {([
+          ['SEAT', 'По местам'],
+          ['FULL_CABIN', 'Весь салон'],
+        ] as const).map(([value, label]) => {
+          const active = bookingType === value;
+          return (
+            <TouchableOpacity
+              key={value}
+              style={[styles.modeChip, active && styles.modeChipActive]}
+              activeOpacity={0.9}
+              onPress={() => setBookingType(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.modeText, active && styles.modeTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {bookingType === 'SEAT' ? (
+        <View style={styles.stepperCard}>
+          <Text style={styles.stepperLabel}>Мест</Text>
+          <View style={styles.stepper}>
+            <TouchableOpacity
+              style={[styles.stepButton, seatsBooked <= 1 && styles.stepButtonOff]}
+              disabled={seatsBooked <= 1}
+              onPress={() => setSeatsBooked((n) => Math.max(n - 1, 1))}
+              accessibilityRole="button"
+              accessibilityLabel="Меньше мест"
+            >
+              <Ionicons name="remove" size={20} color={colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.stepValue}>{seatsBooked}</Text>
+            <TouchableOpacity
+              style={[styles.stepButton, seatsBooked >= maxSeats && styles.stepButtonOff]}
+              disabled={seatsBooked >= maxSeats}
+              onPress={() => setSeatsBooked((n) => Math.min(n + 1, maxSeats))}
+              accessibilityRole="button"
+              accessibilityLabel="Больше мест"
+            >
+              <Ionicons name="add" size={20} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.cabinNote}>Вся машина ваша: {seatsRemaining} {plural(seatsRemaining, ['место', 'места', 'мест'])}.</Text>
+      )}
+
+      <TextInput
+        style={styles.input}
+        value={comment}
+        onChangeText={setComment}
+        placeholder="Комментарий водителю"
+        placeholderTextColor={colors.textTertiary}
+        multiline
       />
+
       <DarkAlertModal
         visible={modal.visible}
         title={modal.title}
@@ -175,86 +207,150 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
   );
 };
 
+const Fact: React.FC<{
+  icon: string;
+  text: string;
+  family?: 'ion' | 'mci';
+  lit?: boolean;
+  color?: string;
+}> = ({ icon, text, family = 'ion', lit = false, color }) => {
+  const tint = color ?? (lit ? colors.accent : colors.sheetTextSecondary);
+  return (
+    <View style={styles.fact} accessible accessibilityLabel={text.replace('\n', ' ')}>
+      {family === 'mci' ? (
+        <MaterialCommunityIcons name={icon as any} size={24} color={tint} />
+      ) : (
+        <Ionicons name={icon as any} size={24} color={tint} />
+      )}
+      <Text style={styles.factText}>{text}</Text>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
-  heroBlock: {
-    marginBottom: 12,
-    paddingHorizontal: 4,
-  },
-  heroRoute: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '900',
-    marginBottom: 8,
-  },
-  heroText: {
-    color: colors.sheetTextSecondary,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  typeRow: {
-    gap: 10,
-    marginBottom: 12,
-  },
-  modeCard: {
+  flex: { flex: 1, minWidth: 0 },
+  card: {
     backgroundColor: colors.sheetCard,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    padding: 14,
-  },
-  modeCardActive: {
-    backgroundColor: colors.accentSurface,
-    borderColor: colors.accent,
-  },
-  modeCardTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  modeCardTitleActive: {
-    color: colors.accentTextSoft,
-  },
-  modeCardText: {
-    color: colors.sheetTextSecondary,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  modeCardTextActive: {
-    color: colors.accentText,
-  },
-  input: {
-    backgroundColor: colors.sheet,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    color: colors.text,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 15,
-    marginBottom: 10,
-  },
-  commentInput: {
-    minHeight: 90,
-    textAlignVertical: 'top',
-  },
-  totalCard: {
-    backgroundColor: colors.sheetCard,
-    borderRadius: 18,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
     padding: 16,
+    marginBottom: 12,
   },
-  totalLabel: {
+  stops: {
     color: colors.sheetTextSecondary,
+    fontSize: 14,
+    marginTop: 8,
+  },
+  driverRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
+  },
+  driverName: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  car: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  price: { color: colors.accent, fontSize: 22, fontWeight: '900' },
+  cancelRecord: { color: colors.warningText, fontSize: 12, fontWeight: '700', marginTop: 10 },
+  facts: {
+    flexDirection: 'row',
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  fact: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 12,
+  },
+  factText: {
+    color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 6,
+    fontWeight: '600',
+    textAlign: 'center',
   },
-  totalValue: {
-    color: colors.accentTextSoft,
-    fontSize: 24,
-    fontWeight: '900',
+  modeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
   },
+  modeChip: {
+    flex: 1,
+    minHeight: 56,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeChipActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  modeText: { color: colors.textMuted, fontSize: 15, fontWeight: '700' },
+  modeTextActive: { color: colors.onAccent, fontWeight: '800' },
+  stepperCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingLeft: 16,
+    paddingRight: 12,
+    marginBottom: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+  },
+  stepperLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  stepButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.sheetRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepButtonOff: { opacity: 0.4 },
+  stepValue: { color: colors.text, fontSize: 20, fontWeight: '900', minWidth: 20, textAlign: 'center' },
+  cabinNote: {
+    color: colors.textMuted,
+    fontSize: 15,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  input: {
+    minHeight: 56,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    color: colors.text,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  totalLabel: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600' },
+  totalValue: { color: colors.text, fontSize: 26, fontWeight: '900' },
+  bookButton: {
+    flex: 1.3,
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bookButtonBusy: { opacity: 0.7 },
+  bookButtonText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
 });

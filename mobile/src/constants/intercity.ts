@@ -119,3 +119,18 @@ export const composeIntercityDepartureAt = (date: string, time: string) => {
   }
   return parsed.toISOString();
 };
+
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+/** A departure as a big clock time and a short day: "09:00" and "25 ноя, ср". */
+export const splitIntercityDeparture = (isoLike?: string | null) => {
+  const parsed = isoLike ? new Date(isoLike) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return { time: '—', day: '' };
+  }
+  return {
+    time: parsed.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+    day: `${parsed.getDate()} ${MONTHS[parsed.getMonth()]}, ${WEEKDAYS[parsed.getDay()]}`,
+  };
+};
