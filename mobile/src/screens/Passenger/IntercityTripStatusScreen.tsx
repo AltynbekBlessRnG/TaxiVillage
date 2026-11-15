@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
@@ -7,15 +8,17 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createIntercitySocket } from '../../api/intercitySocket';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { TouchableOpacity } from '../../components/Touchable';
 import {
-  InlineLabel,
-  PrimaryButton,
-  SecondaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
-import { formatTripDeparture } from '../../constants/intercity';
+  Avatar,
+  RoundIcon,
+  RouteLine,
+  StepProgress,
+  type ProgressStep,
+} from '../../components/Sheet/SheetParts';
+import { plural } from '../../utils/plural';
+import { formatTripCar, splitIntercityDeparture } from '../../constants/intercity';
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { colors } from '../../theme/colors';
@@ -23,14 +26,6 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTripStatus'>;
-
-const statusLabels: Record<string, string> = {
-  CONFIRMED: 'Забронировано',
-  BOARDING: 'Посадка',
-  IN_PROGRESS: 'В пути',
-  COMPLETED: 'Завершено',
-  CANCELED: 'Отменено',
-};
 
 /** Until the car leaves, the passenger can still give the seat back. */
 const CANCELABLE_STATUSES = ['CONFIRMED', 'BOARDING'];
@@ -41,11 +36,12 @@ const cancelReasons: Record<string, string> = {
   TRIP_CANCELED: 'Водитель отменил рейс. Поищите другой рейс на это направление.',
 };
 
-const tripStages = [
-  { key: 'CONFIRMED', title: 'Бронь подтверждена' },
-  { key: 'BOARDING', title: 'Посадка' },
-  { key: 'IN_PROGRESS', title: 'В пути' },
-  { key: 'COMPLETED', title: 'Поездка завершена' },
+const STAGE_KEYS = ['CONFIRMED', 'BOARDING', 'IN_PROGRESS', 'COMPLETED'];
+const TRIP_STEPS: ProgressStep[] = [
+  { icon: 'checkmark', label: 'Бронь' },
+  { icon: 'people-outline', label: 'Посадка' },
+  { icon: 'car-outline', label: 'В пути' },
+  { icon: 'flag-outline', label: 'Приехали' },
 ];
 
 export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }) => {
@@ -124,92 +120,108 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
   if (loading) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.accent} title="Статус бронирования" />
+        <ServiceScreen asSheet loading accentColor={colors.accent} title="Моя поездка" />
       </FadeInScreen>
     );
   }
+
+  const trip = order?.trip;
+  const driverName = trip?.driver?.fullName || trip?.driver?.user?.phone || 'Водитель';
+  const driverPhone = trip?.driver?.user?.phone;
+  const when = splitIntercityDeparture(trip?.departureAt);
+  const stageIndex = Math.max(STAGE_KEYS.indexOf(order?.status), 0);
+  const chatUnread = trip ? intercityUnreadByThread[`TRIP:${trip.id}`] ?? 0 : 0;
+  const seats = Number(order?.seatsBooked || 1);
+  const canCancel = CANCELABLE_STATUSES.includes(order?.status);
 
   return (
     <FadeInScreen>
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Статус бронирования"
-      subtitle=""
-      backLabel="На главную"
+      title="Моя поездка"
       onBack={() => navigation.navigate('PassengerHome', {})}
+      footer={
+        canCancel ? (
+          <TouchableOpacity
+            style={styles.ghostButton}
+            activeOpacity={0.9}
+            disabled={canceling}
+            onPress={() => setConfirmVisible(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{canceling ? 'Отменяем…' : 'Отменить бронь'}</Text>
+          </TouchableOpacity>
+        ) : undefined
+      }
     >
-      <View style={styles.heroBlock}>
-        <Text style={styles.heroRoute}>{`${order?.trip?.fromCity || '-'} → ${order?.trip?.toCity || '-'}`}</Text>
-        <Text style={styles.heroText}>{statusLabels[order?.status] || 'Статус обновляется'}</Text>
+      <View style={styles.card}>
+        <RouteLine
+          from={trip?.fromCity || '—'}
+          to={trip?.toCity || '—'}
+          fromNote={trip?.departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
+        />
+        {order?.status === 'CANCELED' ? (
+          <Text style={styles.canceledText}>{cancelReasons[order?.canceledBy] || 'Бронь отменена.'}</Text>
+        ) : (
+          <View style={styles.progressWrap}>
+            <StepProgress steps={TRIP_STEPS} current={stageIndex} />
+          </View>
+        )}
       </View>
 
-      <ServiceCard>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>{statusLabels[order?.status] || 'Межгород'}</Text>
+      {trip?.driver ? (
+        <View style={[styles.card, styles.personRow]}>
+          <Avatar name={trip.driver.fullName} size={48} />
+          <View style={styles.flex}>
+            <Text style={styles.personName} numberOfLines={1}>{driverName}</Text>
+            <Text style={styles.personSub} numberOfLines={1}>{formatTripCar(trip) || 'Авто не указано'}</Text>
+            <VerifiedBadge verified={trip.driver.documentsVerified} />
+          </View>
+          {/* A cancelled booking has nothing left to discuss with the driver. */}
+          {order?.status !== 'CANCELED' ? (
+            <>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate('IntercityChat', {
+                    threadType: 'TRIP',
+                    threadId: trip.id,
+                    title: `Рейс ${trip.fromCity} → ${trip.toCity}`,
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={chatUnread > 0 ? `Чат рейса, новых: ${chatUnread}` : 'Чат рейса'}
+              >
+                <RoundIcon name="chatbubble-outline" />
+                {chatUnread > 0 ? (
+                  <View style={styles.unread}>
+                    <Text style={styles.unreadText}>{Math.min(chatUnread, 99)}</Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+              {driverPhone ? (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(`tel:${driverPhone}`).catch(() => null)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Позвонить водителю ${driverPhone}`}
+                >
+                  <RoundIcon name="call-outline" accent />
+                </TouchableOpacity>
+              ) : null}
+            </>
+          ) : null}
         </View>
-        <InlineLabel label="Маршрут" value={`${order?.trip?.fromCity || '-'} → ${order?.trip?.toCity || '-'}`} />
-        <InlineLabel label="Водитель" value={order?.trip?.driver?.fullName || order?.trip?.driver?.user?.phone || 'Водитель'} />
-        <VerifiedBadge verified={order?.trip?.driver?.documentsVerified} />
-        <InlineLabel label="Телефон" value={order?.trip?.driver?.user?.phone || '-'} />
-        <InlineLabel label="Выезд" value={formatTripDeparture(order?.trip?.departureAt, order?.trip?.departWhenFull)} accentColor={colors.accent} />
-        <InlineLabel label="Мест" value={String(order?.seatsBooked || 1)} />
-        <InlineLabel label="Сумма" value={`${Math.round(Number(order?.totalPrice || 0))} ₸`} />
-      </ServiceCard>
+      ) : null}
 
-      {order?.status === 'CANCELED' ? (
-        <ServiceCard compact>
-          <Text style={styles.canceledText}>
-            {cancelReasons[order?.canceledBy] || 'Бронь отменена.'}
+      <View style={[styles.card, styles.sumRow]}>
+        <View style={styles.seatsInfo}>
+          <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />
+          <Text style={styles.seatsText}>
+            {seats} {plural(seats, ['место', 'места', 'мест'])}
           </Text>
-        </ServiceCard>
-      ) : null}
-
-      <ServiceCard compact>
-        <SectionTitle>Статусы поездки</SectionTitle>
-        <View style={styles.timeline}>
-          {tripStages.map((stage, index) => {
-            const currentIndex = tripStages.findIndex((item) => item.key === order?.status);
-            const isCompleted = currentIndex >= index || order?.status === 'COMPLETED';
-            return (
-              <View key={stage.key} style={styles.timelineRow}>
-                <View style={[styles.timelineDot, isCompleted && styles.timelineDotActive]} />
-                <Text style={[styles.timelineText, isCompleted && styles.timelineTextActive]}>{stage.title}</Text>
-              </View>
-            );
-          })}
         </View>
-      </ServiceCard>
-
-      {order?.trip?.driver ? (
-        <PrimaryButton
-          title={
-            (intercityUnreadByThread[`TRIP:${order?.trip?.id}`] ?? 0) > 0
-              ? `Чат рейса (${Math.min(intercityUnreadByThread[`TRIP:${order?.trip?.id}`], 99)})`
-              : 'Чат рейса'
-          }
-          onPress={() =>
-            navigation.navigate('IntercityChat', {
-              threadType: 'TRIP',
-              threadId: order.trip.id,
-              title: `Рейс ${order.trip.fromCity} → ${order.trip.toCity}`,
-            })
-          }
-        />
-      ) : null}
-
-      <PrimaryButton title="К такси" onPress={() => navigation.navigate('PassengerHome', {})} />
-
-      {CANCELABLE_STATUSES.includes(order?.status) ? (
-        <SecondaryButton
-          title={canceling ? 'Отменяем...' : 'Отменить бронь'}
-          onPress={() => {
-            if (!canceling) {
-              setConfirmVisible(true);
-            }
-          }}
-        />
-      ) : null}
+        <Text style={styles.sumText}>{Math.round(Number(order?.totalPrice || 0))} ₸</Text>
+      </View>
 
       <DarkAlertModal
         visible={confirmVisible}
@@ -235,66 +247,68 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.sheet,
-  },
-  heroBlock: {
-    marginBottom: 12,
-    paddingHorizontal: 4,
-  },
-  heroRoute: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '900',
-    marginBottom: 8,
-  },
-  heroText: {
-    color: colors.accentText,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  pill: {
-    alignSelf: 'flex-start',
+  flex: { flex: 1, minWidth: 0 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    padding: 16,
     marginBottom: 12,
   },
-  pillText: {
-    color: colors.accentText,
-    fontWeight: '800',
-  },
-  timeline: {
-    gap: 10,
+  progressWrap: {
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
   },
   canceledText: {
     color: colors.dangerText,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '600',
+    marginTop: 14,
   },
-  timelineRow: {
+  personRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
-  timelineDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: colors.borderStrong,
-    marginRight: 12,
+  personName: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  unread: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: colors.dangerStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  timelineDotActive: {
-    backgroundColor: colors.accent,
+  unreadText: { color: colors.white, fontSize: 11, fontWeight: '800' },
+  sumRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderRadius: 20,
   },
-  timelineText: {
-    color: colors.sheetTextSecondary,
-    fontSize: 14,
-    fontWeight: '600',
+  seatsInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  seatsText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  sumText: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  ghostButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  timelineTextActive: {
-    color: colors.text,
-  },
+  ghostButtonText: { color: colors.text, fontSize: 16, fontWeight: '800' },
 });

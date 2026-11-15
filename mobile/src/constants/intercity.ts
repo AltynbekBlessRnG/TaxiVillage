@@ -134,3 +134,13 @@ export const splitIntercityDeparture = (isoLike?: string | null) => {
     day: `${parsed.getDate()} ${MONTHS[parsed.getMonth()]}, ${WEEKDAYS[parsed.getDay()]}`,
   };
 };
+
+/** "Toyota Camry, белый": the trip's own car, else the driver's. */
+export const formatTripCar = (trip: any) => {
+  const own = trip?.carMake || trip?.carModel;
+  const make = own ? trip.carMake : trip?.driver?.car?.make;
+  const model = own ? trip.carModel : trip?.driver?.car?.model;
+  const color = own ? trip.carColor : trip?.driver?.car?.color;
+  const name = [make, model].filter(Boolean).join(' ');
+  return [name, color ? String(color).toLowerCase() : ''].filter(Boolean).join(', ');
+};

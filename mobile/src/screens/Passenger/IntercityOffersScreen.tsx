@@ -11,6 +11,7 @@ import { Avatar, SeatIcons } from '../../components/Sheet/SheetParts';
 import {
   buildIntercityDateOptions,
   formatCancelRecord,
+  formatTripCar,
   splitIntercityDeparture,
 } from '../../constants/intercity';
 import { colors } from '../../theme/colors';
@@ -25,18 +26,6 @@ const PRICE_OPTIONS = [
   { value: '', label: 'Любая цена' },
   ...['5000', '8000', '10000', '15000', '20000'].map((value) => ({ value, label: `до ${value} ₸` })),
 ];
-
-/** "Toyota Camry, белый". */
-const carOf = (offer: any) => {
-  const car = offer.carMake || offer.carModel ? offer : {
-    carMake: offer.driver?.car?.make,
-    carModel: offer.driver?.car?.model,
-    carColor: offer.driver?.car?.color,
-  };
-  const name = [car.carMake, car.carModel].filter(Boolean).join(' ');
-  const color = car.carColor ? String(car.carColor).toLowerCase() : '';
-  return [name, color].filter(Boolean).join(', ');
-};
 
 /** "17 ноября • вт" → "17 ноября": the chip has no room for the weekday. */
 const shortDay = (label: string) => label.split(' •')[0];
@@ -90,7 +79,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
       driverCancelCount: Number(offer.driverCancelCount || 0),
       driverVerified: Boolean(offer.driver?.documentsVerified),
       driverName: offer.driver?.fullName || offer.driver?.user?.phone || 'Водитель',
-      car: carOf(offer) || 'Авто не указано',
+      car: formatTripCar(offer) || 'Авто не указано',
       pricePerSeat: String(Math.round(Number(offer.pricePerSeat || 0))),
       seatCapacity: Number(offer.seatCapacity || 0),
       seatsRemaining: Number(offer.seatsRemaining ?? offer.seatCapacity ?? 0),
@@ -167,7 +156,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
               <Avatar name={offer.driver?.fullName} />
               <View style={styles.driverMeta}>
                 <Text style={styles.driverText} numberOfLines={1}>{driverName}</Text>
-                <Text style={styles.carText} numberOfLines={1}>{carOf(offer) || 'Авто не указано'}</Text>
+                <Text style={styles.carText} numberOfLines={1}>{formatTripCar(offer) || 'Авто не указано'}</Text>
               </View>
               <View style={styles.seatBlock}>
                 <SeatIcons free={free} total={total} />

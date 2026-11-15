@@ -90,7 +90,9 @@ export const StepProgress: React.FC<{ steps: ProgressStep[]; current: number; co
     {steps.map((step, index) => {
       const done = index <= current;
       return (
-        <View key={step.label} style={styles.progressCell}>
+        // Earlier cells sit above later ones, so the joining line, drawn by
+        // the later cell, passes under the earlier circle instead of over it.
+        <View key={step.label} style={[styles.progressCell, { zIndex: steps.length - index }]}>
           {index > 0 ? (
             <View style={[styles.progressLine, { backgroundColor: done ? color : colors.sheetEdge }]} />
           ) : null}
