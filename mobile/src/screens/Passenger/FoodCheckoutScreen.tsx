@@ -11,12 +11,8 @@ import * as Location from 'expo-location';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import {
-  PrimaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
+import { Ionicons } from '@expo/vector-icons';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveAddressForPoint } from '../../api/places';
 import { usePassengerFlowStore } from './home/usePassengerFlowStore';
 import { colors } from '../../theme/colors';
@@ -28,7 +24,7 @@ const createIdempotencyKey = () =>
   `food-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
 export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { restaurantName, total, items } = route.params;
+  const { total, items } = route.params;
   // Start from where the app already placed the person on the map, so the
   // usual case — delivery home — needs no typing at all.
   const pickup = usePassengerFlowStore.getState();
@@ -98,7 +94,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const useCurrentLocation = async () => {
+  const locateMe = async () => {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted') {
       showError(
@@ -168,143 +164,122 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      eyebrow="Доставка еды"
-      title={restaurantName}
-      subtitle="Заказ будет принят заведением внутри Zhetysu Go."
-      backLabel="К корзине"
+      title="Оформление"
       onBack={() => navigation.goBack()}
-    >
-      <ServiceCard compact>
-        <SectionTitle>Состав заказа</SectionTitle>
-        <View style={styles.summaryList}>
-          {items.map((item) => (
-            <View key={item.menuItemId} style={styles.summaryRow}>
-              <View style={styles.summaryLeft}>
-                <Text style={styles.summaryName}>{item.name}</Text>
-                <Text style={styles.summaryQty}>{item.qty} шт.</Text>
-              </View>
-              <Text style={styles.summaryPrice}>
-                {Math.round(Number(item.price) * item.qty)} ₸
-              </Text>
-            </View>
-          ))}
-        </View>
-      </ServiceCard>
-
-      <ServiceCard>
-        <SectionTitle>Доставка</SectionTitle>
-        <TextInput
-          value={address}
-          onChangeText={(value) => {
-            setAddress(value);
-            setDeliveryCoords(null);
+      footer={
+        <TouchableOpacity
+          style={[styles.orderButton, loading && styles.orderButtonBusy]}
+          activeOpacity={0.9}
+          disabled={loading}
+          onPress={() => {
+            submitOrder().catch(() => null);
           }}
-          style={styles.input}
-          placeholder="Адрес и ориентир"
-          placeholderTextColor={colors.textTertiary}
-        />
-        <TouchableOpacity style={styles.locationButton} onPress={useCurrentLocation}>
-          <Text style={styles.locationButtonText}>
-            {deliveryCoords ? 'Геопозиция выбрана' : 'Использовать мою геопозицию'}
-          </Text>
+          accessibilityRole="button"
+          accessibilityLabel={`Заказать за ${Math.round(finalTotal)} тенге`}
+        >
+          <Text style={styles.orderText}>{loading ? 'Отправляем…' : 'Заказать'}</Text>
+          {!loading ? <Text style={styles.orderText}>{Math.round(finalTotal)} ₸</Text> : null}
         </TouchableOpacity>
-        <TextInput
-          value={comment}
-          onChangeText={setComment}
-          style={[styles.input, styles.comment]}
-          placeholder="Комментарий к заказу"
-          placeholderTextColor={colors.textTertiary}
-          multiline
-        />
-      </ServiceCard>
+      }
+    >
+      {/* Where to: one card, the pin, the address as an input, the locate button. */}
+      <View style={styles.addressCard}>
+        <Ionicons name="location-outline" size={22} color={colors.foodText} />
+        <View style={styles.flex}>
+          <Text style={styles.label}>Куда привезти</Text>
+          <TextInput
+            value={address}
+            onChangeText={(value) => {
+              setAddress(value);
+              setDeliveryCoords(null);
+            }}
+            style={[styles.addressInput, !address && styles.addressInputEmpty]}
+            placeholder="Улица, дом, ориентир"
+            placeholderTextColor={colors.textTertiary}
+            accessibilityLabel="Адрес доставки"
+          />
+        </View>
+        <TouchableOpacity
+          style={[styles.locateButton, deliveryCoords && styles.locateButtonOn]}
+          onPress={() => {
+            locateMe().catch(() => null);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={deliveryCoords ? 'Геопозиция выбрана' : 'Использовать мою геопозицию'}
+        >
+          <Ionicons
+            name={deliveryCoords ? 'navigate' : 'locate-outline'}
+            size={20}
+            color={deliveryCoords ? colors.onFood : colors.text}
+          />
+        </TouchableOpacity>
+      </View>
 
-      <ServiceCard>
-        <SectionTitle>Оплата</SectionTitle>
-        <View style={styles.choiceRow}>
-          {([
-            ['CASH', 'Наличными'],
-            ['KASPI_TRANSFER', 'Перевод Kaspi'],
-          ] as const).map(([value, label]) => (
+      <TextInput
+        value={comment}
+        onChangeText={setComment}
+        style={styles.input}
+        placeholder="Комментарий: подъезд, ориентир"
+        placeholderTextColor={colors.textTertiary}
+        multiline
+      />
+
+      <Text style={styles.section}>Оплата</Text>
+      <View style={styles.choiceRow}>
+        {([
+          ['CASH', 'Наличными', 'cash-outline'],
+          ['KASPI_TRANSFER', 'Перевод Kaspi', 'phone-portrait-outline'],
+        ] as const).map(([value, label, icon]) => {
+          const active = paymentMethod === value;
+          return (
             <TouchableOpacity
               key={value}
-              style={[
-                styles.choiceButton,
-                paymentMethod === value && styles.choiceButtonActive,
-              ]}
+              style={[styles.choiceButton, active && styles.choiceButtonActive]}
               onPress={() => setPaymentMethod(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
             >
-              <Text
-                style={[
-                  styles.choiceText,
-                  paymentMethod === value && styles.choiceTextActive,
-                ]}
-              >
-                {label}
-              </Text>
+              <Ionicons name={icon} size={18} color={active ? colors.onFood : colors.sheetTextSecondary} />
+              <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{label}</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-        <Text style={styles.paymentHint}>
-          Оплата передаётся заведению или водителю. Zhetysu Go пока не списывает
-          деньги с карты.
+          );
+        })}
+      </View>
+      <Text style={styles.hint}>Платите курьеру или заведению, приложение деньги не списывает.</Text>
+
+      <View style={styles.promoRow}>
+        <TextInput
+          value={promoCode}
+          onChangeText={(value) => {
+            setPromoCode(value.toUpperCase());
+            setDiscountAmount(0);
+          }}
+          style={[styles.input, styles.promoInput]}
+          placeholder="Промокод"
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="characters"
+        />
+        <TouchableOpacity
+          style={styles.promoButton}
+          onPress={() => {
+            validatePromo().catch(() => null);
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.promoButtonText}>Применить</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.totalCard}>
+        <Text style={styles.totalBreakdown}>
+          Блюда {Math.round(subtotal)} ₸ + доставка {Math.round(deliveryFee)} ₸
+          {discountAmount > 0 ? ` − скидка ${Math.round(discountAmount)} ₸` : ''}
         </Text>
-      </ServiceCard>
-
-      <ServiceCard>
-        <SectionTitle>Промокод</SectionTitle>
-        <View style={styles.promoRow}>
-          <TextInput
-            value={promoCode}
-            onChangeText={(value) => {
-              setPromoCode(value.toUpperCase());
-              setDiscountAmount(0);
-            }}
-            style={[styles.input, styles.promoInput]}
-            placeholder="Если есть"
-            placeholderTextColor={colors.textTertiary}
-            autoCapitalize="characters"
-          />
-          <TouchableOpacity style={styles.promoButton} onPress={validatePromo}>
-            <Text style={styles.promoButtonText}>Применить</Text>
-          </TouchableOpacity>
+        <View style={styles.totalRow}>
+          <Text style={styles.totalLabel}>Итого</Text>
+          <Text style={styles.totalValue}>{Math.round(finalTotal)} ₸</Text>
         </View>
-      </ServiceCard>
-
-      <ServiceCard compact>
-        <SectionTitle>Итого</SectionTitle>
-        <View style={styles.totalBox}>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Блюда</Text>
-            <Text style={styles.totalValueSmall}>{Math.round(subtotal)} ₸</Text>
-          </View>
-          {discountAmount > 0 ? (
-            <View style={styles.totalRow}>
-              <Text style={styles.discountLabel}>Скидка</Text>
-              <Text style={styles.discountLabel}>
-                −{Math.round(discountAmount)} ₸
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Доставка</Text>
-            <Text style={styles.totalValueSmall}>{Math.round(deliveryFee)} ₸</Text>
-          </View>
-          <View style={styles.totalDivider} />
-          <View style={styles.totalRow}>
-            <Text style={styles.totalPrimaryLabel}>Итого</Text>
-            <Text style={styles.totalPrimaryValue}>{Math.round(finalTotal)} ₸</Text>
-          </View>
-        </View>
-        <Text style={styles.serverNote}>
-          Окончательная сумма ещё раз проверяется сервером перед созданием заказа.
-        </Text>
-      </ServiceCard>
-
-      <PrimaryButton
-        title={loading ? 'Отправляем заказ…' : `Заказать • ${Math.round(finalTotal)} ₸`}
-        onPress={submitOrder}
-        disabled={loading}
-      />
+      </View>
 
       <DarkAlertModal
         visible={modal.visible}
@@ -318,86 +293,170 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  summaryList: { gap: 10 },
-  summaryRow: {
+  flex: { flex: 1, minWidth: 0 },
+  addressCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 10,
+    marginBottom: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
     backgroundColor: colors.sheetCard,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
   },
-  summaryLeft: { flex: 1 },
-  summaryName: { color: colors.text, fontSize: 14, fontWeight: '800' },
-  summaryQty: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '600', marginTop: 2 },
-  summaryPrice: { color: colors.text, fontSize: 14, fontWeight: '900' },
-  input: {
-    backgroundColor: colors.sheet,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
+  label: {
+    color: colors.sheetTextSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  addressInput: {
     color: colors.text,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 15,
-    marginBottom: 12,
+    fontSize: 16,
+    fontWeight: '800',
+    paddingVertical: 2,
+    paddingHorizontal: 0,
   },
-  comment: { minHeight: 88, textAlignVertical: 'top' },
-  locationButton: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginBottom: 12,
+  // The hint in plain weight, so an empty field never reads as filled in.
+  addressInputEmpty: {
+    fontWeight: '400',
   },
-  locationButtonText: { color: colors.foodText, fontWeight: '800' },
-  choiceRow: { flexDirection: 'row', gap: 10 },
-  choiceButton: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  choiceButtonActive: { backgroundColor: colors.foodSurface, borderColor: colors.food },
-  choiceText: { color: colors.sheetTextSecondary, fontWeight: '800' },
-  choiceTextActive: { color: colors.foodTextSoft },
-  paymentHint: { color: colors.sheetTextSecondary, fontSize: 12, lineHeight: 18, marginTop: 12 },
-  promoRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  promoInput: { flex: 1, marginBottom: 0 },
-  promoButton: {
+  locateButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.sheetRaised,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  promoButtonText: { color: colors.text, fontWeight: '800' },
-  totalBox: {
-    marginTop: 14,
+  locateButtonOn: {
+    backgroundColor: colors.food,
+  },
+  input: {
+    minHeight: 56,
     backgroundColor: colors.sheetCard,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    padding: 16,
+    borderColor: colors.sheetBorder,
+    color: colors.text,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+  section: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 18,
+    marginBottom: 10,
+  },
+  choiceRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  choiceButton: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 48,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceButtonActive: {
+    backgroundColor: colors.food,
+    borderColor: colors.food,
+  },
+  choiceText: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  choiceTextActive: {
+    color: colors.onFood,
+    fontWeight: '800',
+  },
+  hint: {
+    color: colors.sheetTextSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+  promoRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 18,
+    marginBottom: 12,
+  },
+  promoInput: {
+    flex: 1,
+    textAlignVertical: 'center',
+  },
+  promoButton: {
+    minHeight: 56,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoButtonText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  totalCard: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+  },
+  totalBreakdown: {
+    color: colors.sheetTextSecondary,
+    fontSize: 14,
   },
   totalRow: {
     flexDirection: 'row',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-    gap: 12,
+    marginTop: 6,
   },
-  totalLabel: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '700' },
-  totalValueSmall: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
-  discountLabel: { color: colors.successText, fontSize: 13, fontWeight: '800' },
-  totalDivider: { height: 1, backgroundColor: colors.borderStrong, marginVertical: 8 },
-  totalPrimaryLabel: { color: colors.text, fontSize: 15, fontWeight: '900' },
-  totalPrimaryValue: { color: colors.food, fontSize: 22, fontWeight: '900' },
-  serverNote: { color: colors.textTertiary, fontSize: 11, lineHeight: 16, marginTop: 10 },
+  totalLabel: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  totalValue: {
+    color: colors.text,
+    fontSize: 26,
+    fontWeight: '900',
+  },
+  orderButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceInverse,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  orderButtonBusy: {
+    justifyContent: 'center',
+    opacity: 0.8,
+  },
+  orderText: {
+    color: colors.textInverse,
+    fontSize: 16,
+    fontWeight: '900',
+  },
 });
