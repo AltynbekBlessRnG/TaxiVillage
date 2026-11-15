@@ -8,12 +8,8 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
-import {
-  PrimaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors } from '../../theme/colors';
 import { apiClient } from '../../api/client';
 
@@ -50,176 +46,220 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
+  const empty = cartItems.length === 0;
+
   return (
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      eyebrow="Корзина"
-      title={restaurantName}
-      subtitle="Проверьте блюда и переходите к адресу и оплате."
-      backLabel="К меню"
+      title="Корзина"
       onBack={() => navigation.goBack()}
+      footer={
+        <TouchableOpacity
+          style={[styles.checkoutButton, empty && styles.checkoutButtonOff]}
+          activeOpacity={0.9}
+          disabled={empty}
+          accessibilityRole="button"
+          onPress={() =>
+            navigation.navigate('FoodCheckout', {
+              restaurantId,
+              restaurantName,
+              merchantWhatsAppPhone,
+              // Dishes only: checkout adds delivery itself.
+              total: `${subtotal}`,
+              items: cartItems,
+            })
+          }
+        >
+          <Text style={[styles.checkoutText, empty && styles.checkoutTextOff]}>
+            {empty ? 'Корзина пуста' : 'Оформить заказ'}
+          </Text>
+        </TouchableOpacity>
+      }
     >
-      <ServiceCard>
-        <SectionTitle>Ваш заказ</SectionTitle>
-        <View style={styles.list}>
-          {cartItems.map((item) => (
-            <View key={item.menuItemId} style={styles.row}>
-              <View style={styles.rowMeta}>
-                <Text style={styles.rowTitle}>{item.name}</Text>
-                <Text style={styles.rowSubtitle}>{Math.round(Number(item.price) * item.qty)} ₸</Text>
+      {empty ? (
+        <View style={styles.empty}>
+          <Ionicons name="bag-outline" size={40} color={colors.sheetTextSecondary} />
+          <Text style={styles.emptyText}>Вы убрали все блюда. Вернитесь в меню, чтобы выбрать.</Text>
+        </View>
+      ) : (
+        <>
+          <View style={styles.card}>
+            {cartItems.map((item, index) => (
+              <View key={item.menuItemId} style={[styles.row, index > 0 && styles.rowDivider]}>
+                <FoodCoverArt
+                  seed={item.menuItemId}
+                  hints={[item.name, restaurantName]}
+                  emojiSize={26}
+                  centered
+                  style={styles.thumb}
+                  imageStyle={styles.thumbInner}
+                />
+                <View style={styles.rowMeta}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
+                  <Text style={styles.rowSubtitle}>{Math.round(Number(item.price))} ₸</Text>
+                </View>
+                <View style={styles.stepper}>
+                  <TouchableOpacity
+                    hitSlop={4}
+                    style={[styles.stepperButton, styles.stepperButtonGhost]}
+                    onPress={() => updateQty(item.menuItemId, -1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Убрать одну порцию: ${item.name}`}
+                  >
+                    <Ionicons name="remove" size={20} color={colors.text} />
+                  </TouchableOpacity>
+                  <Text style={styles.stepperValue}>{item.qty}</Text>
+                  <TouchableOpacity
+                    hitSlop={4}
+                    style={styles.stepperButton}
+                    onPress={() => updateQty(item.menuItemId, 1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Добавить ещё одну порцию: ${item.name}`}
+                  >
+                    <Ionicons name="add" size={20} color={colors.onFood} />
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.stepper}>
-                <TouchableOpacity
-                  hitSlop={5}
-                  style={[styles.stepperButton, styles.stepperButtonGhost]}
-                  onPress={() => updateQty(item.menuItemId, -1)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Убрать одну порцию: ${item.name}`}
-                >
-                  <Ionicons name="remove" size={19} color={colors.text} style={styles.stepperButtonGhostText} />
-                </TouchableOpacity>
-                <Text style={styles.stepperValue}>{item.qty}</Text>
-                <TouchableOpacity
-                  hitSlop={5}
-                  style={styles.stepperButton}
-                  onPress={() => updateQty(item.menuItemId, 1)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Добавить ещё одну порцию: ${item.name}`}
-                >
-                  <Ionicons name="add" size={17} color={colors.foodTextSoft} style={styles.stepperButtonText} />
-                </TouchableOpacity>
-              </View>
+            ))}
+          </View>
+
+          <View style={[styles.card, styles.totalCard]}>
+            <Text style={styles.totalBreakdown}>
+              Блюда {subtotal} ₸ + доставка {delivery === null ? '…' : `${delivery} ₸`}
+            </Text>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Итого</Text>
+              <Text style={styles.totalValue}>{total} ₸</Text>
             </View>
-          ))}
-        </View>
-      </ServiceCard>
-
-      <ServiceCard compact>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Сумма блюд</Text>
-          <Text style={styles.totalValue}>{subtotal} ₸</Text>
-        </View>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Доставка</Text>
-          <Text style={styles.totalValue}>{delivery === null ? '…' : `${delivery} ₸`}</Text>
-        </View>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabelAccent}>Итого</Text>
-          <Text style={styles.totalValueAccent}>{total} ₸</Text>
-        </View>
-      </ServiceCard>
-
-      <PrimaryButton
-        title="Перейти к оформлению"
-        onPress={() =>
-          navigation.navigate('FoodCheckout', {
-            restaurantId,
-            restaurantName,
-            merchantWhatsAppPhone,
-            // Dishes only: checkout adds delivery itself.
-            total: `${subtotal}`,
-            items: cartItems,
-          })
-        }
-      />
+          </View>
+        </>
+      )}
     </ServiceScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  list: {
-    gap: 12,
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    marginBottom: 12,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
-    backgroundColor: colors.sheetCard,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
+  },
+  thumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  thumbInner: {
+    borderRadius: 14,
   },
   rowMeta: {
     flex: 1,
+    minWidth: 0,
   },
   rowTitle: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 3,
+    fontSize: 16,
+    fontWeight: '700',
   },
   rowSubtitle: {
     color: colors.sheetTextSecondary,
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    marginTop: 2,
   },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   stepperButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.foodSurface,
-    borderWidth: 1,
-    borderColor: colors.food,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.food,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperButtonGhost: {
-    backgroundColor: colors.sheetCard,
-    borderColor: colors.borderStrong,
-  },
-  stepperButtonText: {
-    color: colors.foodTextSoft,
-    fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 19,
-  },
-  stepperButtonGhostText: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '900',
-    lineHeight: 21,
+    backgroundColor: colors.sheetRaised,
   },
   stepperValue: {
     minWidth: 18,
     textAlign: 'center',
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  totalCard: {
+    paddingVertical: 14,
+  },
+  totalBreakdown: {
+    color: colors.sheetTextSecondary,
+    fontSize: 14,
   },
   totalRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    gap: 12,
+    marginTop: 6,
   },
   totalLabel: {
-    color: colors.sheetTextSecondary,
-    fontSize: 14,
-    fontWeight: '700',
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '800',
   },
   totalValue: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 26,
+    fontWeight: '900',
   },
-  totalLabelAccent: {
-    color: colors.infoText,
+  checkoutButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceInverse,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkoutButtonOff: {
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+  },
+  checkoutText: {
+    color: colors.textInverse,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  checkoutTextOff: {
+    color: colors.sheetTextSecondary,
+    fontWeight: '700',
+  },
+  empty: {
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 48,
+    paddingHorizontal: 20,
+  },
+  emptyText: {
+    color: colors.sheetTextSecondary,
     fontSize: 15,
-    fontWeight: '900',
-  },
-  totalValueAccent: {
-    color: colors.infoText,
-    fontSize: 18,
-    fontWeight: '900',
+    lineHeight: 21,
+    textAlign: 'center',
   },
 });
