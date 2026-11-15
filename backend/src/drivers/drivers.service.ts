@@ -583,7 +583,7 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
       transferComment: driver.user.phone,
       canGoOnline: Number(driver.balance ?? 0) > 0,
       title: this.configService.get<string>('DRIVER_TOPUP_TITLE') || 'Пополнение баланса',
-      recipient: this.configService.get<string>('DRIVER_TOPUP_RECIPIENT') || 'TaxiVillage',
+      recipient: this.configService.get<string>('DRIVER_TOPUP_RECIPIENT') || 'Zhetysu Go',
       requisites:
         this.configService.get<string>('DRIVER_TOPUP_REQUISITES') ||
         'Kaspi: +7 776 741 5410 Темірхан А.',

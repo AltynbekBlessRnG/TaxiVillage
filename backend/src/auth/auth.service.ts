@@ -472,7 +472,7 @@ export class AuthService {
 
       await this.telegramOtpService.sendText(
         chatId,
-        'Номер подтвержден. Возвращайтесь в приложение TaxiVillage, вход можно завершить.',
+        'Номер подтверждён. Вернитесь в Zhetysu Go — вход завершится сам.',
       );
 
       return { ok: true };

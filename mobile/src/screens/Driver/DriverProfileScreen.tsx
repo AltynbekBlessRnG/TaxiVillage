@@ -26,6 +26,7 @@ import { showAlert } from '../../components/AppAlert';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { formatPhoneInput } from '../../utils/phone';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverProfile'>;
 
@@ -483,7 +484,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
               </TouchableOpacity>
               <View style={styles.heroMain}>
                 <Text style={styles.heroTitle}>{profile?.fullName || 'Водитель'}</Text>
-                <Text style={styles.heroSubtitle}>{profile?.user?.phone || ''}</Text>
+                <Text style={styles.heroSubtitle}>{profile?.user?.phone ? formatPhoneInput(profile.user.phone) : ''}</Text>
                 <View
                   style={[
                     styles.statusPill,
@@ -789,6 +790,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   statValue: {
+    color: colors.text,
     fontSize: 18,
     fontWeight: '900',
     marginBottom: 4,
@@ -856,6 +858,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingVertical: 16,
     alignItems: 'center',
+    // Room above so a scroll that ends here doesn't land on it.
+    marginTop: 24,
     marginBottom: 8,
   },
   deleteAccountButtonText: {

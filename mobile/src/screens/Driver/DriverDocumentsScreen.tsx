@@ -21,6 +21,7 @@ import { showAlert } from '../../components/AppAlert';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { formatPhoneInput } from '../../utils/phone';
 
 type UploadableDocumentType = 'DRIVER_LICENSE' | 'CAR_REGISTRATION' | 'COURIER_ID';
 type DocumentSource = 'camera' | 'library';
@@ -271,15 +272,20 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
             <Text style={styles.label}>Имя профиля</Text>
             <TextInput
               style={styles.input}
-              placeholder="Как тебя показать в профиле"
+              placeholder="Как вас показывать пассажирам"
               placeholderTextColor={colors.textTertiary}
               value={fullName}
               onChangeText={setFullName}
             />
             <Text style={styles.staticMetaLabel}>Телефон</Text>
             <View style={styles.staticMetaCard}>
-              <Text style={styles.staticMetaText}>{profile?.user?.phone || 'Телефон не найден'}</Text>
+              <Text style={styles.staticMetaText}>
+                {profile?.user?.phone ? formatPhoneInput(profile.user.phone) : 'Телефон не найден'}
+              </Text>
             </View>
+            <Text style={styles.staticMetaHint}>
+              Номер — это ваш вход в приложение. Сменить его можно через поддержку.
+            </Text>
             <TouchableOpacity
               style={[styles.primaryButton, savingProfile && styles.disabledButton]}
               onPress={() => saveBasicProfile().catch(() => null)}
@@ -306,30 +312,34 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                 ? 'Осталось добавить машину — и можно выходить на линию. Пассажиры увидят марку, цвет и номер, чтобы найти вас.'
                 : 'Эти данные нужны для такси, межгорода и автокурьера.'}
             </Text>
+            <Text style={styles.label}>Марка</Text>
             <TextInput
               style={styles.input}
-              placeholder="Марка"
+              placeholder="Например, Toyota"
               placeholderTextColor={colors.textTertiary}
               value={carMake}
               onChangeText={setCarMake}
             />
+            <Text style={styles.label}>Модель</Text>
             <TextInput
               style={styles.input}
-              placeholder="Модель"
+              placeholder="Например, Camry"
               placeholderTextColor={colors.textTertiary}
               value={carModel}
               onChangeText={setCarModel}
             />
+            <Text style={styles.label}>Цвет</Text>
             <TextInput
               style={styles.input}
-              placeholder="Цвет"
+              placeholder="Например, белый"
               placeholderTextColor={colors.textTertiary}
               value={carColor}
               onChangeText={setCarColor}
             />
+            <Text style={styles.label}>Госномер</Text>
             <TextInput
               style={styles.input}
-              placeholder="Номер"
+              placeholder="Например, 123 ABC 05"
               placeholderTextColor={colors.textTertiary}
               value={carPlate}
               onChangeText={setCarPlate}
@@ -347,7 +357,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Быстрые действия</Text>
+            <Text style={styles.sectionTitle}>Загрузить документ</Text>
             <Text style={styles.sectionSubtitle}>
               Права и СТС проверяет администратор. После проверки пассажиры видят у вас отметку «Документы проверены».
             </Text>
@@ -394,7 +404,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                       <View style={styles.documentMeta}>
                         <Text style={styles.documentName}>{DOCUMENT_TYPES[doc.type]}</Text>
                         <Text style={styles.documentUrl} numberOfLines={1}>
-                          {doc.url}
+                          Нажмите на фото, чтобы открыть
                         </Text>
                       </View>
                     </View>
@@ -557,6 +567,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 8,
   },
+  staticMetaHint: {
+    color: colors.textTertiary,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: -6,
+    marginBottom: 14,
+  },
   staticMetaLabel: {
     color: colors.textSecondary,
     fontSize: 13,
@@ -564,13 +581,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 8,
   },
+  // Plain text, not a field: the number can't be edited here, and a box
+  // shaped like an input invited people to try.
   staticMetaCard: {
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
+    paddingVertical: 4,
     marginBottom: 12,
   },
   staticMetaText: {

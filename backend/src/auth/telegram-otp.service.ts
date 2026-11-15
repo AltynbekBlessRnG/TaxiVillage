@@ -38,7 +38,7 @@ export class TelegramOtpService {
       },
       body: JSON.stringify({
         chat_id: chatId,
-        text: `TaxiVillage\nКод подтверждения для ${phone}: ${code}\nКод действует 10 минут.`,
+        text: `Zhetysu Go\nКод подтверждения для ${phone}: ${code}\nКод действует 10 минут.`,
       }),
     });
 
@@ -83,9 +83,9 @@ export class TelegramOtpService {
       body: JSON.stringify({
         chat_id: chatId,
         text:
-          `Подтверди номер для TaxiVillage.\n` +
+          `Подтвердите номер для Zhetysu Go.\n` +
           `В приложении указан номер: ${phone}\n\n` +
-          `Нажми кнопку ниже, чтобы отправить свой контакт из Telegram.`,
+          `Нажмите кнопку «Поделиться номером» ниже.`,
         reply_markup: {
           keyboard: [
             [
