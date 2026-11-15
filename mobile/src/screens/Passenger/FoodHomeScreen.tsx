@@ -183,8 +183,9 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
         style={styles.historyButton}
         onPress={() => navigation.navigate('FoodOrderHistory')}
       >
+        <Ionicons name="receipt-outline" size={20} color={colors.foodText} />
         <Text style={styles.historyButtonText}>Мои заказы</Text>
-        <Ionicons name="chevron-forward" size={25} color={colors.food} style={styles.historyButtonArrow} />
+        <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
       </TouchableOpacity>
       {featuredRestaurant ? (
         <TouchableOpacity
@@ -301,30 +302,28 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
             imageStyle={styles.restaurantImageInner}
           >
             <View style={styles.restaurantImageOverlay} />
+            <View style={styles.etaBadge}>
+              <Ionicons name="time-outline" size={14} color={colors.text} />
+              <Text style={styles.etaText}>{restaurant.etaMinutes || 35} мин</Text>
+            </View>
           </FoodCoverArt>
 
           <View style={styles.restaurantBody}>
-            <View style={styles.restaurantTitleRow}>
-              <Text style={styles.restaurantName}>{restaurant.name}</Text>
-              <Text style={styles.restaurantEta}>{restaurant.etaMinutes || 35} мин</Text>
-            </View>
-            <Text style={styles.restaurantSecondary} numberOfLines={1}>
-              {restaurant.cuisine || restaurant.description || 'Кухня уточняется'}
-            </Text>
-            <View style={styles.restaurantMetaRow}>
+            <View style={styles.flex}>
+              <Text style={styles.restaurantName} numberOfLines={1}>{restaurant.name}</Text>
+              <Text style={styles.restaurantSecondary} numberOfLines={1}>
+                {[
+                  restaurant.cuisine || restaurant.description || 'Кухня уточняется',
+                  Number(restaurant.minOrder) > 0 ? `от ${Math.round(Number(restaurant.minOrder))} ₸` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
               {getPromoTag(restaurant) ? (
-                <View style={styles.restaurantPromoPill}>
-                  <Text style={styles.restaurantPromoText}>{getPromoTag(restaurant)}</Text>
-                </View>
-              ) : null}
-              {Number(restaurant.minOrder) > 0 ? (
-                <View style={styles.restaurantMutedPill}>
-                  <Text style={styles.restaurantMutedText}>
-                    заказ от {Math.round(Number(restaurant.minOrder))} ₸
-                  </Text>
-                </View>
+                <Text style={styles.restaurantPromoText}>{getPromoTag(restaurant)}</Text>
               ) : null}
             </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
           </View>
         </TouchableOpacity>
       ))}
@@ -337,24 +336,20 @@ const styles = StyleSheet.create({
   historyButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 54,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.sheetBorder,
     backgroundColor: colors.sheetCard,
     borderRadius: 18,
     paddingHorizontal: 16,
-    paddingVertical: 13,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   historyButtonText: {
+    flex: 1,
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  historyButtonArrow: {
-    color: colors.food,
-    fontSize: 25,
-    lineHeight: 25,
+    fontSize: 16,
+    fontWeight: '700',
   },
   loadingContainer: {
     flex: 1,
@@ -469,68 +464,65 @@ const styles = StyleSheet.create({
   filterChipTextActive: {
     color: colors.foodTextSoft,
   },
+  flex: { flex: 1, minWidth: 0 },
+  // One card: picture on top, name and chevron under it, like the mockup.
   restaurantCard: {
-    marginBottom: 18,
+    marginBottom: 14,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    overflow: 'hidden',
   },
   restaurantImage: {
-    minHeight: 196,
-    borderRadius: 26,
+    height: 150,
     overflow: 'hidden',
-    justifyContent: 'flex-start',
-    marginBottom: 12,
+    justifyContent: 'flex-end',
   },
-  restaurantImageInner: {
-    borderRadius: 26,
-  },
+  restaurantImageInner: {},
   restaurantImageOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9,9,11,0.18)',
+    backgroundColor: 'rgba(9,9,11,0.12)',
   },
-  restaurantBody: {
-    paddingHorizontal: 2,
-  },
-  restaurantTitleRow: {
+  etaBadge: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 6,
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: 'rgba(16,17,20,0.82)',
   },
-  restaurantName: {
-    flex: 1,
+  etaText: {
     color: colors.text,
-    fontSize: 24,
-    fontWeight: '900',
-  },
-  restaurantEta: {
-    color: colors.textMuted,
     fontSize: 13,
     fontWeight: '800',
-    marginTop: 5,
+  },
+  restaurantBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  restaurantName: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '900',
+    marginBottom: 3,
   },
   restaurantSecondary: {
     color: colors.sheetTextSecondary,
     fontSize: 14,
-    marginBottom: 10,
-  },
-  restaurantMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  restaurantPromoPill: {
   },
   restaurantPromoText: {
     color: colors.successText,
     fontSize: 12,
     fontWeight: '800',
-  },
-  restaurantMutedPill: {
-  },
-  restaurantMutedText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
+    marginTop: 4,
   },
   emptyBlock: {
     backgroundColor: colors.sheetCard,
