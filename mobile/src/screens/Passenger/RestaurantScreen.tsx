@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Linking,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,13 +13,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import { PrimaryButton, ServiceScreen } from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { openWhatsAppOrder } from '../../utils/foodWhatsapp';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
-import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
 
@@ -159,12 +156,12 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
     }, 450);
   };
 
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleScroll = (offsetY: number) => {
     if (isProgrammaticScrollRef.current || categories.length === 0) {
       return;
     }
 
-    const y = event.nativeEvent.contentOffset.y + 220;
+    const y = offsetY + 220;
     const sorted: CategoryOffset[] = categories
       .map((category: any) => ({
         id: category.id,
@@ -203,34 +200,47 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
       subtitle=""
       backLabel="К заведениям"
       onBack={() => navigation.goBack()}
+      // One scroll for the whole menu: a scroll view of its own inside the
+      // sheet's hid its position from the sheet, so a pull up the list could
+      // close the sheet instead of scrolling back.
+      scrollRef={scrollRef}
+      onScrollY={handleScroll}
       // Always in reach: the cart used to sit after the last dish, so after
       // adding a plov the way to order was a scroll to the bottom.
       footer={
-      <PrimaryButton
-        title={totalItems > 0 ? `Корзина • ${totalItems} • ${Math.round(totalPrice)} ₸` : 'Корзина пуста'}
-        onPress={() =>
-          totalItems > 0
-            ? navigation.navigate('Cart', {
-                restaurantId,
-                restaurantName,
-                merchantWhatsAppPhone: merchant?.whatsAppPhone || null,
-                items: cart,
-              })
-            : openModal({
-                title: 'Корзина пуста',
-                message: 'Сначала добавьте хотя бы одно блюдо.',
-                primaryLabel: 'Понятно',
-              })
-        }
-      />
+        <TouchableOpacity
+          style={[styles.cartButton, totalItems === 0 && styles.cartButtonEmpty]}
+          activeOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={
+            totalItems > 0 ? `Корзина: ${totalItems}, ${Math.round(totalPrice)} тенге` : 'Корзина пуста'
+          }
+          onPress={() =>
+            totalItems > 0
+              ? navigation.navigate('Cart', {
+                  restaurantId,
+                  restaurantName,
+                  merchantWhatsAppPhone: merchant?.whatsAppPhone || null,
+                  items: cart,
+                })
+              : openModal({
+                  title: 'Корзина пуста',
+                  message: 'Сначала добавьте хотя бы одно блюдо.',
+                  primaryLabel: 'Понятно',
+                })
+          }
+        >
+          {totalItems > 0 ? (
+            <>
+              <Text style={styles.cartText}>Корзина · {totalItems}</Text>
+              <Text style={styles.cartText}>{Math.round(totalPrice)} ₸</Text>
+            </>
+          ) : (
+            <Text style={[styles.cartText, styles.cartTextEmpty]}>Корзина пуста</Text>
+          )}
+        </TouchableOpacity>
       }
     >
-      <ScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-      >
         <FoodCoverArt
           imageUrl={resolveApiAssetUrl(merchant?.coverImageUrl)}
           seed={merchant?.id || restaurantId}
@@ -239,20 +249,16 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.hero}
           imageStyle={styles.heroImage}
         >
-          <View style={styles.heroOverlay} />
-          <View style={styles.heroMetaRow}>
-            <View style={styles.heroMetaChip}>
-              <Text style={styles.heroMetaChipText}>{merchant?.etaMinutes || 35} мин</Text>
+          <View style={styles.heroShade} />
+          <View style={styles.heroMeta}>
+            <View style={styles.heroMetaItem}>
+              <Ionicons name="time-outline" size={15} color={colors.text} />
+              <Text style={styles.heroMetaText}>{merchant?.etaMinutes || 35} мин</Text>
             </View>
-          </View>
-          <View style={styles.heroContent}>
-            <Text style={styles.heroTitle}>{merchant?.name || restaurantName}</Text>
-            <Text style={styles.heroSubtitle} numberOfLines={1}>
-              {[
-                merchant?.cuisine,
-                Number(merchant?.minOrder) > 0 ? `заказ от ${Math.round(Number(merchant.minOrder))} ₸` : null,
-              ].filter(Boolean).join(' • ')}
-            </Text>
+            {Number(merchant?.minOrder) > 0 ? (
+              <Text style={styles.heroMetaText}>от {Math.round(Number(merchant.minOrder))} ₸</Text>
+            ) : null}
+            {merchant?.cuisine ? <Text style={styles.heroMetaText} numberOfLines={1}>{merchant.cuisine}</Text> : null}
           </View>
         </FoodCoverArt>
 
@@ -347,7 +353,6 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           >
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{category.name}</Text>
-              <Text style={styles.sectionMeta}>{category.items?.length || 0} {plural(category.items?.length || 0, ['позиция', 'позиции', 'позиций'])}</Text>
             </View>
 
             {category.items.map((item: any) => {
@@ -380,7 +385,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                             accessibilityRole="button"
                             accessibilityLabel={`Убрать одну порцию: ${item.name}`}
                           >
-                            <Ionicons name="remove" size={18} color={colors.text} style={styles.quantityButtonGhostText} />
+                            <Ionicons name="remove" size={20} color={colors.text} />
                           </TouchableOpacity>
                         ) : null}
                         {/* The count sits between − and +, as on any stepper;
@@ -397,7 +402,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                               : `Добавить в корзину: ${item.name}`
                           }
                         >
-                          <Ionicons name="add" size={18} color={colors.foodTextSoft} />
+                          <Ionicons name="add" size={20} color={colors.onFood} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -407,7 +412,6 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
             })}
           </View>
         ))}
-      </ScrollView>
 
 
       <DarkAlertModal
@@ -447,46 +451,40 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sheet,
   },
   hero: {
-    minHeight: 214,
-    borderRadius: 28,
+    height: 150,
+    borderRadius: 24,
     overflow: 'hidden',
     justifyContent: 'flex-end',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   heroImage: {
-    borderRadius: 28,
+    borderRadius: 24,
   },
-  heroOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9,9,11,0.28)',
-  },
-  heroMetaRow: {
+  // A dark band under the facts, so they read on any picture.
+  heroShade: {
     position: 'absolute',
-    top: 16,
-    left: 16,
-    right: 16,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 64,
+    backgroundColor: 'rgba(16,17,20,0.72)',
+  },
+  heroMeta: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
   },
-  heroMetaChip: {
+  heroMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
-  heroMetaChipText: {
-    color: colors.foodTextSoft,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  heroContent: {
-    padding: 20,
-  },
-  heroTitle: {
-    color: colors.foodTextSoft,
-    fontSize: 30,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  heroSubtitle: {
-    color: colors.foodTextSoft,
-    fontSize: 13,
+  heroMetaText: {
+    flexShrink: 1,
+    color: colors.text,
+    fontSize: 14,
     fontWeight: '700',
   },
   categoryRailWrap: {
@@ -534,34 +532,37 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   categoryTab: {
-    minWidth: 104,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 18,
+    borderRadius: 16,
     backgroundColor: colors.sheetCard,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
   },
   categoryTabActive: {
-    backgroundColor: colors.foodSurface,
+    backgroundColor: colors.food,
     borderColor: colors.food,
   },
   categoryTabText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '700',
   },
   categoryTabTextActive: {
-    color: colors.foodTextSoft,
+    color: colors.onFood,
+    fontWeight: '800',
   },
   categoryTabMeta: {
     color: colors.sheetTextSecondary,
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   categoryTabMetaActive: {
-    color: colors.foodText,
+    color: colors.onFood,
+    opacity: 0.7,
   },
   section: {
     marginBottom: 20,
@@ -577,26 +578,21 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '900',
   },
-  sectionMeta: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
   menuRow: {
     flexDirection: 'row',
     gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.sheetBorder,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
   },
   menuImage: {
-    width: 82,
-    height: 82,
-    borderRadius: 20,
+    width: 76,
+    height: 76,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   menuImageInner: {
-    borderRadius: 20,
+    borderRadius: 16,
   },
   menuBody: {
     flex: 1,
@@ -620,8 +616,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   menuPrice: {
-    color: colors.food,
-    fontSize: 15,
+    color: colors.foodText,
+    fontSize: 17,
     fontWeight: '900',
   },
   addButton: {
@@ -652,25 +648,41 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
+  // Square steppers: − on grey, + filled orange, as in the approved mockup.
   quantityButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.foodSurface,
-    borderWidth: 1,
-    borderColor: colors.food,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.food,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quantityButtonGhost: {
-    backgroundColor: colors.sheetCard,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.sheetRaised,
   },
-  quantityButtonGhostText: {
-    color: colors.text,
-    fontSize: 18,
+  cartButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceInverse,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  cartButtonEmpty: {
+    justifyContent: 'center',
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+  },
+  cartText: {
+    color: colors.textInverse,
+    fontSize: 16,
     fontWeight: '900',
-    lineHeight: 20,
+  },
+  cartTextEmpty: {
+    color: colors.sheetTextSecondary,
+    fontWeight: '700',
   },
   emptyBlock: {
     backgroundColor: colors.sheetCard,

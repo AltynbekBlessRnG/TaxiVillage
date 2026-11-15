@@ -71,6 +71,8 @@ export const colors = {
   foodTextSoft: '#FED7AA',
   foodSurface: '#2D160B',
   foodBorder: '#7C2D12',
+  // Text and icons on a food (orange) fill.
+  onFood: '#1A0E05',
 
   // Courier and warnings.
   warning: '#F59E0B',

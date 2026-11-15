@@ -12,7 +12,7 @@ import { TouchableOpacity } from './Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScreen, useSheet } from './BottomSheetScreen';
 
@@ -36,6 +36,10 @@ type ServiceScreenProps = {
    * returns to the map with every service sheet closed.
    */
   asSheet?: boolean;
+  /** The screen's own scroll view, for jumping to a section. */
+  scrollRef?: React.RefObject<any>;
+  /** Scroll offset as it changes, for screens that follow the reader. */
+  onScrollY?: (y: number) => void;
 };
 
 /** A pushed screen drawn as a sheet: it slides out, then the route goes. */
@@ -101,18 +105,27 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
   footer,
   asSheet: _asSheet,
   loading = false,
+  scrollRef,
+  onScrollY,
 }) => {
   // Inside a bottom sheet the sheet draws the title and takes the top edge,
   // and a pull down at the top of the content puts the sheet away.
   const sheet = useSheet();
   const ownScrollY = useSharedValue(0);
   const sheetScrollY = sheet?.scrollY ?? ownScrollY;
-  const reportScroll = useAnimatedScrollHandler((event) => {
-    sheetScrollY.value = event.contentOffset.y;
-  });
+  const reportScroll = useAnimatedScrollHandler(
+    (event) => {
+      sheetScrollY.value = event.contentOffset.y;
+      if (onScrollY) {
+        runOnJS(onScrollY)(event.contentOffset.y);
+      }
+    },
+    [onScrollY],
+  );
   const Scroll = sheet ? Animated.ScrollView : ScrollView;
   const scroll = (
       <Scroll
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -121,7 +134,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
         overScrollMode={sheet ? 'never' : undefined}
         bounces={!sheet}
         scrollEventThrottle={sheet ? 16 : undefined}
-        onScroll={sheet ? reportScroll : undefined}
+        onScroll={sheet ? reportScroll : onScrollY ? (event: any) => onScrollY(event.nativeEvent.contentOffset.y) : undefined}
       >
         {sheet ? null : (
         <View style={styles.header}>
