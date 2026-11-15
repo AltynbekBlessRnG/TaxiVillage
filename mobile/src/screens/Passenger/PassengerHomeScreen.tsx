@@ -330,7 +330,9 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (isMenuOpen) {
-        setIsMenuOpen(false);
+        // Slide it out like a tap on the backdrop does; only clearing the
+        // flag hid the dimming and left the panel itself on screen.
+        toggleMenuRef.current(false);
         return true;
       }
 
@@ -478,6 +480,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
       }
     });
   };
+  const toggleMenuRef = useRef(toggleMenu);
+  toggleMenuRef.current = toggleMenu;
 
   const recenterMap = () => {
     if (!userLocation) {
