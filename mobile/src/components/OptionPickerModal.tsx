@@ -43,6 +43,8 @@ export const OptionPickerModal: React.FC<Props> = ({
                 key={`${title}-${option.value}`}
                 style={[styles.option, active && styles.optionActive]}
                 activeOpacity={0.9}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => {
                   onSelect(option.value);
                   onClose();
@@ -67,10 +69,10 @@ const styles = StyleSheet.create({
   },
   card: {
     maxHeight: '78%',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheet,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetEdge,
     padding: 18,
   },
   title: {
@@ -83,16 +85,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   option: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheetCard,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    justifyContent: 'center',
   },
+  // Filled like the choice chips on the screens, so the current pick reads at a glance.
   optionActive: {
     borderColor: colors.accent,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.accent,
   },
   optionText: {
     color: colors.textMuted,
@@ -100,6 +104,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   optionTextActive: {
-    color: colors.accentTextSoft,
+    color: colors.onAccent,
+    fontWeight: '800',
   },
 });
