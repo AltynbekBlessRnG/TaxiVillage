@@ -17,6 +17,8 @@ type Thread =
   | (MessagesSummary['rideThreads'][number] & { kind: 'ride' })
   | (MessagesSummary['intercityThreads'][number] & { kind: 'intercity' });
 
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
 /** "17:19" today, "вчера", or "12 ноя". */
 const when = (value: string) => {
   const date = new Date(value);
@@ -35,7 +37,7 @@ const when = (value: string) => {
   if (days === 1) {
     return 'вчера';
   }
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 };
 
 export const MessagesScreen: React.FC<Props> = ({ navigation }) => {

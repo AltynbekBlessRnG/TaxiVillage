@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,7 +9,7 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createFoodOrdersSocket } from '../../api/socket';
 import { loadAuth } from '../../storage/authStorage';
-import { InlineLabel, ServiceCard, ServiceScreen } from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
@@ -30,12 +26,12 @@ type OrderAction = {
 
 const FIND_COURIER: OrderAction = {
   status: 'SEARCHING_DRIVER',
-  label: 'Найти курьера в приложении',
+  label: 'Курьер приложения',
   kind: 'primary',
 };
 const OWN_COURIER: OrderAction = {
   status: 'ON_DELIVERY',
-  label: 'Отдать своему курьеру',
+  label: 'Свой курьер',
   kind: 'secondary',
   confirm: {
     title: 'Отдать своему курьеру?',
@@ -94,10 +90,39 @@ const statusLabels: Record<string, string> = {
   CANCELED: 'Отменен',
 };
 
+type Tab = 'new' | 'active' | 'done';
+const TAB_OF = (status: string): Tab =>
+  status === 'PLACED' ? 'new' : status === 'DELIVERED' || status === 'CANCELED' ? 'done' : 'active';
+const dotColor = (status: string) =>
+  status === 'PLACED'
+    ? colors.food
+    : status === 'DELIVERED'
+      ? colors.successBright
+      : status === 'CANCELED'
+        ? colors.sheetTextSecondary
+        : colors.warning;
+/** "2 мин назад", "1 ч назад", or the date. */
+const ago = (value?: string) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60_000));
+  if (minutes < 60) {
+    return `${minutes} мин назад`;
+  }
+  if (minutes < 24 * 60) {
+    return `${Math.round(minutes / 60)} ч назад`;
+  }
+  const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  return `${date.getDate()} ${months[date.getMonth()]}`;
+};
+
 export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab | null>(null);
 
   const loadOrders = useCallback(() =>
     apiClient
@@ -206,209 +231,206 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
     );
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.food} />
-      </View>
-    );
-  }
+  const counts = { new: 0, active: 0, done: 0 } as Record<Tab, number>;
+  orders.forEach((order) => {
+    counts[TAB_OF(order.status)] += 1;
+  });
+  // New orders first when there are any; otherwise what is cooking.
+  const shown: Tab = tab ?? (counts.new > 0 ? 'new' : 'active');
+  const visible = orders.filter((order) => TAB_OF(order.status) === shown);
 
   return (
     <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
-      eyebrow="Заведение"
-      title="Входящие заказы"
-      subtitle="Принимайте заказы и обновляйте их статус."
-      backLabel="К кабинету"
+      title="Заказы"
+      loading={loading}
       onBack={() => navigation.goBack()}
     >
-      <View style={styles.heroBlock}>
-        <Text style={styles.heroTitle}>Работа с заказами</Text>
-        <Text style={styles.heroText}>
-          Примите заказ, приготовьте и отправьте: курьером из приложения или своим курьером.
-        </Text>
+      <View style={styles.tabs}>
+        {(
+          [
+            ['new', 'Новые'],
+            ['active', 'В работе'],
+            ['done', 'Готовые'],
+          ] as const
+        ).map(([key, label]) => (
+          <TouchableOpacity
+            key={key}
+            style={[styles.tab, shown === key && styles.tabOn]}
+            onPress={() => setTab(key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: shown === key }}
+          >
+            <Text style={[styles.tabText, shown === key && styles.tabTextOn]}>
+              {label}
+              {counts[key] > 0 && key !== 'done' ? ` · ${counts[key]}` : ''}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {orders.length === 0 ? (
-        <ServiceCard compact>
-          <Text style={styles.emptyText}>Пока нет входящих заказов.</Text>
-        </ServiceCard>
-      ) : null}
-
-      {route.params?.orderId ? (
-        <ServiceCard compact>
-          <Text style={styles.openedFromLinkText}>
-            {orders.some((order) => order.id === route.params?.orderId)
-              ? 'Открыт новый заказ'
-              : 'Заказ по ссылке еще не появился в списке'}
+      {visible.length === 0 ? (
+        <View style={[styles.card, styles.empty]}>
+          <Ionicons name="receipt-outline" size={30} color={colors.sheetTextSecondary} />
+          <Text style={styles.emptyText}>
+            {shown === 'new' ? 'Новых заказов нет' : shown === 'active' ? 'В работе ничего' : 'Пока пусто'}
           </Text>
-        </ServiceCard>
+        </View>
       ) : null}
 
-      {orders.map((order) => (
-        <ServiceCard key={order.id}>
-          <View style={styles.statusRow}>
-            <Text style={styles.cardTitle}>
-              {order.status === 'ON_DELIVERY' && order.ownCourier
-                ? 'У вашего курьера'
-                : statusLabels[order.status] || order.status}
-            </Text>
-            <View style={styles.statusBadge}>
-              <Text style={styles.statusBadgeText}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
+      {visible.map((order) => {
+        const actions = orderActions(order);
+        const primary = actions.find((action) => action.kind === 'primary');
+        const secondary = actions.find((action) => action.kind === 'secondary');
+        const busy = busyOrderId === order.id;
+        const highlighted = route.params?.orderId === order.id;
+        return (
+          <View key={order.id} style={[styles.card, highlighted && styles.cardHighlighted]}>
+            <View style={styles.top}>
+              <View style={styles.status}>
+                <View style={[styles.dot, { backgroundColor: dotColor(order.status) }]} />
+                <Text style={[styles.statusText, { color: dotColor(order.status) }]}>
+                  {order.status === 'ON_DELIVERY' && order.ownCourier
+                    ? 'У вашего курьера'
+                    : statusLabels[order.status] || order.status}
+                </Text>
+              </View>
+              <Text style={styles.ago}>{ago(order.createdAt)}</Text>
             </View>
+
+            <View style={styles.addressRow}>
+              <Ionicons name="location-outline" size={20} color={colors.foodText} />
+              <View style={styles.flex}>
+                <Text style={styles.address}>{order.deliveryAddress}</Text>
+                <Text style={styles.client}>
+                  {order.passenger?.fullName || order.passenger?.user?.phone || 'Клиент'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.items}>
+              {order.items.map((item: any) => (
+                <View key={item.id} style={styles.itemRow}>
+                  <Text style={styles.itemName}>{item.qty} × {item.name}</Text>
+                  <Text style={styles.itemPrice}>{Math.round(Number(item.price || 0) * Number(item.qty || 1))} ₸</Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.pay}>{order.paymentMethod === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными'}</Text>
+              <Text style={styles.total}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
+            </View>
+
+            {order.status === 'SEARCHING_DRIVER' ? (
+              <Text style={styles.hint}>Ищем курьера. Если долго никто не берёт — отправьте своим.</Text>
+            ) : null}
+
+            {primary || secondary ? (
+              <View style={styles.actions}>
+                {secondary ? (
+                  <TouchableOpacity
+                    style={[styles.ghost, busy && styles.dimmed]}
+                    onPress={() => runAction(order.id, secondary)}
+                    disabled={busy}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.ghostText}>{secondary.label}</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {primary ? (
+                  <TouchableOpacity
+                    style={[styles.primary, busy && styles.dimmed]}
+                    onPress={() => runAction(order.id, primary)}
+                    disabled={busy}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.primaryText}>{busy ? 'Минуту…' : primary.label}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
+
+            {['PLACED', 'ACCEPTED', 'PREPARING', 'SEARCHING_DRIVER'].includes(order.status) ? (
+              <TouchableOpacity style={styles.cancel} onPress={() => cancelOrder(order.id)} accessibilityRole="button">
+                <Text style={styles.cancelText}>Отменить заказ</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
-          <InlineLabel label="Клиент" value={order.passenger?.fullName || order.passenger?.user?.phone || 'Пассажир'} />
-          <InlineLabel label="Адрес" value={order.deliveryAddress} />
-          {order.items.map((item: any) => (
-            <InlineLabel
-              key={item.id}
-              label={`${item.qty} x ${item.name}`}
-              value={`${Math.round(Number(item.price || 0))} ₸`}
-            />
-          ))}
-          {order.status === 'SEARCHING_DRIVER' ? (
-            <Text style={styles.hintText}>
-              Ищем курьера в приложении. Если долго никто не берёт, отправьте своим курьером.
-            </Text>
-          ) : null}
-          {orderActions(order).map((action) => (
-            <TouchableOpacity
-              key={action.status}
-              style={[
-                action.kind === 'primary' ? styles.actionButton : styles.secondaryActionButton,
-                busyOrderId === order.id && styles.busyButton,
-              ]}
-              onPress={() => runAction(order.id, action)}
-              disabled={busyOrderId === order.id}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busyOrderId === order.id }}
-            >
-              <Text
-                style={
-                  action.kind === 'primary' ? styles.actionButtonText : styles.secondaryActionButtonText
-                }
-              >
-                {action.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          {['PLACED', 'ACCEPTED', 'PREPARING', 'SEARCHING_DRIVER'].includes(
-            order.status,
-          ) ? (
-            <TouchableOpacity
-              style={styles.cancelButton}
-              onPress={() => cancelOrder(order.id)}
-            >
-              <Text style={styles.cancelButtonText}>Отменить заказ</Text>
-            </TouchableOpacity>
-          ) : null}
-        </ServiceCard>
-      ))}
+        );
+      })}
     </ServiceScreen>
     </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.55 },
+  tabs: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  tab: {
+    minHeight: 42,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
   },
-  heroBlock: {
-    marginBottom: 12,
-    paddingHorizontal: 4,
-  },
-  heroTitle: {
-    color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '900',
-    marginBottom: 8,
-  },
-  heroText: {
-    color: colors.foodText,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
+  tabOn: { backgroundColor: colors.food, borderColor: colors.food },
+  tabText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  tabTextOn: { color: colors.onFood, fontWeight: '800' },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    padding: 16,
     marginBottom: 12,
   },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-    flex: 1,
-  },
-  statusBadge: {
-  },
-  statusBadgeText: {
-    color: colors.foodTextSoft,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  actionButton: {
+  cardHighlighted: { borderColor: colors.food },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 15, fontWeight: '800' },
+  ago: { color: colors.sheetTextSecondary, fontSize: 14 },
+  addressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  address: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  client: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 1 },
+  items: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
+  itemName: { flex: 1, color: colors.textMuted, fontSize: 15 },
+  itemPrice: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 },
+  pay: { color: colors.sheetTextSecondary, fontSize: 14 },
+  total: { color: colors.text, fontSize: 22, fontWeight: '900' },
+  hint: { color: colors.warningText, fontSize: 14, lineHeight: 19, marginTop: 10 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  primary: {
+    flex: 1.3,
+    minHeight: 50,
+    borderRadius: 18,
     backgroundColor: colors.food,
-    borderRadius: 16,
-    paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
   },
-  actionButtonText: {
-    color: colors.textInverse,
-    fontWeight: '900',
-    fontSize: 15,
-  },
-  secondaryActionButton: {
+  primaryText: { color: colors.onFood, fontSize: 15, fontWeight: '900', textAlign: 'center' },
+  ghost: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.foodBorder,
-    backgroundColor: colors.foodSurface,
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetRaised,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
   },
-  secondaryActionButtonText: {
-    color: colors.foodTextSoft,
-    fontWeight: '800',
-    fontSize: 15,
-  },
-  busyButton: {
-    opacity: 0.5,
-  },
-  hintText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 4,
-  },
-  cancelButton: {
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 16,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  cancelButtonText: {
-    color: colors.dangerText,
-    fontWeight: '800',
-  },
-  emptyText: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  openedFromLinkText: {
-    color: colors.successText,
-    fontSize: 14,
-    fontWeight: '800',
-  },
+  ghostText: { color: colors.text, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  cancel: { alignSelf: 'flex-start', paddingTop: 12 },
+  cancelText: { color: colors.dangerTextStrong, fontSize: 14, fontWeight: '700' },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
 });

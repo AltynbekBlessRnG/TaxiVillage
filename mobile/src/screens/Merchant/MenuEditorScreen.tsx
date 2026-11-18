@@ -1,31 +1,30 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../../components/Touchable';
 import * as ImagePicker from 'expo-image-picker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
-import {
-  InlineLabel,
-  PrimaryButton,
-  SecondaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
-import { plural } from '../../utils/plural';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MenuEditor'>;
 
@@ -49,9 +48,11 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
   const [itemDescription, setItemDescription] = useState('');
   const [itemPrice, setItemPrice] = useState('');
   const [itemImageUrl, setItemImageUrl] = useState('');
+  const [dishOpen, setDishOpen] = useState(false);
+  const [categorySheet, setCategorySheet] = useState<'new' | 'edit' | null>(null);
+  const insets = useSafeAreaInsets();
 
   const loadProfile = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await apiClient.get('/merchants/profile/me');
       setMerchant(response.data);
@@ -62,10 +63,6 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       setLoading(false);
     }
   }, [selectedCategoryId]);
-
-  useEffect(() => {
-    loadProfile().catch(() => null);
-  }, [loadProfile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -89,6 +86,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       const response = await apiClient.post('/merchants/menu/categories', { name: categoryName.trim() });
       setCategoryName('');
       setSelectedCategoryId(response.data.id);
+      setCategorySheet(null);
       await loadProfile();
     } catch (error: any) {
       showAlert('Ошибка', error?.response?.data?.message || 'Не удалось создать категорию');
@@ -119,8 +117,8 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         name: editingCategoryName.trim(),
       });
       cancelEditingCategory();
+      setCategorySheet(null);
       await loadProfile();
-      showAlert('Готово', 'Категория обновлена');
     } catch (error: any) {
       showAlert('Ошибка', error?.response?.data?.message || 'Не удалось обновить категорию');
     } finally {
@@ -139,7 +137,6 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         setSelectedCategoryId(null);
       }
       await loadProfile();
-      showAlert('Готово', 'Категория удалена');
     } catch (error: any) {
       showAlert('Ошибка', error?.response?.data?.message || 'Не удалось удалить категорию');
     } finally {
@@ -233,8 +230,8 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       setItemPrice('');
       setItemImageUrl('');
       setEditingItemId(null);
+      setDishOpen(false);
       await loadProfile();
-      showAlert('Готово', editingItemId ? 'Блюдо обновлено' : 'Блюдо добавлено в меню');
     } catch (error: any) {
       showAlert('Ошибка', error?.response?.data?.message || 'Не удалось сохранить блюдо');
     } finally {
@@ -267,7 +264,6 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         resetItemForm();
       }
       await loadProfile();
-      showAlert('Готово', 'Блюдо удалено');
     } catch (error: any) {
       showAlert('Ошибка', error?.response?.data?.message || 'Не удалось удалить блюдо');
     } finally {
@@ -287,441 +283,501 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.food} />
-      </View>
-    );
-  }
+  const categories: any[] = merchant?.menuCategories ?? [];
+  const items: any[] = selectedCategory?.items ?? [];
+
+  const openNewDish = () => {
+    if (!selectedCategoryId) {
+      setCategorySheet('new');
+      return;
+    }
+    resetItemForm();
+    setDishOpen(true);
+  };
+
+  const confirmDeleteCategory = (category: any) =>
+    showAlert('Удалить категорию?', `«${category.name}» и все блюда в ней исчезнут из меню.`, [
+      { text: 'Назад', style: 'cancel' },
+      { text: 'Удалить', style: 'destructive', onPress: () => void deleteCategory(category.id) },
+    ]);
+
+  const confirmDeleteItem = (itemId: string, name: string) =>
+    showAlert('Удалить блюдо?', `«${name}» пропадёт из меню.`, [
+      { text: 'Назад', style: 'cancel' },
+      {
+        text: 'Удалить',
+        style: 'destructive',
+        onPress: () => {
+          setDishOpen(false);
+          void deleteItem(itemId);
+        },
+      },
+    ]);
+
+  const editingItem = items.find((item) => item.id === editingItemId);
+  const dishImage = resolveApiAssetUrl(itemImageUrl);
 
   return (
     <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
-      title="Редактор меню"
-      backLabel="К кабинету"
+      title="Меню"
+      loading={loading && !merchant}
       onBack={() => navigation.goBack()}
+      footer={
+        <TouchableOpacity style={styles.foodButton} onPress={openNewDish} accessibilityRole="button">
+          <Ionicons name="add" size={22} color={colors.onFood} />
+          <Text style={styles.foodButtonText}>{selectedCategoryId ? 'Добавить блюдо' : 'Добавить категорию'}</Text>
+        </TouchableOpacity>
+      }
     >
-      <ServiceCard>
-        <SectionTitle>Новая категория</SectionTitle>
-        <TextInput
-          value={categoryName}
-          onChangeText={setCategoryName}
-          style={styles.input}
-          placeholder="Например, Донеры"
-          placeholderTextColor={colors.textTertiary}
-        />
-        <PrimaryButton
-          title={creatingCategory ? 'Создаем категорию...' : 'Создать категорию'}
-          onPress={() => createCategory().catch(() => null)}
-        />
-        {editingCategoryId ? (
-          <View style={styles.categoryEditorCard}>
-            <Text style={styles.categoryEditorTitle}>Редактирование категории</Text>
-            <TextInput
-              value={editingCategoryName}
-              onChangeText={setEditingCategoryName}
-              style={styles.input}
-              placeholder="Название категории"
-              placeholderTextColor={colors.textTertiary}
-            />
-            <PrimaryButton
-              title={savingCategoryId === editingCategoryId ? 'Сохраняем категорию...' : 'Сохранить категорию'}
-              onPress={() => saveCategory().catch(() => null)}
-            />
-            <SecondaryButton title="Отменить редактирование категории" onPress={cancelEditingCategory} />
-          </View>
-        ) : null}
-      </ServiceCard>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        {categories.map((category) => {
+          const on = category.id === selectedCategoryId;
+          return (
+            <TouchableOpacity
+              key={category.id}
+              style={[styles.tab, on && styles.tabOn]}
+              onPress={() => setSelectedCategoryId(category.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+            >
+              <Text style={[styles.tabText, on && styles.tabTextOn]}>
+                {category.name} <Text style={styles.tabCount}>{category.items?.length ?? 0}</Text>
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+        <TouchableOpacity
+          style={[styles.tab, styles.tabAdd]}
+          onPress={() => {
+            setCategoryName('');
+            setCategorySheet('new');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Новая категория"
+        >
+          <Ionicons name="add" size={20} color={colors.text} />
+        </TouchableOpacity>
+      </ScrollView>
 
-      <ServiceCard>
-        <SectionTitle>Куда добавить блюдо</SectionTitle>
-        <View style={styles.categoryWrap}>
-          {merchant?.menuCategories?.map((category: any) => {
-            const active = category.id === selectedCategoryId;
+      {selectedCategory ? (
+        <View style={styles.categoryHead}>
+          <Text style={styles.categoryTitle} numberOfLines={1}>{selectedCategory.name}</Text>
+          <TouchableOpacity
+            style={styles.round}
+            onPress={() => {
+              startEditingCategory(selectedCategory);
+              setCategorySheet('edit');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Переименовать категорию"
+          >
+            <Ionicons name="pencil-outline" size={18} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.round}
+            onPress={() => confirmDeleteCategory(selectedCategory)}
+            disabled={deletingCategoryId === selectedCategory.id}
+            accessibilityRole="button"
+            accessibilityLabel="Удалить категорию"
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.dangerTextStrong} />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {categories.length === 0 ? (
+        <View style={[styles.card, styles.empty]}>
+          <Ionicons name="grid-outline" size={30} color={colors.sheetTextSecondary} />
+          <Text style={styles.emptyText}>Начните с категории: «Горячее», «Напитки»…</Text>
+        </View>
+      ) : items.length === 0 ? (
+        <View style={[styles.card, styles.empty]}>
+          <Ionicons name="restaurant-outline" size={30} color={colors.sheetTextSecondary} />
+          <Text style={styles.emptyText}>В этой категории пока нет блюд</Text>
+        </View>
+      ) : (
+        <View style={[styles.card, styles.list]}>
+          {items.map((item, index) => {
+            const uri = resolveApiAssetUrl(item.imageUrl);
             return (
-              <View key={category.id} style={styles.categoryChipWrap}>
-                <TouchableOpacity
-                  style={[styles.categoryChip, active && styles.categoryChipActive]}
-                  onPress={() => setSelectedCategoryId(category.id)}
-                >
-                  <Text style={[styles.categoryChipText, active && styles.categoryChipTextActive]}>
-                    {category.name}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.categoryMiniAction}
-                  onPress={() => startEditingCategory(category)}
-                >
-                  <Text style={styles.categoryMiniActionText}>Изм.</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.categoryMiniAction}
-                  onPress={() => reorderCategory(category.id, 'up').catch(() => null)}
-                  disabled={reorderingCategoryId === category.id}
-                >
-                  <Text style={styles.categoryMiniActionText}>↑</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.categoryMiniAction}
-                  onPress={() => reorderCategory(category.id, 'down').catch(() => null)}
-                  disabled={reorderingCategoryId === category.id}
-                >
-                  <Text style={styles.categoryMiniActionText}>↓</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.categoryMiniAction, styles.categoryMiniDeleteAction]}
-                  onPress={() =>
-                    showAlert('Удалить категорию?', `Удалить "${category.name}"?`, [
-                      { text: 'Отмена', style: 'cancel' },
-                      {
-                        text: deletingCategoryId === category.id ? 'Удаляем...' : 'Удалить',
-                        style: 'destructive',
-                        onPress: () => deleteCategory(category.id).catch(() => null),
-                      },
-                    ])
-                  }
-                  disabled={deletingCategoryId === category.id}
-                >
-                  <Text style={[styles.categoryMiniActionText, styles.categoryMiniDeleteActionText]}>
-                    {deletingCategoryId === category.id ? '...' : 'Удал.'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.dish, index > 0 && styles.divider]}
+                onPress={() => {
+                  startEditingItem(item, selectedCategoryId as string);
+                  setDishOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Изменить: ${item.name}`}
+              >
+                {uri ? (
+                  <Image source={{ uri }} style={styles.thumb} />
+                ) : (
+                  <View style={[styles.thumb, styles.thumbLetter]}>
+                    <Text style={styles.thumbText}>{(item.name || '?').slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                )}
+                <View style={styles.flex}>
+                  <Text style={styles.dishName} numberOfLines={1}>{item.name}</Text>
+                  {item.description ? (
+                    <Text style={styles.dishDesc} numberOfLines={1}>{item.description}</Text>
+                  ) : null}
+                  <Text style={styles.dishPrice}>{Math.round(Number(item.price || 0))} ₸</Text>
+                </View>
+                <Ionicons name="pencil-outline" size={18} color={colors.sheetTextSecondary} />
+              </TouchableOpacity>
             );
           })}
         </View>
-        {!merchant?.menuCategories?.length ? (
-          <Text style={styles.emptyText}>Сначала создай хотя бы одну категорию меню.</Text>
-        ) : null}
-      </ServiceCard>
+      )}
 
-      <ServiceCard>
-        <SectionTitle>{editingItemId ? 'Редактирование блюда' : 'Новое блюдо'}</SectionTitle>
-        <TextInput
-          value={itemName}
-          onChangeText={setItemName}
-          style={styles.input}
-          placeholder="Название блюда"
-          placeholderTextColor={colors.textTertiary}
-        />
-        <TextInput
-          value={itemDescription}
-          onChangeText={setItemDescription}
-          style={[styles.input, styles.multilineInput]}
-          placeholder="Короткое описание"
-          placeholderTextColor={colors.textTertiary}
-          multiline
-        />
-        <TextInput
-          value={itemPrice}
-          onChangeText={setItemPrice}
-          style={styles.input}
-          placeholder="Цена"
-          placeholderTextColor={colors.textTertiary}
-          keyboardType="numeric"
-        />
-
-        {itemImageUrl ? (
-          <Image
-            source={{ uri: resolveApiAssetUrl(itemImageUrl) }}
-            style={styles.itemPreviewImage}
-            resizeMode="cover"
-          />
-        ) : null}
-
-        <SecondaryButton
-          title={uploadingImage ? 'Загружаем фото...' : 'Выбрать фото блюда'}
-          onPress={() => pickAndUploadItemImage().catch(() => null)}
-        />
-
-        <PrimaryButton
-          title={
-            creatingItem
-              ? editingItemId
-                ? 'Сохраняем блюдо...'
-                : 'Добавляем блюдо...'
-              : selectedCategory
-                ? editingItemId
-                  ? `Сохранить в "${selectedCategory.name}"`
-                  : `Добавить в "${selectedCategory.name}"`
-                : editingItemId
-                  ? 'Сохранить блюдо'
-                  : 'Добавить блюдо'
-          }
-          onPress={() => createItem().catch(() => null)}
-        />
-        {editingItemId ? (
-          <SecondaryButton title="Отменить редактирование" onPress={resetItemForm} />
-        ) : null}
-      </ServiceCard>
-
-      <ServiceCard compact>
-        <SectionTitle>Текущее меню</SectionTitle>
-        {merchant?.menuCategories?.map((category: any) => (
-          <View key={category.id} style={styles.categorySummaryBlock}>
-            <InlineLabel
-              label={category.name}
-              value={`${category.items?.length || 0} ${plural(category.items?.length || 0, ['позиция', 'позиции', 'позиций'])}`}
-              accentColor={colors.food}
-            />
-            {category.items?.map((item: any) => (
-              <View key={item.id} style={styles.itemSummaryCard}>
-                <View style={styles.itemSummaryRow}>
-                  {item.imageUrl ? (
-                    <Image
-                      source={{ uri: resolveApiAssetUrl(item.imageUrl) }}
-                      style={styles.itemSummaryImage}
-                      resizeMode="cover"
-                    />
+      {/* A dish, new or existing, in its own sheet. */}
+      <Modal visible={dishOpen} transparent animationType="slide" onRequestClose={() => setDishOpen(false)}>
+        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable style={styles.dim} onPress={() => setDishOpen(false)} accessibilityLabel="Закрыть" />
+          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <View style={styles.grabber} />
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle} numberOfLines={1}>
+                {editingItem ? editingItem.name : 'Новое блюдо'}
+              </Text>
+              <TouchableOpacity
+                style={styles.round}
+                onPress={() => setDishOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Закрыть"
+              >
+                <Ionicons name="close" size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+              <View style={styles.photoRow}>
+                {dishImage ? (
+                  <Image source={{ uri: dishImage }} style={styles.photo} />
+                ) : (
+                  <View style={[styles.photo, styles.thumbLetter]}>
+                    <Ionicons name="image-outline" size={28} color={colors.foodText} />
+                  </View>
+                )}
+                <TouchableOpacity
+                  style={styles.chip}
+                  onPress={() => pickAndUploadItemImage().catch(() => null)}
+                  disabled={uploadingImage}
+                  accessibilityRole="button"
+                >
+                  {uploadingImage ? (
+                    <ActivityIndicator size="small" color={colors.text} />
                   ) : (
-                    <View style={styles.itemSummaryImageFallback}>
-                      <Text style={styles.itemSummaryImageFallbackText}>
-                        {item.name?.slice(0, 1)?.toUpperCase() || '•'}
-                      </Text>
-                    </View>
+                    <Ionicons name="camera-outline" size={18} color={colors.text} />
                   )}
-                  <View style={styles.itemSummaryMain}>
-                  <Text style={styles.itemSummaryName}>{item.name}</Text>
-                  <Text style={styles.itemSummaryMeta} numberOfLines={1}>
-                    {item.description || 'Без описания'}
-                  </Text>
+                  <Text style={styles.chipText}>{dishImage ? 'Сменить фото' : 'Добавить фото'}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.label}>Название</Text>
+              <TextInput
+                style={styles.input}
+                value={itemName}
+                onChangeText={setItemName}
+                placeholder="Например, плов"
+                placeholderTextColor={colors.textTertiary}
+              />
+              <Text style={styles.label}>Описание</Text>
+              <TextInput
+                style={[styles.input, styles.multiline]}
+                value={itemDescription}
+                onChangeText={setItemDescription}
+                placeholder="Что внутри, вес, порция"
+                placeholderTextColor={colors.textTertiary}
+                multiline
+              />
+              <View style={styles.grid}>
+                <View style={styles.flex}>
+                  <Text style={styles.label}>Цена, ₸</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={itemPrice}
+                    onChangeText={(value) => setItemPrice(value.replace(/[^0-9]/g, ''))}
+                    keyboardType="number-pad"
+                    placeholder="1800"
+                    placeholderTextColor={colors.textTertiary}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.label}>Категория</Text>
+                  <View style={[styles.input, styles.inputStatic]}>
+                    <Text style={styles.inputText} numberOfLines={1}>{selectedCategory?.name || '—'}</Text>
                   </View>
                 </View>
-                <Text style={styles.itemSummaryPrice}>{Math.round(Number(item.price))} ₸</Text>
-                <View style={styles.itemActionsRow}>
+              </View>
+              {editingItem ? (
+                <>
+                  <View style={styles.orderRow}>
+                    <Text style={styles.orderLabel}>Место в меню</Text>
+                    <TouchableOpacity
+                      style={styles.square}
+                      onPress={() => void reorderItem(editingItem.id, 'up')}
+                      disabled={reorderingItemId === editingItem.id}
+                      accessibilityRole="button"
+                      accessibilityLabel="Выше"
+                    >
+                      <Ionicons name="arrow-up" size={18} color={colors.text} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.square}
+                      onPress={() => void reorderItem(editingItem.id, 'down')}
+                      disabled={reorderingItemId === editingItem.id}
+                      accessibilityRole="button"
+                      accessibilityLabel="Ниже"
+                    >
+                      <Ionicons name="arrow-down" size={18} color={colors.text} />
+                    </TouchableOpacity>
+                  </View>
                   <TouchableOpacity
-                    style={[styles.itemActionButton, styles.itemMoveButton]}
-                    onPress={() => reorderItem(item.id, 'up').catch(() => null)}
-                    disabled={reorderingItemId === item.id}
+                    style={styles.deleteLink}
+                    onPress={() => confirmDeleteItem(editingItem.id, editingItem.name)}
+                    disabled={deletingItemId === editingItem.id}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.itemActionButtonText}>↑</Text>
+                    <Text style={styles.deleteText}>Удалить блюдо</Text>
+                  </TouchableOpacity>
+                </>
+              ) : null}
+            </ScrollView>
+            <View style={styles.sheetFoot}>
+              <TouchableOpacity
+                style={[styles.foodButton, creatingItem && styles.dimmed]}
+                onPress={() => createItem().catch(() => null)}
+                disabled={creatingItem}
+                accessibilityRole="button"
+              >
+                <Text style={styles.foodButtonText}>{creatingItem ? 'Сохраняем…' : 'Сохранить блюдо'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* A category: a name, and for an existing one, its place. */}
+      <Modal
+        visible={categorySheet !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCategorySheet(null)}
+      >
+        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable style={styles.dim} onPress={() => setCategorySheet(null)} accessibilityLabel="Закрыть" />
+          <View style={[styles.sheet, styles.sheetShort, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <View style={styles.grabber} />
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>{categorySheet === 'edit' ? 'Категория' : 'Новая категория'}</Text>
+              <TouchableOpacity
+                style={styles.round}
+                onPress={() => setCategorySheet(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Закрыть"
+              >
+                <Ionicons name="close" size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.sheetBody}>
+              <Text style={styles.label}>Название</Text>
+              <TextInput
+                style={styles.input}
+                value={categorySheet === 'edit' ? editingCategoryName : categoryName}
+                onChangeText={categorySheet === 'edit' ? setEditingCategoryName : setCategoryName}
+                placeholder="Например, Горячее"
+                placeholderTextColor={colors.textTertiary}
+                autoFocus
+              />
+              {categorySheet === 'edit' && editingCategoryId ? (
+                <View style={styles.orderRow}>
+                  <Text style={styles.orderLabel}>Место в меню</Text>
+                  <TouchableOpacity
+                    style={styles.square}
+                    onPress={() => void reorderCategory(editingCategoryId, 'up')}
+                    disabled={reorderingCategoryId === editingCategoryId}
+                    accessibilityRole="button"
+                    accessibilityLabel="Левее"
+                  >
+                    <Ionicons name="arrow-back" size={18} color={colors.text} />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.itemActionButton, styles.itemMoveButton]}
-                    onPress={() => reorderItem(item.id, 'down').catch(() => null)}
-                    disabled={reorderingItemId === item.id}
+                    style={styles.square}
+                    onPress={() => void reorderCategory(editingCategoryId, 'down')}
+                    disabled={reorderingCategoryId === editingCategoryId}
+                    accessibilityRole="button"
+                    accessibilityLabel="Правее"
                   >
-                    <Text style={styles.itemActionButtonText}>↓</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.itemActionButton}
-                    onPress={() => startEditingItem(item, category.id)}
-                  >
-                    <Text style={styles.itemActionButtonText}>Редактировать</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.itemActionButton, styles.itemDeleteButton]}
-                    onPress={() =>
-                      showAlert('Удалить блюдо?', `Удалить "${item.name}" из меню?`, [
-                        { text: 'Отмена', style: 'cancel' },
-                        {
-                          text: deletingItemId === item.id ? 'Удаляем...' : 'Удалить',
-                          style: 'destructive',
-                          onPress: () => deleteItem(item.id).catch(() => null),
-                        },
-                      ])
-                    }
-                    disabled={deletingItemId === item.id}
-                  >
-                    <Text style={[styles.itemActionButtonText, styles.itemDeleteButtonText]}>
-                      {deletingItemId === item.id ? 'Удаляем...' : 'Удалить'}
-                    </Text>
+                    <Ionicons name="arrow-forward" size={18} color={colors.text} />
                   </TouchableOpacity>
                 </View>
-              </View>
-            ))}
+              ) : null}
+            </View>
+            <View style={styles.sheetFoot}>
+              <TouchableOpacity
+                style={[styles.foodButton, (creatingCategory || savingCategoryId !== null) && styles.dimmed]}
+                onPress={() => {
+                  (categorySheet === 'edit' ? saveCategory() : createCategory()).catch(() => null);
+                }}
+                disabled={creatingCategory || savingCategoryId !== null}
+                accessibilityRole="button"
+              >
+                <Text style={styles.foodButtonText}>
+                  {creatingCategory || savingCategoryId !== null ? 'Сохраняем…' : 'Сохранить'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        ))}
-      </ServiceCard>
+        </KeyboardAvoidingView>
+      </Modal>
     </ServiceScreen>
     </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-  },
-  input: {
-    backgroundColor: colors.bg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.text,
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.55 },
+  tabs: { gap: 8, paddingBottom: 12 },
+  tab: {
+    minHeight: 44,
     paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 15,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabOn: { backgroundColor: colors.food, borderColor: colors.food },
+  tabAdd: { width: 44, paddingHorizontal: 0 },
+  tabText: { color: colors.textMuted, fontSize: 15, fontWeight: '700' },
+  tabTextOn: { color: colors.onFood, fontWeight: '800' },
+  tabCount: { opacity: 0.7, fontWeight: '600' },
+  categoryHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  categoryTitle: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '900' },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
     marginBottom: 12,
   },
-  multilineInput: {
-    minHeight: 88,
-    textAlignVertical: 'top',
-  },
-  categoryWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  categoryChipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-    width: '100%',
-  },
-  categoryChip: {
-    flex: 1,
-    minWidth: 120,
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  categoryChipActive: {
-    backgroundColor: colors.foodSurface,
-    borderColor: colors.food,
-  },
-  categoryChipText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  categoryChipTextActive: {
-    color: colors.foodTextSoft,
-  },
-  categoryMiniAction: {
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  categoryMiniActionText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  categoryMiniDeleteAction: {
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.dangerBorder,
-  },
-  categoryMiniDeleteActionText: {
-    color: colors.dangerText,
-  },
-  categoryEditorCard: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  categoryEditorTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
-  emptyText: {
-    color: colors.textTertiary,
-    fontSize: 14,
-    marginTop: 10,
-  },
-  itemPreviewImage: {
-    width: '100%',
-    height: 180,
+  list: { paddingHorizontal: 14 },
+  dish: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  thumb: { width: 56, height: 56, borderRadius: 14 },
+  thumbLetter: { backgroundColor: colors.foodSurface, alignItems: 'center', justifyContent: 'center' },
+  thumbText: { color: colors.foodText, fontSize: 20, fontWeight: '900' },
+  dishName: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  dishDesc: { color: colors.sheetTextSecondary, fontSize: 13, marginTop: 1 },
+  dishPrice: { color: colors.foodText, fontSize: 15, fontWeight: '800', marginTop: 3 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28, paddingHorizontal: 16 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15, textAlign: 'center' },
+  foodButton: {
+    minHeight: 56,
     borderRadius: 20,
+    backgroundColor: colors.food,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  dim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet: {
+    maxHeight: '92%',
+    backgroundColor: colors.sheet,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
+    borderTopWidth: 1,
+    borderColor: colors.sheetEdge,
+  },
+  sheetShort: { maxHeight: '60%' },
+  grabber: {
+    alignSelf: 'center',
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.sheetGrabber,
+    marginTop: 10,
+    marginBottom: 10,
+  },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 24, fontWeight: '900' },
+  sheetBody: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
+  sheetFoot: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
+  },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  photo: { width: 96, height: 96, borderRadius: 18 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+  },
+  chipText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  label: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600', marginBottom: 6, marginLeft: 4 },
+  input: {
+    minHeight: 54,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    paddingHorizontal: 16,
     marginBottom: 12,
-  },
-  categorySummaryBlock: {
-    marginBottom: 14,
-  },
-  itemSummaryCard: {
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 10,
-  },
-  itemSummaryRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  itemSummaryImage: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
-  },
-  itemSummaryImageFallback: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.foodSurface,
-  },
-  itemSummaryImageFallbackText: {
-    color: colors.foodTextSoft,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  itemSummaryMain: {
-    flex: 1,
-  },
-  itemSummaryName: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
+    fontSize: 16,
+    fontWeight: '600',
   },
-  itemSummaryMeta: {
-    color: colors.textSecondary,
-    fontSize: 12,
-  },
-  itemSummaryPrice: {
-    color: colors.food,
-    fontSize: 13,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  itemActionsRow: {
+  inputStatic: { justifyContent: 'center' },
+  inputText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  multiline: { minHeight: 76, paddingTop: 14, textAlignVertical: 'top' },
+  grid: { flexDirection: 'row', gap: 10 },
+  orderRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  itemActionButton: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 14,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
     paddingVertical: 10,
+    paddingLeft: 16,
+    paddingRight: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    marginBottom: 6,
   },
-  itemActionButtonText: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '800',
+  orderLabel: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
+  square: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.sheetRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  itemMoveButton: {
-    flex: 0,
-    width: 48,
-  },
-  itemDeleteButton: {
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.dangerBorder,
-  },
-  itemDeleteButtonText: {
-    color: colors.dangerText,
-  },
+  deleteLink: { alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
+  deleteText: { color: colors.dangerTextStrong, fontSize: 15, fontWeight: '700' },
 });

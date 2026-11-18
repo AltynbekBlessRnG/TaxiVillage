@@ -23,7 +23,7 @@ import { FoodDeliveriesScreen } from '../screens/Driver/FoodDeliveriesScreen';
 import { DriverProfileScreen } from '../screens/Driver/DriverProfileScreen';
 import { DriverBalanceScreen } from '../screens/Driver/DriverBalanceScreen';
 import { DriverDocumentsScreen } from '../screens/Driver/DriverDocumentsScreen';
-import { MerchantDashboardScreen } from '../screens/Merchant/MerchantDashboardScreen';
+import { MerchantDashboardScreen, MerchantSettingsScreen } from '../screens/Merchant/MerchantDashboardScreen';
 import { MerchantOrdersScreen } from '../screens/Merchant/MerchantOrdersScreen';
 import { MenuEditorScreen } from '../screens/Merchant/MenuEditorScreen';
 import { IntercityTripScreen } from '../screens/IntercityDriver/IntercityTripScreen';
@@ -116,6 +116,7 @@ export type RootStackParamList = {
   /** focus 'car': opened to add the car before going online for the first time. */
   DriverDocuments: { focus?: 'car' } | undefined;
   MerchantDashboard: undefined;
+  MerchantSettings: undefined;
   MerchantOrders: { orderId?: string } | undefined;
   MenuEditor: undefined;
   IntercityTrip: { tripId?: string } | undefined;
@@ -217,6 +218,7 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen name="DriverBalance" component={DriverBalanceScreen} options={sheetOptions} />
       <Stack.Screen name="DriverDocuments" component={DriverDocumentsScreen} options={sheetOptions} />
       <Stack.Screen name="MerchantDashboard" component={MerchantDashboardScreen} />
+      <Stack.Screen name="MerchantSettings" component={MerchantSettingsScreen} />
       <Stack.Screen name="MerchantOrders" component={MerchantOrdersScreen} />
       <Stack.Screen name="MenuEditor" component={MenuEditorScreen} />
       <Stack.Screen name="IntercityTrip" component={IntercityTripScreen} options={sheetOptions} />

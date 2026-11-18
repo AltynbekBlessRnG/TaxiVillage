@@ -26,6 +26,7 @@ type Props = {
   onOpenMenuEditor: () => void;
   onOpenOrders: () => void;
   onOpenPreview: () => void;
+  onOpenSettings: () => void;
   onLogout: () => void;
 };
 
@@ -40,6 +41,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
   onOpenMenuEditor,
   onOpenOrders,
   onOpenPreview,
+  onOpenSettings,
   onLogout,
 }) => {
   const { width } = useWindowDimensions();
@@ -93,19 +95,22 @@ export const MerchantSideDrawer: React.FC<Props> = ({
         </View>
 
         <View style={styles.drawerBody}>
-          <TouchableOpacity style={styles.drawerItem} onPress={onClose}>
-            <Text style={styles.drawerText}>Главная</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.drawerItem} onPress={onOpenMenuEditor}>
-            <Text style={styles.drawerText}>Меню</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.drawerItem} onPress={onOpenOrders}>
-            <Text style={styles.drawerText}>Заказы</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.drawerItem} onPress={onOpenPreview}>
-            <Text style={styles.drawerText}>Как видит клиент</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.drawerItem, styles.logoutItem]} onPress={onLogout}>
+          {(
+            [
+              ['home-outline', 'Главная', onClose],
+              ['receipt-outline', 'Заказы', onOpenOrders],
+              ['grid-outline', 'Меню', onOpenMenuEditor],
+              ['eye-outline', 'Как видит клиент', onOpenPreview],
+              ['settings-outline', 'Настройки', onOpenSettings],
+            ] as const
+          ).map(([icon, label, onPress]) => (
+            <TouchableOpacity key={label} style={styles.drawerItem} onPress={onPress} accessibilityRole="button">
+              <Ionicons name={icon} size={22} color={colors.sheetTextSecondary} style={styles.drawerIcon} />
+              <Text style={styles.drawerText}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={[styles.drawerItem, styles.logoutItem]} onPress={onLogout} accessibilityRole="button">
+            <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.drawerIcon} />
             <Text style={[styles.drawerText, styles.logoutText]}>Выйти</Text>
           </TouchableOpacity>
         </View>
@@ -130,17 +135,18 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     zIndex: 1000,
     elevation: 1000,
     borderRightWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
+    borderTopRightRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
   drawerHeader: {
-    backgroundColor: colors.surfaceSunken,
-    padding: 28,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.sheetCard,
+    padding: 24,
   },
   closeButton: {
     position: 'absolute',
@@ -151,9 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.border,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.sheetRaised,
     zIndex: 2,
   },
   closeButtonText: {
@@ -178,18 +182,22 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   drName: { color: colors.text, fontSize: 22, fontWeight: '900' },
-  drPhone: { color: colors.textSecondary, fontSize: 14, marginTop: 6 },
+  drPhone: { color: colors.sheetTextSecondary, fontSize: 15, marginTop: 4 },
   statusPill: {
     alignSelf: 'flex-start',
     marginTop: 14,
   },
   drawerBody: { padding: 20 },
   drawerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
+    borderBottomColor: colors.sheetCard,
   },
-  drawerText: { color: colors.textMuted, fontSize: 17, fontWeight: '600' },
+  drawerIcon: { width: 24, textAlign: 'center' },
+  drawerText: { color: colors.textMuted, fontSize: 17, fontWeight: '500' },
   logoutItem: { marginTop: 16 },
   logoutText: { color: colors.dangerText },
 });

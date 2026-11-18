@@ -2,11 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  ImageBackground,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -25,8 +20,9 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient, logout } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
-import { PrimaryButton, SecondaryButton } from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import { MerchantSideDrawer } from './MerchantSideDrawer';
+import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors } from '../../theme/colors';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
@@ -45,7 +41,7 @@ type MerchantModalState = {
   onSecondary?: () => void;
 };
 
-export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
+export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean }> = ({ navigation, settingsMode = false }) => {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -91,7 +87,6 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
   const coverUri = resolveApiAssetUrl(coverImageUrl);
 
   const loadProfile = useCallback(() => {
-    setLoading(true);
     apiClient
       .get('/merchants/profile/me')
       .then((response) => {
@@ -119,10 +114,6 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
       })
       .finally(() => setLoading(false));
   }, []);
-
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -291,23 +282,165 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
     });
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.food} />
+  // The open/closed switch is the one thing a cook flips mid-shift: it
+  // saves on its own instead of waiting for the settings form.
+  const toggleOpen = async (next: boolean) => {
+    setIsOpen(next);
+    try {
+      await apiClient.patch('/merchants/profile/me', { isOpen: next });
+    } catch (error: any) {
+      setIsOpen(!next);
+      const message = error?.response?.data?.message || 'Не удалось переключить';
+      openModal({
+        title: 'Ошибка',
+        message: Array.isArray(message) ? message.join(', ') : message,
+        primaryLabel: 'Понятно',
+      });
+    }
+  };
+
+  const modalView = (
+    <DarkAlertModal
+      visible={modal.visible}
+      title={modal.title}
+      message={modal.message}
+      primaryLabel={modal.primaryLabel}
+      secondaryLabel={modal.secondaryLabel}
+      onPrimary={() => {
+        const action = modal.onPrimary;
+        if (action) {
+          action();
+          return;
+        }
+        closeModal();
+      }}
+      onSecondary={() => {
+        const action = modal.onSecondary;
+        if (action) {
+          action();
+          return;
+        }
+        closeModal();
+      }}
+    />
+  );
+
+  // The same picture passengers see on the restaurant card.
+  const cover = (height: number, children?: React.ReactNode) => (
+    <FoodCoverArt
+      imageUrl={coverUri}
+      seed={profile?.id || name || 'merchant'}
+      hints={[cuisine, description, name]}
+      emojiSize={Math.round(height * 0.7)}
+      style={[styles.cover, { height }]}
+      imageStyle={styles.coverImage}
+    >
+      {children}
+    </FoodCoverArt>
+  );
+
+  if (settingsMode) {
+    const field = (
+      label: string,
+      value: string,
+      onChange: (next: string) => void,
+      opts: { placeholder?: string; numeric?: boolean; phone?: boolean; multiline?: boolean } = {},
+    ) => (
+      <View style={styles.field}>
+        <Text style={styles.label}>{label}</Text>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          style={[styles.input, opts.multiline && styles.multiline]}
+          placeholder={opts.placeholder}
+          placeholderTextColor={colors.textTertiary}
+          keyboardType={opts.numeric ? 'numeric' : opts.phone ? 'phone-pad' : 'default'}
+          multiline={opts.multiline}
+          accessibilityLabel={label}
+        />
       </View>
     );
+    return (
+      <FadeInScreen>
+        <ServiceScreen
+          accentColor={colors.food}
+          title="Настройки"
+          loading={loading && !profile}
+          onBack={() => navigation.goBack()}
+          footer={
+            <TouchableOpacity
+              style={[styles.foodButton, saving && styles.dimmed]}
+              disabled={saving}
+              onPress={() => saveProfile().catch(() => null)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.foodButtonText}>{saving ? 'Сохраняем…' : 'Сохранить'}</Text>
+            </TouchableOpacity>
+          }
+        >
+          {cover(
+            110,
+            <TouchableOpacity
+              style={styles.coverButton}
+              onPress={() => pickAndUploadCover().catch(() => null)}
+              disabled={uploadingCover}
+              accessibilityRole="button"
+              accessibilityLabel="Сменить обложку"
+            >
+              {uploadingCover ? (
+                <ActivityIndicator size="small" color={colors.text} />
+              ) : (
+                <Ionicons name="camera-outline" size={18} color={colors.text} />
+              )}
+              <Text style={styles.coverButtonText}>Обложка</Text>
+            </TouchableOpacity>,
+          )}
+          {field('Название', name, setName, { placeholder: 'Как видят клиенты' })}
+          {field('Кухня', cuisine, setCuisine, { placeholder: 'Домашняя кухня' })}
+          {field('Описание', description, setDescription, { placeholder: 'Пара слов о заведении', multiline: true })}
+          {field('Адрес', address, setAddress, { placeholder: 'Улица, дом' })}
+          <View style={styles.grid}>
+            {field('Телефон', contactPhone, setContactPhone, { phone: true })}
+            {field('WhatsApp', whatsAppPhone, setWhatsAppPhone, { placeholder: 'необязательно', phone: true })}
+          </View>
+          <View style={styles.grid}>
+            {field('Открыто с', openTime, setOpenTime, { placeholder: '09:00' })}
+            {field('До', closeTime, setCloseTime, { placeholder: '23:00' })}
+          </View>
+          <View style={styles.grid}>
+            {field('Готовим, мин', etaMinutes, setEtaMinutes, { placeholder: '30', numeric: true })}
+            {field('Мин. заказ, ₸', minOrder, setMinOrder, { placeholder: 'нет', numeric: true })}
+          </View>
+          <View style={styles.grid}>
+            {field('Доставка, ₸', deliveryFee, setDeliveryFee, { placeholder: '700', numeric: true })}
+            {field('Радиус, км', deliveryRadiusKm, setDeliveryRadiusKm, { placeholder: '8', numeric: true })}
+          </View>
+          <Text style={styles.note}>Заказы приходят в раздел «Заказы» и push-уведомлениями.</Text>
+          <TouchableOpacity
+            style={styles.delete}
+            onPress={handleDeleteAccount}
+            disabled={deletingAccount}
+            accessibilityRole="button"
+          >
+            <Text style={styles.deleteText}>{deletingAccount ? 'Удаляем аккаунт…' : 'Удалить аккаунт'}</Text>
+          </TouchableOpacity>
+          {modalView}
+        </ServiceScreen>
+      </FadeInScreen>
+    );
   }
+
+  const tiles: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }[] = [
+    { icon: 'receipt-outline', title: 'Заказы', sub: 'новые и в работе', onPress: () => navigation.navigate('MerchantOrders') },
+    { icon: 'grid-outline', title: 'Меню', sub: 'категории и блюда', onPress: () => navigation.navigate('MenuEditor') },
+    { icon: 'eye-outline', title: 'Витрина', sub: 'как видят', onPress: handleOpenPreview },
+  ];
+  const completed = profile?.completedOrderCount || 0;
+  const categories = profile?.menuCategories?.length || 0;
 
   return (
     <FadeInScreen>
     <SafeAreaView style={styles.container} edges={['top', 'right', 'bottom', 'left']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
-      >
-        <Pressable style={styles.flex} onPress={Keyboard.dismiss}>
       <View style={styles.topBar}>
         <TouchableOpacity
           style={styles.burgerBtn}
@@ -315,240 +448,85 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
           accessibilityRole="button"
           accessibilityLabel="Меню"
         >
-          <Ionicons name="menu" size={22} color={colors.text} style={styles.burgerIcon} />
+          <Ionicons name="menu" size={22} color={colors.text} />
         </TouchableOpacity>
-
-        <View style={styles.topBarCenter}>
-          <Text style={styles.topBarTitle}>Кабинет заведения</Text>
-          <Text style={styles.topBarSubtitle}>{name.trim() || 'Ресторан'}</Text>
-        </View>
-
-        <View style={styles.topBarToggle}>
-          <Text style={[styles.topBarToggleText, isOpen ? styles.topBarToggleTextActive : styles.topBarToggleTextMuted]}>
-            {isOpen ? 'Открыт' : 'Закрыт'}
-          </Text>
+        <Text style={styles.topTitle} numberOfLines={1}>{name.trim() || profile?.name || 'Заведение'}</Text>
+        <View style={[styles.openPill, !isOpen && styles.closedPill]}>
+          <Text style={[styles.openText, !isOpen && styles.closedText]}>{isOpen ? 'Открыт' : 'Закрыт'}</Text>
           <Switch
             value={isOpen}
-            onValueChange={setIsOpen}
+            onValueChange={(next) => {
+              toggleOpen(next).catch(() => null);
+            }}
             accessibilityLabel="Заведение открыто"
-            trackColor={{ false: colors.dangerBorder, true: colors.successBorder }}
+            trackColor={{ false: colors.dangerBorder, true: colors.success }}
             thumbColor={colors.white}
           />
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      >
-        <ImageBackground
-          source={coverUri ? { uri: coverUri } : undefined}
-          style={[styles.coverPreview, { backgroundColor: profile?.tone || colors.foodBorder }]}
-          imageStyle={styles.coverPreviewImage}
-        >
-          <View style={styles.coverOverlay} />
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroMetaChip}>
-              <Text style={styles.heroMetaChipText}>{cuisine.trim() || 'Кухня'}</Text>
-            </View>
-            <View style={styles.heroMetaChip}>
-              <Text style={styles.heroMetaChipText}>
-                {etaMinutes.trim() || profile?.etaMinutes || 35} мин
-              </Text>
-            </View>
-          </View>
-          <View style={styles.coverMeta}>
-            <Text style={styles.coverTitle}>{name.trim() || 'Название заведения'}</Text>
-            <Text style={styles.coverSubtitle} numberOfLines={2}>
-              {description.trim() || cuisine.trim() || 'Витрина ресторана для каталога еды'}
-            </Text>
-          </View>
-        </ImageBackground>
-
-        <View style={styles.quickActionRow}>
-          <TouchableOpacity style={styles.quickActionCard} onPress={() => navigation.navigate('MenuEditor')}>
-            <Text style={styles.quickActionTitle}>Меню</Text>
-            <Text style={styles.quickActionText}>Категории и блюда</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickActionCard} onPress={() => navigation.navigate('MerchantOrders')}>
-            <Text style={styles.quickActionTitle}>Заказы</Text>
-            <Text style={styles.quickActionText}>Новые и активные</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickActionCard} onPress={handleOpenPreview}>
-            <Text style={styles.quickActionTitle}>Превью</Text>
-            <Text style={styles.quickActionText}>Как видит клиент</Text>
-          </TouchableOpacity>
+      {loading && !profile ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.food} />
         </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {cover(
+            150,
+            <View style={styles.coverMeta}>
+              <Text style={styles.coverMetaText}>{cuisine.trim() || 'Кухня'}</Text>
+              <View style={styles.coverEta}>
+                <Ionicons name="time-outline" size={15} color={colors.text} />
+                <Text style={styles.coverMetaText}>{etaMinutes.trim() || profile?.etaMinutes || 35} мин</Text>
+              </View>
+            </View>,
+          )}
 
-        <View style={styles.metricsStrip}>
-          <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>{profile?.menuCategories?.length || 0}</Text>
-            <Text style={styles.metricLabel}>
-              {plural(profile?.menuCategories?.length || 0, ['категория', 'категории', 'категорий'])}
-            </Text>
+          <View style={styles.tiles}>
+            {tiles.map((tile) => (
+              <TouchableOpacity key={tile.title} style={styles.tile} onPress={tile.onPress} accessibilityRole="button">
+                <Ionicons name={tile.icon} size={26} color={colors.foodText} />
+                <View>
+                  <Text style={styles.tileTitle}>{tile.title}</Text>
+                  <Text style={styles.tileSub}>{tile.sub}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
           </View>
-          <View style={styles.metricDivider} />
-          <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>
-              {Number(profile?.minOrder) > 0 ? `${Math.round(Number(profile.minOrder))} ₸` : 'Нет'}
-            </Text>
-            <Text style={styles.metricLabel}>мин. заказ</Text>
-          </View>
-          <View style={styles.metricDivider} />
-          <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>{profile?.completedOrderCount || 0}</Text>
-            <Text style={styles.metricLabel}>
-              {plural(profile?.completedOrderCount || 0, ['заказ', 'заказа', 'заказов'])} выполнено
-            </Text>
-          </View>
-        </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionEyebrow}>Для клиентов</Text>
-              <Text style={styles.sectionTitle}>Карточка заведения</Text>
+          <View style={[styles.card, styles.stats]}>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{completed}</Text>
+              <Text style={styles.statLabel}>выполнено</Text>
             </View>
-            <View style={styles.photoButtonWrap}>
-              <SecondaryButton
-                title={uploadingCover ? 'Загружаем...' : 'Фото'}
-                onPress={() => pickAndUploadCover().catch(() => null)}
-              />
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{categories}</Text>
+              <Text style={styles.statLabel}>{plural(categories, ['категория', 'категории', 'категорий'])}</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{Math.round(Number(profile?.deliveryFee ?? deliveryFee) || 0)} ₸</Text>
+              <Text style={styles.statLabel}>доставка</Text>
             </View>
           </View>
 
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            style={styles.input}
-            placeholder="Название заведения"
-            placeholderTextColor={colors.textTertiary}
-          />
-          <TextInput
-            value={cuisine}
-            onChangeText={setCuisine}
-            style={styles.input}
-            placeholder="Кухня"
-            placeholderTextColor={colors.textTertiary}
-          />
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            style={[styles.input, styles.multilineInput]}
-            placeholder="Короткое описание"
-            placeholderTextColor={colors.textTertiary}
-            multiline
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionEyebrow}>Заказы</Text>
-          <Text style={styles.sectionTitle}>Контакты и доставка</Text>
-          <TextInput
-            value={contactPhone}
-            onChangeText={setContactPhone}
-            style={styles.input}
-            placeholder="Телефон ответственного"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="phone-pad"
-          />
-          <TextInput
-            value={address}
-            onChangeText={setAddress}
-            style={styles.input}
-            placeholder="Адрес заведения"
-            placeholderTextColor={colors.textTertiary}
-          />
-          <TextInput
-            value={whatsAppPhone}
-            onChangeText={setWhatsAppPhone}
-            style={styles.input}
-            placeholder="WhatsApp для резервной связи (необязательно)"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="phone-pad"
-          />
-          <View style={styles.row}>
-            <TextInput
-              value={etaMinutes}
-              onChangeText={setEtaMinutes}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Приготовление, мин"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="numeric"
-            />
-            <TextInput
-              value={minOrder}
-              onChangeText={setMinOrder}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Мин. чек"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={styles.row}>
-            <TextInput
-              value={openTime}
-              onChangeText={setOpenTime}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Открытие 09:00"
-              placeholderTextColor={colors.textTertiary}
-            />
-            <TextInput
-              value={closeTime}
-              onChangeText={setCloseTime}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Закрытие 23:00"
-              placeholderTextColor={colors.textTertiary}
-            />
-          </View>
-          <View style={styles.row}>
-            <TextInput
-              value={deliveryFee}
-              onChangeText={setDeliveryFee}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Доставка, ₸"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="numeric"
-            />
-            <TextInput
-              value={deliveryRadiusKm}
-              onChangeText={setDeliveryRadiusKm}
-              style={[styles.input, styles.halfInput]}
-              placeholder="Радиус, км"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={styles.whatsappPanel}>
-            <Text style={styles.whatsappPanelLabel}>Заказы приходят</Text>
-            <Text style={styles.whatsappPanelValue}>
-              В раздел «Заказы» и push-уведомления Zhetysu Go
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.bottomActions}>
-          <PrimaryButton
-            title={saving ? 'Сохраняем...' : 'Сохранить изменения'}
-            onPress={() => saveProfile().catch(() => null)}
-            accentColor={colors.food}
-          />
-          <LegalLinks />
           <TouchableOpacity
-            style={styles.deleteAccountButton}
-            onPress={handleDeleteAccount}
-            disabled={deletingAccount}
+            style={[styles.card, styles.row]}
+            onPress={() => navigation.navigate('MerchantSettings')}
+            accessibilityRole="button"
           >
-            <Text style={styles.deleteAccountButtonText}>
-              {deletingAccount ? 'Удаляем аккаунт...' : 'Удалить аккаунт'}
-            </Text>
+            <Ionicons name="settings-outline" size={22} color={colors.sheetTextSecondary} />
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle}>Настройки заведения</Text>
+              <Text style={styles.rowSub}>Адрес, часы, доставка, обложка</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
           </TouchableOpacity>
-        </View>
-      </ScrollView>
-        </Pressable>
-      </KeyboardAvoidingView>
+
+          <LegalLinks />
+        </ScrollView>
+      )}
 
       <MerchantSideDrawer
         visible={isMenuOpen}
@@ -570,300 +548,139 @@ export const MerchantDashboardScreen: React.FC<Props> = ({ navigation }) => {
           setIsMenuOpen(false);
           handleOpenPreview();
         }}
+        onOpenSettings={() => {
+          setIsMenuOpen(false);
+          navigation.navigate('MerchantSettings');
+        }}
         onLogout={() => {
           setIsMenuOpen(false);
           void handleLogout();
         }}
       />
-
-      <DarkAlertModal
-        visible={modal.visible}
-        title={modal.title}
-        message={modal.message}
-        primaryLabel={modal.primaryLabel}
-        secondaryLabel={modal.secondaryLabel}
-        onPrimary={() => {
-          const action = modal.onPrimary;
-          if (action) {
-            action();
-            return;
-          }
-          closeModal();
-        }}
-        onSecondary={() => {
-          const action = modal.onSecondary;
-          if (action) {
-            action();
-            return;
-          }
-          closeModal();
-        }}
-      />
+      {modalView}
     </SafeAreaView>
     </FadeInScreen>
   );
 };
 
+type SettingsProps = NativeStackScreenProps<RootStackParamList, 'MerchantSettings'>;
+
+/** The merchant's card, hours and delivery terms, out of the way of the daily screen. */
+export const MerchantSettingsScreen: React.FC<SettingsProps> = (props) => (
+  <MerchantDashboardScreen {...(props as unknown as Props)} settingsMode />
+);
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  flex: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 14,
-  },
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.55 },
+  container: { flex: 1, backgroundColor: colors.sheet },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
   burgerBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  burgerIcon: {
-    color: colors.text,
-    fontSize: 22,
-  },
-  topBarCenter: {
-    flex: 1,
-    marginHorizontal: 14,
-  },
-  topBarTitle: {
-    color: colors.textTertiary,
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  topBarSubtitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  topBarToggle: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  topBarToggleText: {
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  topBarToggleTextActive: {
-    color: colors.successText,
-  },
-  topBarToggleTextMuted: {
-    color: colors.dangerText,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-  },
-  coverPreview: {
-    borderRadius: 28,
-    minHeight: 240,
-    marginBottom: 18,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceRaised,
-    justifyContent: 'flex-end',
-  },
-  coverPreviewImage: {
-    borderRadius: 28,
-  },
-  coverOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9,9,11,0.28)',
-  },
-  heroTopRow: {
-    position: 'absolute',
-    top: 18,
-    left: 18,
-    right: 18,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  heroMetaChip: {
-  },
-  heroMetaChipText: {
-    color: colors.foodTextSoft,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  coverMeta: {
-    padding: 20,
-  },
-  coverTitle: {
-    color: colors.foodTextSoft,
-    fontSize: 30,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  coverSubtitle: {
-    color: colors.foodTextSoft,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  quickActionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 16,
-  },
-  quickActionCard: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    minWidth: 96,
-    minHeight: 92,
-    borderRadius: 22,
-    padding: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'space-between',
-  },
-  quickActionTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  quickActionText: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  metricsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 16,
-    paddingVertical: 14,
-  },
-  metricItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  metricDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: colors.surfaceRaised,
-  },
-  metricValue: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
-    marginBottom: 4,
-  },
-  metricLabel: {
-    color: colors.textTertiary,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  section: {
-    backgroundColor: colors.surface,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 18,
-    marginBottom: 16,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 16,
-    marginBottom: 14,
-  },
-  sectionHeading: {
-    flex: 1,
-  },
-  photoButtonWrap: {
-    width: 110,
-  },
-  sectionEyebrow: {
-    color: colors.textTertiary,
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  input: {
-    backgroundColor: colors.bg,
+    width: 48,
+    height: 48,
     borderRadius: 16,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.text,
+    borderColor: colors.sheetBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topTitle: { flex: 1, color: colors.text, fontSize: 24, fontWeight: '900' },
+  openPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingLeft: 14,
+    paddingRight: 4,
+    borderRadius: 22,
+    backgroundColor: colors.successSurface,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+  },
+  closedPill: { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder },
+  openText: { color: colors.successText, fontSize: 15, fontWeight: '800' },
+  closedText: { color: colors.dangerText },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  cover: { borderRadius: 24, overflow: 'hidden', marginBottom: 12, justifyContent: 'flex-end' },
+  coverImage: { borderRadius: 24 },
+  coverMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
     paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 15,
+    paddingVertical: 10,
+    backgroundColor: 'rgba(16,17,20,0.72)',
+  },
+  coverEta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  coverMetaText: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  coverButton: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(16,17,20,0.82)',
+  },
+  coverButtonText: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  tiles: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  tile: {
+    flex: 1,
+    minHeight: 112,
+    gap: 10,
+    padding: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    justifyContent: 'space-between',
+  },
+  tileTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  tileSub: { color: colors.sheetTextSecondary, fontSize: 13, marginTop: 2 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
     marginBottom: 12,
   },
-  multilineInput: {
-    minHeight: 92,
-    textAlignVertical: 'top',
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  halfInput: {
-    flex: 1,
-  },
-  whatsappPanel: {
-    marginTop: 2,
-    backgroundColor: colors.successSurface,
+  stats: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  statLabel: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600' },
+  statDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.sheetBorder },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64 },
+  rowTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  rowSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  field: { flex: 1, marginBottom: 10 },
+  grid: { flexDirection: 'row', gap: 10 },
+  label: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600', marginBottom: 6, marginLeft: 4 },
+  input: {
+    minHeight: 54,
     borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  whatsappPanelLabel: {
-    color: colors.successText,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  whatsappPanelValue: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  bottomActions: {
-    paddingBottom: 18,
-  },
-  deleteAccountButton: {
-    marginTop: 12,
-    backgroundColor: colors.dangerSurface,
     borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 18,
-    paddingVertical: 16,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+    paddingHorizontal: 16,
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  multiline: { minHeight: 76, paddingTop: 14, textAlignVertical: 'top' },
+  note: { color: colors.sheetTextSecondary, fontSize: 13, lineHeight: 18, marginTop: 4, paddingHorizontal: 4 },
+  delete: { alignSelf: 'flex-start', paddingVertical: 14, paddingHorizontal: 4 },
+  deleteText: { color: colors.dangerTextStrong, fontSize: 15, fontWeight: '700' },
+  foodButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.food,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  deleteAccountButtonText: {
-    color: colors.dangerText,
-    fontSize: 15,
-    fontWeight: '900',
-  },
+  foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
 });
