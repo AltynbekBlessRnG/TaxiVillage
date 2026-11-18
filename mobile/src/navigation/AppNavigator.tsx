@@ -212,10 +212,10 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen name="RideDetails" component={RideDetailsScreen} />
       <Stack.Screen name="ChatScreen" component={ChatScreen} />
       <Stack.Screen name="DriverHome" component={DriverHomeScreen} />
-      <Stack.Screen name="FoodDeliveries" component={FoodDeliveriesScreen} />
-      <Stack.Screen name="DriverProfile" component={DriverProfileScreen} />
-      <Stack.Screen name="DriverBalance" component={DriverBalanceScreen} />
-      <Stack.Screen name="DriverDocuments" component={DriverDocumentsScreen} />
+      <Stack.Screen name="FoodDeliveries" component={FoodDeliveriesScreen} options={sheetOptions} />
+      <Stack.Screen name="DriverProfile" component={DriverProfileScreen} options={sheetOptions} />
+      <Stack.Screen name="DriverBalance" component={DriverBalanceScreen} options={sheetOptions} />
+      <Stack.Screen name="DriverDocuments" component={DriverDocumentsScreen} options={sheetOptions} />
       <Stack.Screen name="MerchantDashboard" component={MerchantDashboardScreen} />
       <Stack.Screen name="MerchantOrders" component={MerchantOrdersScreen} />
       <Stack.Screen name="MenuEditor" component={MenuEditorScreen} />

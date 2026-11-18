@@ -1,10 +1,6 @@
-import React from 'react';
-import {
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from './Touchable';
 import { colors } from '../theme/colors';
 
@@ -19,47 +15,61 @@ const links = [
   { label: 'Поддержка', url: `${legalBaseUrl}/support.html` },
 ];
 
-export const LegalLinks: React.FC = () => (
-  <View style={styles.container}>
-    <Text style={styles.title}>Помощь и документы</Text>
-    <View style={styles.links}>
-      {links.map((item) => (
-        <TouchableOpacity
-          key={item.label}
-          accessibilityRole="link"
-          onPress={() => Linking.openURL(item.url).catch(() => null)}
-          style={styles.linkButton}
-        >
-          <Text style={styles.linkText}>{item.label}</Text>
-          <Text style={styles.arrow}>↗</Text>
-        </TouchableOpacity>
-      ))}
+/** One row, «Помощь и документы», that opens into the four links. */
+export const LegalLinks: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.card}>
+      <TouchableOpacity
+        style={styles.head}
+        onPress={() => setOpen((value) => !value)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Ionicons name="document-text-outline" size={22} color={colors.sheetTextSecondary} />
+        <View style={styles.flex}>
+          <Text style={styles.title}>Помощь и документы</Text>
+          <Text style={styles.sub}>Политика, условия, поддержка</Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.sheetTextSecondary} />
+      </TouchableOpacity>
+      {open
+        ? links.map((item) => (
+            <TouchableOpacity
+              key={item.label}
+              style={styles.link}
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(item.url).catch(() => null)}
+            >
+              <Text style={styles.linkText}>{item.label}</Text>
+              <Ionicons name="open-outline" size={16} color={colors.sheetTextSecondary} />
+            </TouchableOpacity>
+          ))
+        : null}
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 16,
-    padding: 18,
-    borderRadius: 18,
-    backgroundColor: colors.surfaceSunken,
+  flex: { flex: 1 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    marginBottom: 12,
   },
-  title: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  links: { gap: 2 },
-  linkButton: {
-    minHeight: 44,
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
+  title: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  sub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  link: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 50,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
   },
-  linkText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  arrow: { color: colors.textTertiary, fontSize: 16 },
+  linkText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 });

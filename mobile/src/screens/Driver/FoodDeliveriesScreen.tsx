@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -14,18 +9,22 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createFoodOrdersSocket } from '../../api/socket';
 import { loadAuth } from '../../storage/authStorage';
-import {
-  InlineLabel,
-  PrimaryButton,
-  SectionTitle,
-  ServiceCard,
-  ServiceScreen,
-} from '../../components/ServiceScreen';
+import { ServiceScreen } from '../../components/ServiceScreen';
+import { RoundIcon, RouteLine, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
 import { showAlert } from '../../components/AppAlert';
 import { colors } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodDeliveries'>;
+
+const STEPS: ProgressStep[] = [
+  { icon: 'checkmark', label: 'Принят' },
+  { icon: 'storefront-outline', label: 'В заведении' },
+  { icon: 'bicycle-outline', label: 'Везу' },
+  { icon: 'flag-outline', label: 'Отдал' },
+];
+const STEP_OF: Record<string, number> = { DRIVER_ASSIGNED: 0, AT_MERCHANT: 1, ON_DELIVERY: 2, DELIVERED: 3 };
+const payLabel = (method?: string) => (method === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными');
 
 const nextStatus: Record<string, { status: string; label: string } | undefined> = {
   DRIVER_ASSIGNED: { status: 'AT_MERCHANT', label: 'Я в заведении' },
@@ -33,7 +32,7 @@ const nextStatus: Record<string, { status: string; label: string } | undefined> 
   ON_DELIVERY: { status: 'DELIVERED', label: 'Заказ доставлен' },
 };
 
-export const FoodDeliveriesScreen: React.FC<Props> = ({ navigation }) => {
+export const FoodDeliveriesScreen: React.FC<Props> = () => {
   const [available, setAvailable] = useState<any[]>([]);
   const [current, setCurrent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -130,140 +129,163 @@ export const FoodDeliveriesScreen: React.FC<Props> = ({ navigation }) => {
     );
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.food} size="large" />
+  const Facts: React.FC<{ order: any }> = ({ order }) => (
+    <View style={styles.facts}>
+      <View style={styles.fact}>
+        <Ionicons name="wallet-outline" size={18} color={colors.sheetTextSecondary} />
+        <Text style={styles.factText}>{payLabel(order.paymentMethod)}</Text>
       </View>
-    );
-  }
+      {order.distanceToMerchantKm != null ? (
+        <View style={styles.fact}>
+          <Ionicons name="navigate-outline" size={17} color={colors.sheetTextSecondary} />
+          <Text style={styles.factText}>{Number(order.distanceToMerchantKm).toFixed(1)} км до заведения</Text>
+        </View>
+      ) : null}
+    </View>
+  );
 
   return (
     <FadeInScreen>
     <ServiceScreen
+      asSheet
+      loading={loading}
       accentColor={colors.food}
-      eyebrow="Водитель"
       title="Доставка еды"
-      subtitle="Вся стоимость доставки указана до принятия заказа."
-      backLabel="К карте"
-      onBack={() => navigation.goBack()}
+      footer={
+        current && nextStatus[current.status] ? (
+          <TouchableOpacity
+            style={[styles.foodButton, actionLoading && styles.dimmed]}
+            onPress={advance}
+            disabled={actionLoading}
+            accessibilityRole="button"
+          >
+            <Text style={styles.foodButtonText}>
+              {actionLoading ? 'Обновляем…' : nextStatus[current.status]!.label}
+            </Text>
+          </TouchableOpacity>
+        ) : undefined
+      }
     >
       {current ? (
-        <ServiceCard>
-          <SectionTitle>Текущая доставка</SectionTitle>
-          <InlineLabel label="Заведение" value={current.merchant?.name || '-'} />
-          <InlineLabel label="Забрать" value={current.merchant?.address || '-'} />
-          <InlineLabel label="Доставить" value={current.deliveryAddress} />
-          <InlineLabel
-            label="Получите за доставку"
-            value={`${Math.round(Number(current.driverPayout || 0))} ₸`}
-            accentColor={colors.successText}
-          />
-          <InlineLabel
-            label="Оплата заказа"
-            value={
-              current.paymentMethod === 'KASPI_TRANSFER'
-                ? 'Перевод Kaspi'
-                : 'Наличными'
-            }
-          />
-          <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.routeButton}
-              onPress={() =>
-                openRoute(current, current.status === 'ON_DELIVERY')
-              }
-            >
-              <Text style={styles.routeButtonText}>Открыть маршрут</Text>
-            </TouchableOpacity>
-            {current.passengerPhoneSnapshot ? (
-              <TouchableOpacity
-                style={styles.routeButton}
-                onPress={() =>
-                  Linking.openURL(`tel:${current.passengerPhoneSnapshot}`).catch(
-                    () => null,
-                  )
-                }
-              >
-                <Text style={styles.routeButtonText}>Позвонить клиенту</Text>
-              </TouchableOpacity>
-            ) : null}
+        <>
+          <View style={styles.card}>
+            <View style={styles.head}>
+              <Ionicons name="storefront-outline" size={22} color={colors.foodText} />
+              <Text style={styles.merchant} numberOfLines={1}>{current.merchant?.name || 'Заведение'}</Text>
+              <Text style={styles.payout}>{Math.round(Number(current.driverPayout || 0))} ₸</Text>
+            </View>
+            <StepProgress steps={STEPS} current={STEP_OF[current.status] ?? 0} color={colors.food} />
           </View>
-          {nextStatus[current.status] ? (
-            <PrimaryButton
-              title={
-                actionLoading ? 'Обновляем…' : nextStatus[current.status]!.label
-              }
-              onPress={advance}
-              disabled={actionLoading}
-              accentColor={colors.food}
-            />
-          ) : null}
-        </ServiceCard>
-      ) : null}
-
-      {!current ? <SectionTitle>Доступные заказы</SectionTitle> : null}
-      {!current && available.length === 0 ? (
-        <ServiceCard compact>
-          <Text style={styles.empty}>Сейчас доступных доставок нет.</Text>
-        </ServiceCard>
-      ) : null}
-      {!current
-        ? available.map((order) => (
-            <ServiceCard key={order.id}>
-              <Text style={styles.merchantName}>{order.merchant?.name}</Text>
-              <InlineLabel
-                label="Забрать"
-                value={order.merchant?.address || 'Адрес уточняется'}
-              />
-              <InlineLabel label="Доставить" value={order.deliveryAddress} />
-              {order.distanceToMerchantKm != null ? (
-                <InlineLabel
-                  label="До заведения"
-                  value={`${Number(order.distanceToMerchantKm).toFixed(1)} км`}
-                />
+          <View style={styles.card}>
+            <RouteLine from={current.merchant?.address || 'Адрес уточняется'} to={current.deliveryAddress || '—'} />
+            <Facts order={current} />
+            <View style={styles.contactRow}>
+              <TouchableOpacity
+                style={styles.routeChip}
+                onPress={() => openRoute(current, current.status === 'ON_DELIVERY')}
+                accessibilityRole="button"
+              >
+                <Ionicons name="navigate-outline" size={18} color={colors.text} />
+                <Text style={styles.routeChipText}>
+                  {current.status === 'ON_DELIVERY' ? 'Маршрут к клиенту' : 'Маршрут к заведению'}
+                </Text>
+              </TouchableOpacity>
+              {current.passengerPhoneSnapshot ? (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(`tel:${current.passengerPhoneSnapshot}`).catch(() => null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Позвонить клиенту"
+                >
+                  <RoundIcon name="call-outline" accent />
+                </TouchableOpacity>
               ) : null}
-              <InlineLabel
-                label="Доход"
-                value={`${Math.round(Number(order.driverPayout || 0))} ₸`}
-                accentColor={colors.successText}
-              />
-              <PrimaryButton
-                title={actionLoading ? 'Принимаем…' : 'Принять доставку'}
-                onPress={() => claim(order.id)}
-                disabled={actionLoading}
-                accentColor={colors.food}
-              />
-            </ServiceCard>
-          ))
-        : null}
+            </View>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.hint}>Сумма за доставку видна до того, как вы примете заказ.</Text>
+          {available.length === 0 ? (
+            <View style={[styles.card, styles.empty]}>
+              <Ionicons name="restaurant-outline" size={30} color={colors.sheetTextSecondary} />
+              <Text style={styles.emptyText}>Заказов пока нет</Text>
+            </View>
+          ) : (
+            available.map((order) => (
+              <View key={order.id} style={styles.card}>
+                <View style={styles.head}>
+                  <Ionicons name="storefront-outline" size={22} color={colors.foodText} />
+                  <Text style={styles.merchant} numberOfLines={1}>{order.merchant?.name}</Text>
+                  <Text style={styles.payout}>{Math.round(Number(order.driverPayout || 0))} ₸</Text>
+                </View>
+                <RouteLine from={order.merchant?.address || 'Адрес уточняется'} to={order.deliveryAddress || '—'} />
+                <Facts order={order} />
+                <TouchableOpacity
+                  style={[styles.foodButton, styles.cardButton, actionLoading && styles.dimmed]}
+                  onPress={() => claim(order.id)}
+                  disabled={actionLoading}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.foodButtonText}>{actionLoading ? 'Принимаем…' : 'Принять доставку'}</Text>
+                </TouchableOpacity>
+              </View>
+            ))
+          )}
+        </>
+      )}
     </ServiceScreen>
     </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-  },
-  empty: { color: colors.textSecondary, fontSize: 15 },
-  merchantName: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '900',
+  dimmed: { opacity: 0.55 },
+  hint: { color: colors.sheetTextSecondary, fontSize: 15, lineHeight: 21, marginBottom: 12, paddingHorizontal: 4 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    padding: 16,
     marginBottom: 12,
   },
-  actions: { flexDirection: 'row', gap: 8, marginVertical: 12 },
-  routeButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 14,
-    paddingVertical: 11,
-    alignItems: 'center',
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  merchant: { flex: 1, color: colors.text, fontSize: 19, fontWeight: '900' },
+  payout: { color: colors.foodText, fontSize: 24, fontWeight: '900' },
+  facts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
   },
-  routeButtonText: { color: colors.foodText, fontWeight: '800', fontSize: 12 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  factText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
+  routeChip: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetRaised,
+  },
+  routeChipText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  foodButton: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.food,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardButton: { marginTop: 14, minHeight: 52 },
+  foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
 });

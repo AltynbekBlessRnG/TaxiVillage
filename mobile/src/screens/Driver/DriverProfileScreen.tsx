@@ -2,17 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
   Linking,
-  Platform,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -427,35 +424,11 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.text} />
-      </View>
-    );
-  }
-
   const statusTone = getStatusTone(profile?.status);
 
   return (
     <FadeInScreen>
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
-      >
-        <ScrollView
-          style={styles.container}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.headerRow}>
-            <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-              <Text style={styles.backButtonText}>← Назад</Text>
-            </TouchableOpacity>
-          </View>
+    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Мой профиль">
 
           <View style={styles.heroCard}>
             <View style={styles.heroTop}>
@@ -528,9 +501,6 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Где вы работаете</Text>
-            <Text style={styles.sectionSubtitle}>
-              Включите то, чем хотите заниматься. Переключаться между ними можно на главном экране.
-            </Text>
 
             {profile?.supportsTaxi !== false ? (
               <ServiceCard title="Такси" enabled blockers={taxiBlockers} />
@@ -588,9 +558,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
               {profile?.documentsVerified ? (
                 <VerifiedBadge verified />
               ) : (
-                <Text style={styles.linkRowHint}>
-                  Загрузите права и СТС: после проверки пассажиры увидят у вас отметку «Документы проверены».
-                </Text>
+                <Text style={styles.linkRowHint}>Загрузите права и СТС для отметки «Документы проверены»</Text>
               )}
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
@@ -618,6 +586,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
 
           <TouchableOpacity
             style={styles.deleteAccountButton}
+            accessibilityRole="button"
             onPress={confirmDeleteAccount}
             disabled={deletingAccount}
           >
@@ -625,8 +594,6 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
               {deletingAccount ? 'Удаляем аккаунт...' : 'Удалить аккаунт'}
             </Text>
           </TouchableOpacity>
-
-        </ScrollView>
 
         <DarkAlertModal
           visible={modal.visible}
@@ -659,8 +626,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             }
           }}
         />
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ServiceScreen>
     </FadeInScreen>
   );
 };
@@ -690,23 +656,23 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetRaised,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   backButtonText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     fontWeight: '600',
   },
   heroCard: {
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: 30,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 20,
     marginBottom: 16,
   },
@@ -723,9 +689,9 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetRaised,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -748,7 +714,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     backgroundColor: colors.surfaceInverse,
     borderWidth: 2,
-    borderColor: colors.surfaceSunken,
+    borderColor: colors.sheetCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -757,12 +723,12 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 21,
     fontWeight: '900',
     marginBottom: 4,
   },
   heroSubtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     marginBottom: 10,
   },
@@ -779,10 +745,10 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetRaised,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 14,
   },
   statValue: {
@@ -792,26 +758,28 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   statLabel: {
-    color: colors.textTertiary,
+    color: colors.sheetTextSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
   section: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    marginBottom: 16,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+    marginBottom: 12,
   },
   sectionTitle: {
     color: colors.text,
-    fontSize: 19,
-    fontWeight: '900',
-    marginBottom: 6,
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 10,
   },
   sectionSubtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 14,
@@ -823,44 +791,41 @@ const styles = StyleSheet.create({
   },
   pillButton: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheetRaised,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderColor: colors.sheetBorder,
+    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 12,
     alignItems: 'center',
   },
   pillButtonActive: {
-    backgroundColor: colors.surfaceInverse,
-    borderColor: colors.white,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   pillButtonText: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     fontWeight: '800',
   },
   pillButtonTextActive: {
-    color: colors.textInverse,
+    color: colors.onAccent,
   },
   disabledButton: {
     opacity: 0.6,
   },
   deleteAccountButton: {
-    backgroundColor: colors.dangerSurface,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 18,
-    paddingVertical: 16,
-    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingVertical: 12,
+    paddingHorizontal: 4,
     // Room above so a scroll that ends here doesn't land on it.
     marginTop: 24,
     marginBottom: 8,
   },
   deleteAccountButtonText: {
-    color: colors.dangerText,
+    color: colors.dangerTextStrong,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   blockedSection: {
     borderColor: colors.warning,
@@ -879,16 +844,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   blockerTextWaiting: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontWeight: '600',
   },
   serviceCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    marginBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.sheetBorder,
+    paddingVertical: 12,
   },
   serviceHeader: {
     flexDirection: 'row',
@@ -907,7 +869,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   serviceState: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -916,7 +878,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   transportLabel: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     marginTop: 12,
   },
@@ -924,10 +886,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     padding: 16,
     marginBottom: 12,
   },
@@ -941,12 +903,12 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   linkRowSubtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
   linkRowHint: {
-    color: colors.textTertiary,
+    color: colors.sheetTextSecondary,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 6,

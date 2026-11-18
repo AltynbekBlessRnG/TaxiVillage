@@ -141,14 +141,10 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
           </View>
           
           <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statLabel}>Баланс</Text>
-              <Text style={styles.statValueGreen}>{profile?.balance ?? 0} ₸</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statLabel}>Рейтинг</Text>
-              <Text style={styles.statValueYellow}>{(profile?.rating ?? 5).toFixed(1)} ★</Text>
-            </View>
+            <Text style={styles.statValue}>
+              {Math.round(Number(profile?.balance ?? 0))} ₸ <Text style={styles.statLabel}>баланс</Text>
+            </Text>
+            <Text style={styles.statValueYellow}>{(profile?.rating ?? 5).toFixed(1)} ★</Text>
           </View>
         </View>
 
@@ -162,7 +158,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
               accessibilityLabel={entry.label}
             >
               <View style={styles.menuItemRow}>
-                <Ionicons name={entry.icon} size={20} color={colors.textSecondary} style={styles.menuItemIcon} />
+                <Ionicons name={entry.icon} size={22} color={colors.sheetTextSecondary} style={styles.menuItemIcon} />
                 <Text style={styles.menuItemText}>{entry.label}</Text>
                 {entry.badge ? (
                   <View style={styles.badge}>
@@ -172,11 +168,17 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
               </View>
             </TouchableOpacity>
           ))}
+          <TouchableOpacity
+            style={[styles.menuItem, styles.logoutItem]}
+            onPress={onLogout}
+            accessibilityRole="button"
+          >
+            <View style={styles.menuItemRow}>
+              <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.menuItemIcon} />
+              <Text style={[styles.menuItemText, styles.logoutText]}>Выйти</Text>
+            </View>
+          </TouchableOpacity>
         </View>
-
-        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout} accessibilityRole="button">
-          <Text style={styles.logoutText}>Выйти из аккаунта</Text>
-        </TouchableOpacity>
       </Animated.View>
     </View>
   );
@@ -188,16 +190,27 @@ const styles = StyleSheet.create({
   // the wrapper itself has to sit above them (elevation is that on Android).
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 1000, elevation: 1000 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
-  drawer: { position: 'absolute', top: 0, bottom: 0, left: 0, width: DRAWER_WIDTH, backgroundColor: colors.bg, zIndex: 1000, borderRightWidth: 1, borderColor: colors.surface },
-  header: { backgroundColor: colors.surface, padding: 24, borderBottomWidth: 1, borderBottomColor: colors.border },
+  drawer: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: DRAWER_WIDTH,
+    backgroundColor: colors.sheet,
+    zIndex: 1000,
+    borderRightWidth: 1,
+    borderColor: colors.sheetBorder,
+    borderTopRightRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+  },
+  header: { backgroundColor: colors.sheetCard, padding: 24 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarCircle: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.sheetRaised,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -208,18 +221,19 @@ const styles = StyleSheet.create({
   },
   avatarText: { color: colors.textMuted, fontSize: 20, fontWeight: '900' },
   headerTextWrap: { flex: 1 },
-  name: { color: colors.white, fontSize: 22, fontWeight: '800' },
-  phone: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
-  statsRow: { flexDirection: 'row', marginTop: 20, gap: 15 },
-  statBox: { flex: 1, backgroundColor: colors.surfaceSunken, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong },
-  statLabel: { color: colors.textTertiary, fontSize: 11, marginBottom: 4 },
-  statValueGreen: { color: colors.success, fontSize: 18, fontWeight: '700' },
-  statValueYellow: { color: colors.warning, fontSize: 18, fontWeight: '700' },
+  name: { color: colors.white, fontSize: 21, fontWeight: '800' },
+  phone: { color: colors.sheetTextSecondary, fontSize: 15, marginTop: 4 },
+  statsRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16, gap: 18 },
+  statValue: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  statLabel: { color: colors.sheetTextSecondary, fontSize: 14, fontWeight: '600' },
+  statValueYellow: { color: colors.warning, fontSize: 16, fontWeight: '800' },
   menuItems: { padding: 20, flex: 1 },
-  menuItem: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  menuItemRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  menuItemIcon: { width: 22, textAlign: 'center' },
-  menuItemText: { color: colors.textMuted, fontSize: 16, fontWeight: '500', flex: 1 },
+  menuItem: { paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.sheetCard },
+  menuItemRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  menuItemIcon: { width: 24, textAlign: 'center' },
+  menuItemText: { color: colors.textMuted, fontSize: 17, fontWeight: '500', flex: 1 },
+  logoutItem: { marginTop: 16, borderBottomWidth: 0 },
+  logoutText: { color: colors.dangerTextStrong },
   badge: {
     minWidth: 26,
     height: 26,
@@ -230,6 +244,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
-  logoutBtn: { margin: 20, marginBottom: 40, padding: 16, backgroundColor: colors.dangerFill, borderRadius: 12, alignItems: 'center' },
-  logoutText: { color: colors.dangerText, fontSize: 16, fontWeight: '600' },
 });

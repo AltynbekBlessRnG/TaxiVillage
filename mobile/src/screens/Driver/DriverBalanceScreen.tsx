@@ -1,13 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -31,19 +25,23 @@ type TopUpInfo = {
   transferComment?: string;
 };
 
-export const DriverBalanceScreen: React.FC<Props> = ({ navigation }) => {
+export const DriverBalanceScreen: React.FC<Props> = () => {
   const [loading, setLoading] = useState(true);
   const [topUpInfo, setTopUpInfo] = useState<TopUpInfo | null>(null);
   const [modal, setModal] = useState({ visible: false, title: '', message: '' });
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'kaspi' | 'comment' | null>(null);
 
   // Copied as plain digits, the way people type a number into a comment.
   const commentDigits = topUpInfo?.transferComment
     ? `8${extractNationalDigits(topUpInfo.transferComment)}`
     : '';
-  const copyComment = () => {
-    Clipboard.setStringAsync(commentDigits)
-      .then(() => setCopied(true))
+  // The number to send money to, picked out of the requisites line
+  // ("Kaspi: +7 776 741 5410 Темірхан А.").
+  const kaspiNumber = (topUpInfo?.requisites || '').match(/\+?[78][\d\s()-]{9,}\d/)?.[0]?.trim() || '';
+  const kaspiName = (topUpInfo?.requisites || '').replace(kaspiNumber, '').replace(/^\s*Kaspi:?\s*/i, '').trim();
+  const copy = (what: 'kaspi' | 'comment', text: string) => {
+    Clipboard.setStringAsync(text)
+      .then(() => setCopied(what))
       .catch(() => null);
   };
 
@@ -68,222 +66,126 @@ export const DriverBalanceScreen: React.FC<Props> = ({ navigation }) => {
     loadData().catch(() => null);
   }, [loadData]);
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={colors.text} />
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const ready = Boolean(topUpInfo?.canGoOnline);
+  const CopyButton: React.FC<{ what: 'kaspi' | 'comment'; text: string; label: string; accent?: boolean }> = ({
+    what,
+    text,
+    label,
+    accent,
+  }) => (
+    <TouchableOpacity
+      style={[styles.copy, accent && styles.copyAccent]}
+      onPress={() => copy(what, text)}
+      accessibilityRole="button"
+      accessibilityLabel={copied === what ? 'Скопировано' : label}
+    >
+      <Ionicons
+        name={copied === what ? 'checkmark' : 'copy-outline'}
+        size={20}
+        color={accent ? colors.onAccent : colors.text}
+      />
+    </TouchableOpacity>
+  );
 
   return (
     <FadeInScreen>
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
-        </TouchableOpacity>
-
-        <View style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>Баланс водителя</Text>
-          <Text style={styles.heroValue}>{Math.round(Number(topUpInfo?.balance ?? 0))} ₸</Text>
-          <View
-            style={[
-              styles.statusPill,
-              topUpInfo?.canGoOnline ? styles.statusPillReady : styles.statusPillBlocked,
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusPillText,
-                topUpInfo?.canGoOnline ? styles.statusPillTextReady : styles.statusPillTextBlocked,
-              ]}
-            >
-              {topUpInfo?.canGoOnline ? 'Можно выйти на линию' : 'Пополните баланс'}
+      <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Баланс">
+        <View style={styles.card}>
+          <Text style={styles.label}>На балансе</Text>
+          <Text style={styles.balance}>{Math.round(Number(topUpInfo?.balance ?? 0))} ₸</Text>
+          <View style={styles.statusRow}>
+            <View style={[styles.dot, { backgroundColor: ready ? colors.successBright : colors.warning }]} />
+            <Text style={[styles.statusText, { color: ready ? colors.successText : colors.warningText }]}>
+              {ready ? 'Можно выходить на линию' : 'Пополните баланс, чтобы выйти на линию'}
             </Text>
           </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{topUpInfo?.title || 'Пополнение'}</Text>
-          <Text style={styles.label}>Получатель</Text>
-          <Text style={styles.value}>{topUpInfo?.recipient || '-'}</Text>
-
-          <Text style={styles.label}>Реквизиты</Text>
-          <Text style={styles.value} selectable>{topUpInfo?.requisites || '-'}</Text>
-
+        <Text style={styles.section}>{topUpInfo?.title || 'Пополнить через Kaspi'}</Text>
+        <View style={[styles.card, styles.steps]}>
+          <View style={styles.step}>
+            <Text style={styles.stepNo}>1</Text>
+            <View style={styles.flex}>
+              <Text style={styles.stepTitle}>Переведите на номер</Text>
+              <Text style={styles.stepValue} selectable>{kaspiNumber || topUpInfo?.requisites || '—'}</Text>
+            </View>
+            {kaspiNumber ? (
+              <CopyButton what="kaspi" text={kaspiNumber.replace(/[^\d+]/g, '')} label="Скопировать номер Kaspi" />
+            ) : null}
+          </View>
           {commentDigits ? (
-            <View style={styles.commentBox}>
-              <Text style={styles.commentTitle}>В комментарии к переводу напишите свой номер</Text>
-              <Text style={styles.commentValue} selectable>
-                {formatPhoneInput(commentDigits)}
-              </Text>
-              <TouchableOpacity
-                style={styles.copyButton}
-                onPress={copyComment}
-                accessibilityRole="button"
-                accessibilityLabel="Скопировать номер для комментария"
-              >
-                <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color={colors.textInverse} />
-                <Text style={styles.copyButtonText}>{copied ? 'Скопировано' : 'Скопировать номер'}</Text>
-              </TouchableOpacity>
+            <View style={[styles.step, styles.stepDivider]}>
+              <Text style={styles.stepNo}>2</Text>
+              <View style={styles.flex}>
+                <Text style={styles.stepTitle}>В комментарии напишите свой</Text>
+                <Text style={styles.stepValue} selectable>{formatPhoneInput(commentDigits)}</Text>
+              </View>
+              <CopyButton what="comment" text={commentDigits} label="Скопировать свой номер" accent />
             </View>
           ) : null}
-
-          <Text style={styles.note}>{topUpInfo?.note || ''}</Text>
+          <View style={[styles.step, styles.stepDivider]}>
+            <Text style={styles.stepNo}>{commentDigits ? 3 : 2}</Text>
+            <Text style={[styles.stepTitle, styles.flex]}>Администратор зачислит после проверки</Text>
+          </View>
         </View>
-      </ScrollView>
+        <Text style={styles.note}>
+          {[topUpInfo?.recipient || kaspiName ? `Получатель: ${topUpInfo?.recipient || kaspiName}.` : '', topUpInfo?.note || '']
+            .filter(Boolean)
+            .join(' ')}
+        </Text>
 
-      <DarkAlertModal
-        visible={modal.visible}
-        title={modal.title}
-        message={modal.message}
-        onPrimary={() => setModal({ visible: false, title: '', message: '' })}
-      />
-    </SafeAreaView>
+        <DarkAlertModal
+          visible={modal.visible}
+          title={modal.title}
+          message={modal.message}
+          onPrimary={() => setModal({ visible: false, title: '', message: '' })}
+        />
+      </ServiceScreen>
     </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  loadingWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 32,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    marginBottom: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backButtonText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  heroCard: {
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 28,
-    padding: 22,
-    marginBottom: 16,
-  },
-  heroEyebrow: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 10,
-  },
-  heroValue: {
-    color: colors.text,
-    fontSize: 34,
-    fontWeight: '900',
-    marginBottom: 12,
-  },
-  statusPill: {
-    alignSelf: 'flex-start',
-  },
-  statusPillReady: {
-    backgroundColor: colors.successSurface,
-    borderColor: colors.successBorder,
-  },
-  statusPillBlocked: {
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.dangerBorder,
-  },
-  statusPillText: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  statusPillTextReady: {
-    color: colors.successText,
-  },
-  statusPillTextBlocked: {
-    color: colors.dangerText,
-  },
+  flex: { flex: 1, minWidth: 0 },
   card: {
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.sheetCard,
     borderRadius: 24,
-    padding: 18,
-  },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '900',
-    marginBottom: 14,
-  },
-  label: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  value: {
-    color: colors.text,
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '700',
-  },
-  note: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 16,
-  },
-  commentBox: {
-    backgroundColor: colors.warningSurface,
     borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 18,
-    padding: 14,
-    marginTop: 16,
-  },
-  commentTitle: {
-    color: colors.warningText,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  commentValue: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '900',
+    borderColor: colors.sheetBorder,
+    padding: 18,
     marginBottom: 12,
   },
-  copyButton: {
-    flexDirection: 'row',
+  label: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '600' },
+  balance: { color: colors.text, fontSize: 44, fontWeight: '900', letterSpacing: -1, marginTop: 2 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  section: { color: colors.text, fontSize: 15, fontWeight: '800', marginTop: 4, marginBottom: 10 },
+  steps: { paddingVertical: 4 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  stepDivider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  stepNo: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.sheetRaised,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+    textAlign: 'center',
+    lineHeight: 30,
+    overflow: 'hidden',
+  },
+  stepTitle: { color: colors.sheetTextSecondary, fontSize: 14, fontWeight: '600' },
+  stepValue: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 2 },
+  copy: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.sheetRaised,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.surfaceInverse,
-    borderRadius: 14,
-    minHeight: 44,
-    paddingHorizontal: 14,
   },
-  copyButtonText: {
-    color: colors.textInverse,
-    fontSize: 15,
-    fontWeight: '900',
-  },
+  copyAccent: { backgroundColor: colors.accent },
+  note: { color: colors.sheetTextSecondary, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
 });

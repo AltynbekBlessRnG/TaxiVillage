@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Avatar, RoundIcon } from '../Sheet/SheetParts';
 import { colors } from '../../theme/colors';
 
 interface DriverStatusSheetProps {
@@ -469,7 +470,32 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               ) : null}
             </View>
 
-            {iconActions.length > 0 ? (
+            {currentRide && iconActions.length > 0 ? (
+              <View style={styles.personRow}>
+                <Avatar name={currentRide?.passenger?.fullName} size={44} />
+                <View style={styles.personText}>
+                  <Text style={styles.personName} numberOfLines={1}>
+                    {currentRide?.passenger?.fullName || 'Пассажир'}
+                  </Text>
+                  <Text style={styles.personSub} numberOfLines={1}>
+                    {currentRide?.paymentMethod === 'CARD' ? 'Переводом' : 'Наличными'}
+                  </Text>
+                </View>
+                {iconActions.map((action) => (
+                  <TouchableOpacity
+                    key={action.label}
+                    onPress={action.onPress}
+                    accessibilityRole="button"
+                    accessibilityLabel={action.label}
+                  >
+                    <RoundIcon
+                      name={action.icon}
+                      accent={action.icon.startsWith('call')}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : iconActions.length > 0 ? (
               <View style={styles.activeContactRow}>
                 {iconActions.map((action) => (
                   <TouchableOpacity
@@ -534,6 +560,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
             accessibilityRole="tab"
             accessibilityState={{ selected: profile?.driverMode === 'TAXI' }}
           >
+            <Ionicons name="car-outline" size={22} color={profile?.driverMode === 'TAXI' ? colors.onAccent : colors.sheetTextSecondary} />
             <Text
               style={[
                 styles.modeTabText,
@@ -555,6 +582,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               accessibilityRole="tab"
               accessibilityState={{ selected: profile?.driverMode === 'COURIER' }}
             >
+              <Ionicons name="cube-outline" size={22} color={profile?.driverMode === 'COURIER' ? colors.onAccent : colors.sheetTextSecondary} />
               <Text
                 style={[
                   styles.modeTabText,
@@ -576,6 +604,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               accessibilityRole="tab"
               accessibilityState={{ selected: profile?.driverMode === 'INTERCITY' }}
             >
+              <MaterialCommunityIcons name="road-variant" size={22} color={profile?.driverMode === 'INTERCITY' ? colors.onAccent : colors.sheetTextSecondary} />
               <Text
                 style={[
                   styles.modeTabText,
@@ -603,7 +632,8 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Доставка еды"
             >
-              <Text style={styles.sectionLinkText}>Доставка еды</Text>
+              <Ionicons name="restaurant-outline" size={22} color={colors.foodText} />
+              <Text style={[styles.sectionLinkText, styles.flexText]}>Доставка еды</Text>
               <Ionicons name="chevron-forward" size={22} color={colors.textTertiary} style={styles.sectionLinkChevron} />
             </TouchableOpacity>
               <View style={styles.infoCardCompact}>
@@ -695,6 +725,15 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                     {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0))} ₸
                   </Text>
                 </View>
+
+                <View style={styles.summaryDividerVertical} />
+
+                <View style={styles.summaryCell}>
+                  <Text style={styles.summaryLabel}>Рейтинг</Text>
+                  <Text style={[styles.summaryValue, styles.summaryRating]}>
+                    {Number(metrics?.rating ?? profile?.rating ?? 5).toFixed(1)} ★
+                  </Text>
+                </View>
               </View>
           </Animated.View>
         </View>
@@ -737,14 +776,14 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
 const styles = StyleSheet.create({
   container: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100 },
   workspace: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     padding: 16,
     paddingBottom: 24,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: colors.borderStrong,
+    borderColor: colors.sheetEdge,
     shadowColor: colors.shadow,
     shadowOpacity: 0.26,
     shadowRadius: 16,
@@ -754,14 +793,14 @@ const styles = StyleSheet.create({
   expandArea: { overflow: 'hidden' },
   expandLayer: { position: 'absolute', top: 0, left: 0, right: 0 },
   activeSheet: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     paddingHorizontal: 20,
     paddingTop: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: colors.borderStrong,
+    borderColor: colors.sheetEdge,
     shadowColor: colors.shadow,
     shadowOpacity: 0.26,
     shadowRadius: 16,
@@ -777,24 +816,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   activeStep: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '900',
+    marginBottom: 6,
   },
   activeAddress: {
-    color: colors.text,
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    color: colors.textMuted,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
   },
   activePrice: {
     color: colors.infoText,
     fontSize: 26,
     lineHeight: 30,
     fontWeight: '900',
-    marginTop: 21,
+    marginTop: 0,
     fontVariant: ['tabular-nums'],
   },
   activePrimary: {
@@ -803,8 +841,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: colors.accentStrong,
+    borderRadius: 20,
+    backgroundColor: colors.accent,
     paddingHorizontal: 18,
   },
   activePrimarySuccess: {
@@ -819,8 +857,30 @@ const styles = StyleSheet.create({
     paddingTop: 22,
   },
   activeRoute: {
-    marginBottom: 6,
+    marginBottom: 12,
+    paddingTop: 14,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
   },
+  personRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+  },
+  personText: { flex: 1, minWidth: 0 },
+  personName: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  flexText: { flex: 1, marginLeft: 12 },
+  summaryRating: { color: colors.warning },
   activeRoutePoint: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -836,10 +896,10 @@ const styles = StyleSheet.create({
     width: 2,
     marginVertical: 4,
     borderRadius: 1,
-    backgroundColor: colors.border,
+    backgroundColor: colors.sheetGrabber,
   },
   activeRouteLabel: {
-    color: colors.textTertiary,
+    color: colors.sheetTextSecondary,
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 2,
@@ -865,8 +925,8 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
   },
   activeContactText: {
     color: colors.text,
@@ -874,10 +934,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   activeCancel: {
-    marginTop: 10,
-    minHeight: 48,
+    marginTop: 12,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
   },
   grabArea: {
     alignSelf: 'stretch',
@@ -890,76 +954,72 @@ const styles = StyleSheet.create({
     width: 42,
     height: 4,
     borderRadius: 999,
-    backgroundColor: colors.surfacePressed,
+    backgroundColor: colors.sheetGrabber,
   },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderColor: colors.sheetBorder,
+    borderRadius: 22,
     paddingVertical: 12,
   },
   summaryCell: { flex: 1, alignItems: 'center', gap: 4 },
   summaryLabel: {
-    color: colors.textTertiary,
-    fontSize: 11,
-    fontWeight: '800',
+    color: colors.sheetTextSecondary,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  summaryValue: { color: colors.text, fontSize: 18, fontWeight: '900' },
-  summaryDividerVertical: { width: 1, alignSelf: 'stretch', backgroundColor: colors.surfaceRaised },
+  summaryValue: { color: colors.text, fontSize: 19, fontWeight: '900' },
+  summaryDividerVertical: { width: 1, alignSelf: 'stretch', backgroundColor: colors.sheetBorder },
   modeTabs: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: 6,
-    gap: 6,
-    marginBottom: 14,
+    borderColor: colors.sheetBorder,
+    padding: 5,
+    gap: 4,
+    marginBottom: 12,
   },
   modeTab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    paddingVertical: 12,
+    gap: 4,
+    borderRadius: 16,
+    paddingVertical: 10,
   },
   // The tabs had only an activeOpacity dip, which reads as nothing on a dark
   // panel; a lifted background makes the press land.
   modeTabPressed: {
-    backgroundColor: colors.borderStrong,
+    backgroundColor: colors.sheetRaised,
   },
   modeTabActive: {
-    backgroundColor: colors.accentSurface,
-    borderWidth: 1,
-    borderColor: colors.accentStrong,
+    backgroundColor: colors.accent,
   },
   modeTabActiveCourier: {
-    backgroundColor: colors.warningSurface,
+    backgroundColor: colors.food,
   },
   modeTabActiveIntercity: {
-    backgroundColor: colors.accentSurface,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    backgroundColor: colors.accent,
   },
   sectionLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderColor: colors.sheetBorder,
+    borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   sectionLinkText: { color: colors.text, fontSize: 15, fontWeight: '700' },
   sectionLinkChevron: { color: colors.textTertiary, fontSize: 22, fontWeight: '300' },
   goButton: {
-    borderRadius: 18,
+    borderRadius: 20,
     minHeight: 58,
     alignItems: 'center',
     justifyContent: 'center',
@@ -969,9 +1029,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success,
   },
   goButtonOnline: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.sheetBorder,
   },
   goButtonText: {
     color: colors.onSuccess,
@@ -982,12 +1042,13 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   modeTabText: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   modeTabTextActive: {
-    color: colors.text,
+    color: colors.onAccent,
+    fontWeight: '800',
   },
 
   offerBlockCompact: {
@@ -995,12 +1056,12 @@ const styles = StyleSheet.create({
   },
 
   infoCardCompact: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 22,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   infoHeader: {
     flex: 1,
@@ -1042,9 +1103,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 72,
     borderRadius: 12,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.sheetRaised,
     justifyContent: 'flex-end',
     overflow: 'hidden',
     marginBottom: 6,
@@ -1068,22 +1127,22 @@ const styles = StyleSheet.create({
 
 
   metricsCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 22,
     height: 76,
     flexDirection: 'row',
     justifyContent: 'space-evenly',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   offerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
+    backgroundColor: colors.sheetCard,
+    borderRadius: 20,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
   },
   offerRoute: {
     color: colors.text,
@@ -1103,11 +1162,11 @@ const styles = StyleSheet.create({
   verticalDivider: {
     width: 1,
     height: 36,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.sheetBorder,
   },
   metricLabel: {
-    color: colors.textTertiary,
-    fontSize: 11,
+    color: colors.sheetTextSecondary,
+    fontSize: 12,
     marginBottom: 4,
     fontWeight: '600',
   },
