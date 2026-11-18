@@ -386,7 +386,14 @@ export class IntercityTripsService {
   async bookTrip(
     userId: string,
     tripId: string,
-    data: { bookingType: IntercityBookingType; seatsBooked: number; comment?: string },
+    data: {
+      bookingType: IntercityBookingType;
+      seatsBooked: number;
+      comment?: string;
+      pickupAddress?: string;
+      pickupLat?: number;
+      pickupLng?: number;
+    },
   ) {
     const passenger = await this.requirePassenger(userId);
     const booking = await this.prisma.$transaction(async (tx) => {
@@ -444,6 +451,9 @@ export class IntercityTripsService {
           seatsBooked,
           totalPrice: new Prisma.Decimal(Number(trip.pricePerSeat) * seatsBooked),
           comment: data.comment || null,
+          pickupAddress: data.pickupAddress?.trim() || null,
+          pickupLat: data.pickupLat ?? null,
+          pickupLng: data.pickupLng ?? null,
           status: IntercityBookingStatus.CONFIRMED,
         },
         include: this.passengerBookingInclude(),
@@ -627,6 +637,10 @@ export class IntercityTripsService {
           seatsBooked: invite.seatsOffered,
           totalPrice: invite.priceOffered,
           comment: invite.order.comment || invite.message || null,
+          // The driver who invited the passenger still needs to know where to stop.
+          pickupAddress: invite.order.pickupAddress,
+          pickupLat: invite.order.pickupLat,
+          pickupLng: invite.order.pickupLng,
           status: IntercityBookingStatus.CONFIRMED,
         },
         include: this.passengerBookingInclude(),

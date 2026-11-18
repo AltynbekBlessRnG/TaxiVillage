@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsArray,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
@@ -82,6 +83,21 @@ class BookIntercityTripDto {
   @IsOptional()
   @IsString()
   comment?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  pickupAddress?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  pickupLat?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  pickupLng?: number;
 }
 
 class UpdateIntercityTripStatusDto {

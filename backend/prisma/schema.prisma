@@ -708,6 +708,10 @@ model IntercityOrder {
   seats             Int                  @default(1)
   baggage           String?
   comment           String?
+  /// Where the driver picks the passenger up in the departure city.
+  pickupAddress     String?
+  pickupLat         Float?
+  pickupLng         Float?
   price             Decimal              @db.Decimal(10, 2)
   stops             Json?
   womenOnly         Boolean              @default(false)
@@ -781,6 +785,10 @@ model IntercityBooking {
   seatsBooked       Int                   @default(1)
   totalPrice        Decimal               @db.Decimal(10, 2)
   comment           String?
+  /// Where the driver picks the passenger up in the departure city.
+  pickupAddress     String?
+  pickupLat         Float?
+  pickupLng         Float?
   status            IntercityBookingStatus @default(CONFIRMED)
   canceledAt        DateTime?
   canceledBy        IntercityBookingCancelSource?

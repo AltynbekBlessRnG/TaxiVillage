@@ -30,6 +30,9 @@ export class IntercityOrdersService {
       seats: number;
       baggage?: string;
       comment?: string;
+      pickupAddress?: string;
+      pickupLat?: number;
+      pickupLng?: number;
       price: number;
       driverId?: string;
       stops?: string[];
@@ -103,6 +106,9 @@ export class IntercityOrdersService {
           seats: data.seats,
           baggage: data.baggage || null,
           comment: data.comment || null,
+          pickupAddress: data.pickupAddress?.trim() || null,
+          pickupLat: data.pickupLat ?? null,
+          pickupLng: data.pickupLng ?? null,
           price: new Prisma.Decimal(data.price),
           stops: data.stops?.length ? data.stops : undefined,
           womenOnly: data.womenOnly ?? false,
