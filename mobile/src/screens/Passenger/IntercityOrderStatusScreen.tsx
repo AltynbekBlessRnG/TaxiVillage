@@ -9,7 +9,7 @@ import { apiClient } from '../../api/client';
 import { createIntercitySocket } from '../../api/intercitySocket';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { TouchableOpacity } from '../../components/Touchable';
-import { Avatar, RoundIcon, RouteLine } from '../../components/Sheet/SheetParts';
+import { Avatar, PickupLine, RoundIcon, RouteLine } from '../../components/Sheet/SheetParts';
 import { plural } from '../../utils/plural';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { formatTripCar, splitIntercityDeparture } from '../../constants/intercity';
@@ -231,6 +231,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
           to={order?.toCity || '—'}
           fromNote={`${when.time}, ${when.day}`}
         />
+        {order?.pickupAddress ? <PickupLine address={order.pickupAddress} /> : null}
         <View style={styles.factsRow}>
           <View style={styles.fact}>
             <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />

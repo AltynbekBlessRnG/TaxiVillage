@@ -12,6 +12,7 @@ import { ServiceScreen } from '../../components/ServiceScreen';
 import { TouchableOpacity } from '../../components/Touchable';
 import {
   Avatar,
+  PickupLine,
   RoundIcon,
   RouteLine,
   StepProgress,
@@ -161,6 +162,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
           to={trip?.toCity || '—'}
           fromNote={trip?.departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
         />
+        {order?.pickupAddress ? <PickupLine address={order.pickupAddress} /> : null}
         {order?.status === 'CANCELED' ? (
           <Text style={styles.canceledText}>{cancelReasons[order?.canceledBy] || 'Бронь отменена.'}</Text>
         ) : (

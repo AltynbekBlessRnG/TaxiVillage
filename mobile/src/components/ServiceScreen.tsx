@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -40,6 +41,8 @@ type ServiceScreenProps = {
   scrollRef?: React.RefObject<any>;
   /** Scroll offset as it changes, for screens that follow the reader. */
   onScrollY?: (y: number) => void;
+  /** Drawn at the right of the title on a full page (not a sheet). */
+  headerRight?: React.ReactNode;
 };
 
 /** A pushed screen drawn as a sheet: it slides out, then the route goes. */
@@ -62,8 +65,18 @@ const RoutedSheet: React.FC<{ title: string; onBack?: () => void; children: Reac
     () => leave(onBack ?? (() => navigation.goBack())),
     [leave, navigation, onBack],
   );
+  // The cross goes all the way home: the passenger's map with its service
+  // sheet closed, or the first screen of a driver or a merchant.
   const closeAll = useCallback(
-    () => leave(() => navigation.navigate('PassengerHome', { closeServiceSheet: true })),
+    () =>
+      leave(() => {
+        const root = navigation.getState()?.routes?.[0]?.name;
+        if (root === 'PassengerHome') {
+          navigation.navigate('PassengerHome', { closeServiceSheet: true });
+        } else {
+          navigation.popToTop();
+        }
+      }),
     [leave, navigation],
   );
   return (
@@ -107,6 +120,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
   loading = false,
   scrollRef,
   onScrollY,
+  headerRight,
 }) => {
   // Inside a bottom sheet the sheet draws the title and takes the top edge,
   // and a pull down at the top of the content puts the sheet away.
@@ -136,24 +150,32 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
         scrollEventThrottle={sheet ? 16 : undefined}
         onScroll={sheet ? reportScroll : onScrollY ? (event: any) => onScrollY(event.nativeEvent.contentOffset.y) : undefined}
       >
-        {sheet ? null : (
-        <View style={styles.header}>
-          {onBack ? (
-            <TouchableOpacity style={styles.backButton} onPress={onBack}>
-              <Text style={styles.backText}>← {backLabel}</Text>
-            </TouchableOpacity>
-          ) : null}
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          <View style={styles.headerDivider} />
-        </View>
-        )}
+        {sheet || !subtitle ? null : <Text style={styles.subtitle}>{subtitle}</Text>}
         {children}
       </Scroll>
   );
+  // A full page draws the same header a sheet does: round back, big title.
+  const pageHeader = sheet ? null : (
+    <View style={styles.pageHeader}>
+      {onBack ? (
+        <TouchableOpacity
+          style={styles.roundButton}
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel={backLabel}
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </TouchableOpacity>
+      ) : null}
+      <Text style={styles.pageTitle} numberOfLines={1} accessibilityRole="header">
+        {title}
+      </Text>
+      {headerRight}
+    </View>
+  );
   return (
   <SafeAreaView
-    style={[styles.container, sheet && styles.sheetContainer]}
+    style={[styles.container, styles.sheetContainer]}
     edges={sheet ? ['right', 'bottom', 'left'] : ['top', 'right', 'bottom', 'left']}
   >
     <KeyboardAvoidingView
@@ -161,6 +183,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
     >
+      {pageHeader}
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={_accentColor} />
@@ -170,7 +193,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
       ) : (
         scroll
       )}
-      {footer && !loading ? <View style={[styles.footer, sheet && styles.sheetFooter]}>{footer}</View> : null}
+      {footer && !loading ? <View style={[styles.footer, styles.sheetFooter]}>{footer}</View> : null}
     </KeyboardAvoidingView>
   </SafeAreaView>
   );
@@ -179,10 +202,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
 export const ServiceCard: React.FC<{ children: React.ReactNode; compact?: boolean }> = ({
   children,
   compact = false,
-}) => {
-  const sheet = useSheet();
-  return <View style={[styles.card, compact && styles.compactCard, sheet && styles.sheetCard]}>{children}</View>;
-};
+}) => <View style={[styles.card, compact && styles.compactCard, styles.sheetCard]}>{children}</View>;
 
 export const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Text style={styles.sectionTitle}>{children}</Text>
@@ -212,10 +232,9 @@ export const SecondaryButton: React.FC<{
   title: string;
   onPress: () => void;
 }> = ({ title, onPress }) => {
-  const sheet = useSheet();
   return (
     <TouchableOpacity
-      style={[styles.secondaryButton, sheet && styles.sheetCard]}
+      style={[styles.secondaryButton, styles.sheetCard]}
       onPress={onPress}
       activeOpacity={0.9}
     >
@@ -288,8 +307,29 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 96,
   },
-  header: {
-    marginBottom: 20,
+  pageHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 10,
+  },
+  pageTitle: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 25,
+    fontWeight: '900',
+  },
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
   },
   backButton: {
     alignSelf: 'flex-start',
@@ -314,9 +354,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   subtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 21,
+    marginBottom: 14,
   },
   headerDivider: {
     height: 1,

@@ -87,6 +87,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
       womenOnly: Boolean(offer.womenOnly),
       baggageSpace: Boolean(offer.baggageSpace),
       allowAnimals: Boolean(offer.allowAnimals),
+      pickup: route.params.pickup,
     });
 
   const dateLabel = dateOptions.find((option) => option.value === date)?.label || date;

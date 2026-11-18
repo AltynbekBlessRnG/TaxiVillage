@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { TouchableOpacity } from '../Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 
@@ -210,4 +211,75 @@ const styles = StyleSheet.create({
   roundAccent: {
     backgroundColor: colors.accent,
   },
+  pickup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.sheetRaised,
+  },
+  pickupText: { flex: 1, minWidth: 0 },
+  pickupLabel: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '700' },
+  pickupAddress: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 1 },
+  pickupMissing: { color: colors.sheetTextSecondary, fontWeight: '500' },
+  routeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
+  },
+  routeButtonText: { color: colors.text, fontSize: 14, fontWeight: '700' },
 });
+
+/** Directions to a point, or to an address in a city when there is no point. */
+export const openRoute = (place: { lat?: number | null; lng?: number | null; address?: string | null; city?: string | null }) => {
+  const destination =
+    place.lat != null && place.lng != null
+      ? `${place.lat},${place.lng}`
+      : [place.address, place.city].filter(Boolean).join(', ');
+  if (!destination) {
+    return;
+  }
+  Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`).catch(
+    () => null,
+  );
+};
+
+/** Where the passenger is picked up: a pin, the address, and directions to it. */
+export const PickupLine: React.FC<{
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  city?: string | null;
+  /** Show the "Маршрут" button (the driver's side). */
+  withRoute?: boolean;
+}> = ({ address, lat, lng, city, withRoute = false }) => (
+  <View style={styles.pickup}>
+    <Ionicons name="location" size={20} color={colors.info} />
+    <View style={styles.pickupText}>
+      <Text style={styles.pickupLabel}>Забрать</Text>
+      <Text style={[styles.pickupAddress, !address && styles.pickupMissing]} numberOfLines={2}>
+        {address || 'Адрес не указан — уточните по телефону'}
+      </Text>
+    </View>
+    {withRoute && (address || (lat != null && lng != null)) ? (
+      <TouchableOpacity
+        style={styles.routeButton}
+        onPress={() => openRoute({ lat, lng, address, city })}
+        accessibilityRole="button"
+        accessibilityLabel={`Маршрут до ${address || 'пассажира'}`}
+      >
+        <Ionicons name="navigate-outline" size={16} color={colors.text} />
+        <Text style={styles.routeButtonText}>Маршрут</Text>
+      </TouchableOpacity>
+    ) : null}
+  </View>
+);

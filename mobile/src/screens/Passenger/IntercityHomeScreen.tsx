@@ -14,6 +14,7 @@ import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
 import { ServiceScreen } from '../../components/ServiceScreen';
+import { AddressField, knownPassengerAddress, type AddressValue } from '../../components/Sheet/AddressField';
 import { saveNotificationToInbox } from '../../storage/notificationsInbox';
 import {
   buildIntercityDateOptions,
@@ -41,6 +42,8 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
   // No suggested fare: a made-up number reads as the going rate.
   const [price, setPrice] = useState('');
   const [comment, setComment] = useState('');
+  // Where the driver stops for the passenger; the cities alone never said.
+  const [pickup, setPickup] = useState<AddressValue>(knownPassengerAddress);
   const [loading, setLoading] = useState(false);
   const [activeOrder, setActiveOrder] = useState<any>(null);
   const [activeBooking, setActiveBooking] = useState<any>(null);
@@ -119,6 +122,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         baggage,
         maxPrice: price,
         comment,
+        pickup,
       });
     } catch (error: any) {
       setModal({
@@ -136,6 +140,9 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       if (!(Number(price) > 0)) {
         throw new Error('Напишите, сколько готовы заплатить за место');
       }
+      if (!pickup.address.trim()) {
+        throw new Error('Напишите, откуда вас забрать: улицу и дом или ориентир');
+      }
       const departureAt = composeIntercityDepartureAt(date, time);
       const response = await apiClient.post('/intercity-orders', {
         fromCity,
@@ -144,6 +151,9 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         seats: Math.max(Number(seats || 1), 1),
         baggage: baggage === 'Без багажа' ? undefined : baggage,
         comment: comment.trim() || undefined,
+        pickupAddress: pickup.address.trim(),
+        pickupLat: pickup.coords?.lat,
+        pickupLng: pickup.coords?.lng,
         price: Math.max(Number(price || 0), 0),
       });
       navigation.navigate('IntercityOrderStatus', { orderId: response.data.id });
@@ -265,6 +275,15 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           <Ionicons name="swap-vertical" size={20} color={colors.text} />
         </TouchableOpacity>
       </View>
+
+      <AddressField
+        label="Откуда забрать"
+        value={pickup}
+        onChange={setPickup}
+        onLocateDenied={() =>
+          setModal({ visible: true, title: 'Геолокация не разрешена', message: 'Напишите адрес или ориентир вручную.' })
+        }
+      />
 
       <View style={styles.row}>
         <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('date')}>

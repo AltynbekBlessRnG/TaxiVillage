@@ -12,6 +12,7 @@ import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ServiceScreen } from '../../components/ServiceScreen';
+import { AddressField, knownPassengerAddress, type AddressValue } from '../../components/Sheet/AddressField';
 import { Avatar, RouteLine } from '../../components/Sheet/SheetParts';
 import { plural } from '../../utils/plural';
 import { formatCancelRecord, splitIntercityDeparture } from '../../constants/intercity';
@@ -38,11 +39,13 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
     womenOnly,
     baggageSpace,
     allowAnimals,
+    pickup: pickupFromSearch,
   } = route.params;
   const [loading, setLoading] = useState(false);
   const [bookingType, setBookingType] = useState<'SEAT' | 'FULL_CABIN'>('SEAT');
   const [seatsBooked, setSeatsBooked] = useState(1);
   const [comment, setComment] = useState('');
+  const [pickup, setPickup] = useState<AddressValue>(() => pickupFromSearch ?? knownPassengerAddress());
   const [modal, setModal] = useState<{ visible: boolean; title: string; message: string }>({
     visible: false,
     title: '',
@@ -55,12 +58,23 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
   }, [bookingType, pricePerSeat, seatsBooked, seatsRemaining]);
 
   const createOrder = async () => {
+    if (!pickup.address.trim()) {
+      setModal({
+        visible: true,
+        title: 'Откуда вас забрать?',
+        message: 'Напишите улицу и дом или ориентир, чтобы водитель знал, куда заехать.',
+      });
+      return;
+    }
     setLoading(true);
     try {
       const response = await apiClient.post(`/intercity-trips/${tripId}/book`, {
         bookingType,
         seatsBooked: bookingType === 'FULL_CABIN' ? seatsRemaining : seatsBooked,
         comment: comment.trim() || undefined,
+        pickupAddress: pickup.address.trim(),
+        pickupLat: pickup.coords?.lat,
+        pickupLng: pickup.coords?.lng,
       });
 
       navigation.navigate('IntercityTripStatus', { bookingId: response.data.id });
@@ -126,6 +140,15 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
       </View>
 
       {/* What the trip allows, as four marks instead of a list of rows. */}
+      <AddressField
+        label="Откуда забрать"
+        value={pickup}
+        onChange={setPickup}
+        onLocateDenied={() =>
+          setModal({ visible: true, title: 'Геолокация не разрешена', message: 'Напишите адрес или ориентир вручную.' })
+        }
+      />
+
       <View style={[styles.card, styles.facts]}>
         <Fact icon="car-seat" family="mci" text={`${seatsRemaining} из ${seatCapacity}\nсвободно`} lit />
         <Fact icon="bag-handle-outline" text={baggageSpace ? 'Багаж\nможно' : 'Без\nбагажа'} />

@@ -81,9 +81,12 @@ export type RootStackParamList = {
     baggage: string;
     maxPrice: string;
     comment?: string;
+    /** Where to pick the passenger up, carried on to the booking. */
+    pickup?: { address: string; coords: { lat: number; lng: number } | null };
   };
   IntercityBooking: {
     tripId: string;
+    pickup?: { address: string; coords: { lat: number; lng: number } | null };
     fromCity: string;
     toCity: string;
     departureAt: string;
@@ -216,10 +219,10 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen name="MerchantDashboard" component={MerchantDashboardScreen} />
       <Stack.Screen name="MerchantOrders" component={MerchantOrdersScreen} />
       <Stack.Screen name="MenuEditor" component={MenuEditorScreen} />
-      <Stack.Screen name="IntercityTrip" component={IntercityTripScreen} />
-      <Stack.Screen name="IntercityRequests" component={IntercityRequestsScreen} />
-      <Stack.Screen name="IntercityMyTrips" component={IntercityMyTripsScreen} />
-      <Stack.Screen name="IntercityDriverOrder" component={IntercityDriverOrderScreen} />
+      <Stack.Screen name="IntercityTrip" component={IntercityTripScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityRequests" component={IntercityRequestsScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityMyTrips" component={IntercityMyTripsScreen} options={sheetOptions} />
+      <Stack.Screen name="IntercityDriverOrder" component={IntercityDriverOrderScreen} options={sheetOptions} />
       <Stack.Screen
         name="RideHistory"
         component={RideHistoryScreen}
