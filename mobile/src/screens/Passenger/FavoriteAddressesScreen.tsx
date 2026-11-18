@@ -5,14 +5,13 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
@@ -207,55 +206,68 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Мои адреса</Text>
-        <TouchableOpacity style={styles.addButton} onPress={openModal}>
-          <Text style={styles.addButtonText}>+ Добавить</Text>
-        </TouchableOpacity>
-      </View>
+  const iconOf = (name: string): keyof typeof Ionicons.glyphMap =>
+    /дом/i.test(name) ? 'home-outline' : /работ/i.test(name) ? 'briefcase-outline' : 'location-outline';
 
-      <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-        {addresses.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>У вас нет избранных адресов</Text>
-            <Text style={styles.emptySubtext}>Добавьте точки для быстрого заказа.</Text>
-          </View>
-        ) : (
-          addresses.map((address) => (
-            <View key={address.id} style={styles.addressCard}>
-              <TouchableOpacity style={styles.addressContent} onPress={() => handleSelectAddress(address)}>
-                <Text style={styles.addressName}>{address.name}</Text>
-                <Text style={styles.addressText}>{address.address}</Text>
+  return (
+    <ServiceScreen
+      asSheet
+      accentColor={colors.accent}
+      title="Мои адреса"
+      footer={
+        <TouchableOpacity style={styles.addFooter} onPress={openModal} accessibilityRole="button">
+          <Ionicons name="add" size={22} color={colors.textInverse} />
+          <Text style={styles.addFooterText}>Добавить адрес</Text>
+        </TouchableOpacity>
+      }
+    >
+      {addresses.length === 0 ? (
+        <View style={[styles.card, styles.empty]}>
+          <Ionicons name="location-outline" size={30} color={colors.sheetTextSecondary} />
+          <Text style={styles.emptyText}>Адресов пока нет</Text>
+          <Text style={styles.emptySubtext}>Дом, работа — чтобы заказывать в одно касание.</Text>
+        </View>
+      ) : (
+        <View style={styles.card}>
+          {addresses.map((address, index) => (
+            <View key={address.id} style={[styles.row, index > 0 && styles.divider]}>
+              <TouchableOpacity
+                style={styles.rowMain}
+                onPress={() => handleSelectAddress(address)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ехать: ${address.name}, ${address.address}`}
+              >
+                <View style={styles.rowIcon}>
+                  <Ionicons name={iconOf(address.name)} size={20} color={colors.text} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.addressName} numberOfLines={1}>{address.name}</Text>
+                  <Text style={styles.addressText} numberOfLines={1}>{address.address}</Text>
+                </View>
               </TouchableOpacity>
-              <View style={styles.addressActions}>
-                <TouchableOpacity
-                  hitSlop={3}
-                  style={styles.iconButton}
-                  onPress={() => handleEdit(address)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Изменить адрес ${address.name}`}
-                >
-                  <Ionicons name="pencil" size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  hitSlop={3}
-                  style={[styles.iconButton, styles.deleteButton]}
-                  onPress={() => handleDelete(address)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Удалить адрес ${address.name}`}
-                >
-                  <Ionicons name="trash" size={18} color={colors.dangerText} />
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={styles.iconButton}
+                onPress={() => handleEdit(address)}
+                accessibilityRole="button"
+                accessibilityLabel={`Изменить адрес ${address.name}`}
+              >
+                <Ionicons name="pencil-outline" size={18} color={colors.sheetTextSecondary} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.iconButton}
+                onPress={() => handleDelete(address)}
+                accessibilityRole="button"
+                accessibilityLabel={`Удалить адрес ${address.name}`}
+              >
+                <Ionicons name="trash-outline" size={18} color={colors.sheetTextSecondary} />
+              </TouchableOpacity>
             </View>
-          ))
-        )}
-      </ScrollView>
+          ))}
+        </View>
+      )}
+      {addresses.length > 0 ? (
+        <Text style={styles.hint}>Нажмите на адрес, чтобы поехать туда.</Text>
+      ) : null}
 
       <Modal visible={showModal} transparent animationType="fade" onRequestClose={resetModal}>
         <View style={styles.modalOverlay}>
@@ -344,11 +356,42 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
           </KeyboardAvoidingView>
         </View>
       </Modal>
-    </SafeAreaView>
+    </ServiceScreen>
   );
 };
 
 const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    marginBottom: 10,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  rowIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.sheetRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hint: { color: colors.sheetTextSecondary, fontSize: 14, paddingHorizontal: 4 },
+  addFooter: {
+    minHeight: 56,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceInverse,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addFooterText: { color: colors.textInverse, fontSize: 16, fontWeight: '900' },
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -359,99 +402,99 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   backButton: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
+  backButtonText: { color: colors.sheetTextSecondary, fontSize: 14, fontWeight: '600' },
   title: { fontSize: 24, fontWeight: '800', color: colors.text },
   addButton: { backgroundColor: colors.surfaceInverse, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 },
   addButtonText: { color: colors.textInverse, fontSize: 14, fontWeight: '800' },
   list: { flex: 1 },
   listContent: { paddingHorizontal: 20, paddingBottom: 28 },
-  empty: { marginTop: 100, alignItems: 'center' },
-  emptyText: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 8 },
-  emptySubtext: { fontSize: 14, color: colors.textTertiary, textAlign: 'center' },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 28 },
+  emptyText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  emptySubtext: { fontSize: 14, color: colors.sheetTextSecondary, textAlign: 'center' },
   addressCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderRadius: 18,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   addressContent: { flex: 1, paddingRight: 12 },
-  addressName: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 6 },
-  addressText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
+  addressName: { fontSize: 16, fontWeight: '800', color: colors.text },
+  addressText: { fontSize: 14, color: colors.sheetTextSecondary, marginTop: 2 },
   addressActions: { flexDirection: 'row', gap: 8 },
-  iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceRaised, justifyContent: 'center', alignItems: 'center' },
+  iconButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   deleteButton: { backgroundColor: colors.dangerSurface },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalAvoiding: { width: '100%' },
   modalContent: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     padding: 24,
     borderRadius: 24,
     width: '100%',
     maxWidth: 420,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     maxHeight: '85%',
   },
   modalTitle: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 18, textAlign: 'center' },
-  presetLabel: { color: colors.textTertiary, fontSize: 13, marginBottom: 10 },
+  presetLabel: { color: colors.sheetTextSecondary, fontSize: 13, marginBottom: 10 },
   presetButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  presetButton: { backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  presetButton: { backgroundColor: colors.sheet, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   presetButtonActive: { backgroundColor: colors.surfaceRaised },
-  presetButtonText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  presetButtonText: { fontSize: 12, color: colors.sheetTextSecondary, fontWeight: '600' },
   presetButtonTextActive: { color: colors.text },
   input: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     color: colors.text,
     borderRadius: 16,
     padding: 16,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     marginBottom: 12,
   },
   coordinateHint: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     marginBottom: 12,
   },
-  coordinateHintText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+  coordinateHintText: { color: colors.sheetTextSecondary, fontSize: 13, lineHeight: 18 },
   searchLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
-  searchLoadingText: { color: colors.textSecondary, marginLeft: 8, fontSize: 13 },
+  searchLoadingText: { color: colors.sheetTextSecondary, marginLeft: 8, fontSize: 13 },
   suggestionsList: {
     maxHeight: 220,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.sheetBorder,
     marginBottom: 14,
   },
   suggestionItem: {
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.sheetBorder,
   },
   suggestionTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  suggestionSubtitle: { color: colors.textTertiary, fontSize: 12, marginTop: 4 },
+  suggestionSubtitle: { color: colors.sheetTextSecondary, fontSize: 12, marginTop: 4 },
   modalButtons: { flexDirection: 'row', gap: 12, marginTop: 10 },
   cancelModalButton: { flex: 1, backgroundColor: colors.surfaceRaised, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  cancelModalButtonText: { fontSize: 16, fontWeight: '700', color: colors.textSecondary },
+  cancelModalButtonText: { fontSize: 16, fontWeight: '700', color: colors.sheetTextSecondary },
   saveModalButton: { flex: 1, backgroundColor: colors.surfaceInverse, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
   saveModalButtonDisabled: { opacity: 0.6 },
   saveModalButtonText: { fontSize: 16, fontWeight: '800', color: colors.textInverse },

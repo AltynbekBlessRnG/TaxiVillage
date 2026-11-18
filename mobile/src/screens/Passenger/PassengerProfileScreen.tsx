@@ -1,15 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../../components/ServiceScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -215,148 +207,88 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
   const avatarUri = useMemo(() => resolveApiAssetUrl(profile.avatarUrl), [profile.avatarUrl]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Личный кабинет">
+      <View style={[styles.card, styles.person]}>
         <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => pickAndUploadAvatar().catch(() => null)}
+          activeOpacity={0.88}
           accessibilityRole="button"
-          accessibilityLabel="Назад"
+          accessibilityLabel="Изменить фото профиля"
+          accessibilityState={{ busy: uploadingAvatar }}
         >
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <View style={styles.avatar}>
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
+          </View>
+          <View style={styles.avatarBadge}>
+            {uploadingAvatar ? (
+              <ActivityIndicator size="small" color={colors.onAccent} />
+            ) : (
+              <Ionicons name="camera" size={14} color={colors.onAccent} />
+            )}
+          </View>
         </TouchableOpacity>
-        <Text style={styles.title}>Личный кабинет</Text>
-        <View style={styles.headerSpacer} />
+        <View style={styles.flex}>
+          <Text style={styles.name} numberOfLines={1}>{profile.fullName}</Text>
+          <Text style={styles.sub}>{profile.phone ? formatPhoneInput(profile.phone) : 'Номер не указан'}</Text>
+        </View>
       </View>
 
-      {loading ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={colors.text} />
+      <View style={[styles.card, styles.row]}>
+        <Ionicons name="wallet-outline" size={22} color={colors.sheetTextSecondary} />
+        <View style={styles.flex}>
+          <Text style={styles.rowTitle}>Оплата</Text>
+          <Text style={styles.sub}>Наличными</Text>
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.heroCard}>
-            <TouchableOpacity
-              style={styles.avatarWrap}
-              onPress={() => pickAndUploadAvatar().catch(() => null)}
-              activeOpacity={0.88}
-              accessibilityRole="button"
-              accessibilityLabel="Изменить фото профиля"
-              accessibilityState={{ busy: uploadingAvatar }}
-            >
-              <View style={styles.avatarCircle}>
-                {avatarUri ? (
-                  <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
-                ) : (
-                  <Text style={styles.avatarText}>{initials}</Text>
-                )}
-              </View>
-              <View style={styles.avatarEditBadge}>
-                {uploadingAvatar ? (
-                  <ActivityIndicator size="small" color={colors.textInverse} />
-                ) : (
-                  <Ionicons name="camera-outline" size={16} color={colors.textInverse} />
-                )}
-              </View>
-            </TouchableOpacity>
-            <Text style={styles.fullName}>{profile.fullName}</Text>
-            <Text style={styles.phone}>{profile.phone ? formatPhoneInput(profile.phone) : 'Номер не указан'}</Text>
-            <Text style={styles.avatarHint}>Нажмите на фото, чтобы его сменить</Text>
-          </View>
+      </View>
 
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionEyebrow}>Контакты</Text>
-            <View style={styles.infoRow}>
-              <View style={styles.infoIcon}>
-                <Ionicons name="call-outline" size={18} color={colors.text} />
-              </View>
-              <View style={styles.infoBody}>
-                <Text style={styles.infoLabel}>Номер телефона</Text>
-                <Text style={styles.infoValue}>{profile.phone ? formatPhoneInput(profile.phone) : 'Не указан'}</Text>
-              </View>
+      {roles ? (
+        <View style={styles.card}>
+          <View style={styles.roleHead}>
+            <Ionicons name="car-outline" size={24} color={colors.accent} />
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle}>
+                {roles.availableRoles.includes('DRIVER') ? 'Сейчас вы пассажир' : 'Хотите возить пассажиров?'}
+              </Text>
+              <Text style={styles.sub}>
+                {roles.availableRoles.includes('DRIVER') ? 'Есть и профиль водителя' : 'На этом же номере'}
+              </Text>
             </View>
           </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionEyebrow}>Оплата</Text>
-            <View style={styles.paymentRow}>
-              <View style={styles.infoIcon}>
-                <Ionicons name="cash-outline" size={18} color={colors.text} />
-              </View>
-              <View style={styles.infoBody}>
-                <Text style={styles.infoLabel}>Способ оплаты</Text>
-                <Text style={styles.infoValue}>Наличные</Text>
-                <Text style={styles.infoHint}>Смена на карту появится позже.</Text>
-              </View>
-            </View>
-          </View>
-
-          {roles ? (
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionEyebrow}>Роль</Text>
-              {roles.availableRoles.includes('DRIVER') ? (
-                <>
-                  <View style={styles.infoRow}>
-                    <View style={styles.infoIcon}>
-                      <Ionicons name="car-outline" size={18} color={colors.text} />
-                    </View>
-                    <View style={styles.infoBody}>
-                      <Text style={styles.infoLabel}>Сейчас вы пассажир</Text>
-                      <Text style={styles.infoHint}>У аккаунта есть и профиль водителя.</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.roleButton}
-                    onPress={() => runRoleChange(() => switchRole('DRIVER'))}
-                    disabled={switchingRole}
-                    activeOpacity={0.88}
-                  >
-                    <Text style={styles.roleButtonText}>
-                      {switchingRole ? 'Переключаем...' : 'Перейти в режим водителя'}
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                <>
-                  <View style={styles.infoRow}>
-                    <View style={styles.infoIcon}>
-                      <Ionicons name="car-outline" size={18} color={colors.text} />
-                    </View>
-                    <View style={styles.infoBody}>
-                      <Text style={styles.infoLabel}>Хотите возить пассажиров?</Text>
-                      <Text style={styles.infoHint}>
-                        Заводить второй номер не нужно — профиль пассажира сохранится.
-                      </Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.roleButton}
-                    onPress={confirmBecomeDriver}
-                    disabled={switchingRole}
-                    activeOpacity={0.88}
-                  >
-                    <Text style={styles.roleButtonText}>
-                      {switchingRole ? 'Подключаем...' : 'Стать водителем'}
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
-          ) : null}
-
-          <LegalLinks />
-
           <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={confirmDeleteAccount}
-            disabled={deletingAccount}
+            style={[styles.accentButton, switchingRole && styles.dimmed]}
+            onPress={
+              roles.availableRoles.includes('DRIVER')
+                ? () => runRoleChange(() => switchRole('DRIVER'))
+                : confirmBecomeDriver
+            }
+            disabled={switchingRole}
+            accessibilityRole="button"
           >
-            <Text style={styles.deleteButtonText}>
-              {deletingAccount ? 'Удаляем аккаунт...' : 'Удалить аккаунт'}
+            <Text style={styles.accentButtonText}>
+              {switchingRole
+                ? 'Минуту…'
+                : roles.availableRoles.includes('DRIVER')
+                  ? 'Перейти в режим водителя'
+                  : 'Стать водителем'}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
-      )}
+        </View>
+      ) : null}
+
+      <LegalLinks />
+
+      <TouchableOpacity
+        style={styles.delete}
+        onPress={confirmDeleteAccount}
+        disabled={deletingAccount}
+        accessibilityRole="button"
+      >
+        <Text style={styles.deleteText}>{deletingAccount ? 'Удаляем аккаунт…' : 'Удалить аккаунт'}</Text>
+      </TouchableOpacity>
 
       <DarkAlertModal
         visible={modal.visible}
@@ -389,191 +321,60 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
           }
         }}
       />
-    </SafeAreaView>
+    </ServiceScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 8,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.55 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: colors.sheetBorder,
+    padding: 16,
+    marginBottom: 12,
   },
-  title: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  headerSpacer: {
-    width: 44,
-  },
-  loadingWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 32,
-    gap: 14,
-  },
-  heroCard: {
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 26,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-  },
-  avatarWrap: {
-    marginBottom: 14,
-  },
-  avatarCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+  person: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.sheetRaised,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarText: {
-    color: colors.textMuted,
-    fontSize: 28,
-    fontWeight: '900',
-  },
-  avatarEditBadge: {
+  avatarImage: { width: '100%', height: '100%' },
+  avatarText: { color: colors.textMuted, fontSize: 22, fontWeight: '900' },
+  avatarBadge: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.highlight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.surfaceSunken,
-  },
-  fullName: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  phone: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  avatarHint: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 10,
-  },
-  sectionCard: {
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 18,
-  },
-  sectionEyebrow: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '900',
-    marginBottom: 14,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  paymentRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  infoIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  infoBody: {
-    flex: 1,
-  },
-  infoLabel: {
-    color: colors.textTertiary,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  infoValue: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  infoHint: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  roleButton: {
-    marginTop: 14,
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.accent,
-    borderRadius: 18,
-    paddingVertical: 16,
+    borderWidth: 2,
+    borderColor: colors.sheetCard,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  roleButtonText: {
-    color: colors.onAccent,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  deleteButton: {
-    marginTop: 4,
-    backgroundColor: colors.dangerSurface,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
+  name: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  sub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  rowTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  roleHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  accentButton: {
+    minHeight: 50,
+    marginTop: 14,
     borderRadius: 18,
-    paddingVertical: 16,
+    backgroundColor: colors.accent,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  deleteButtonText: {
-    color: colors.dangerText,
-    fontSize: 15,
-    fontWeight: '900',
-  },
+  accentButtonText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
+  delete: { alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
+  deleteText: { color: colors.dangerTextStrong, fontSize: 15, fontWeight: '700' },
 });

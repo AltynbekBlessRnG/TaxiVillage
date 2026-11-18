@@ -183,7 +183,7 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="VerifyPhone" component={VerifyPhoneScreen} />
       <Stack.Screen name="PassengerHome" component={PassengerHomeScreen} />
-      <Stack.Screen name="PassengerProfile" component={PassengerProfileScreen} />
+      <Stack.Screen name="PassengerProfile" component={PassengerProfileScreen} options={sheetOptions} />
       <Stack.Screen
         name="FoodHome"
         component={FoodHomeScreen}
@@ -207,7 +207,7 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen
         name="FavoriteAddresses"
         component={FavoriteAddressesScreen}
-        options={{ presentation: 'modal', animation: 'fade_from_bottom' }}
+        options={sheetOptions}
       />
       <Stack.Screen name="RideDetails" component={RideDetailsScreen} />
       <Stack.Screen name="ChatScreen" component={ChatScreen} />
@@ -226,17 +226,17 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen
         name="RideHistory"
         component={RideHistoryScreen}
-        options={{ presentation: 'modal', animation: 'fade_from_bottom' }}
+        options={sheetOptions}
       />
       <Stack.Screen
         name="Notifications"
         component={NotificationsScreen}
-        options={{ presentation: 'modal', animation: 'fade_from_bottom' }}
+        options={sheetOptions}
       />
       <Stack.Screen
         name="Messages"
         component={MessagesScreen}
-        options={{ presentation: 'modal', animation: 'fade_from_bottom' }}
+        options={sheetOptions}
       />
     </Stack.Navigator>
   );

@@ -54,22 +54,24 @@ export const SeatIcons: React.FC<{ free: number; total: number; size?: number }>
 };
 
 /** Blue dot, line, red square: the same marks as the route on the map. */
-export const RouteLine: React.FC<{ from: string; to: string; fromNote?: string; toNote?: string }> = ({
-  from,
-  to,
-  fromNote,
-  toNote,
-}) => (
+export const RouteLine: React.FC<{
+  from: string;
+  to: string;
+  fromNote?: string;
+  toNote?: string;
+  /** Street addresses in a list: smaller than city names on a card. */
+  compact?: boolean;
+}> = ({ from, to, fromNote, toNote, compact = false }) => (
   <View accessibilityLabel={`${from} — ${to}${fromNote ? `, ${fromNote}` : ''}`}>
     <View style={styles.routeEnd}>
       <View style={styles.routeDot} />
-      <Text style={styles.routeCity} numberOfLines={1}>{from}</Text>
+      <Text style={[styles.routeCity, compact && styles.routeCompact]} numberOfLines={1}>{from}</Text>
       {fromNote ? <Text style={styles.routeNote}>{fromNote}</Text> : null}
     </View>
     <View style={styles.routeStem} />
     <View style={styles.routeEnd}>
       <View style={styles.routeSquare} />
-      <Text style={styles.routeCity} numberOfLines={1}>{to}</Text>
+      <Text style={[styles.routeCity, compact && styles.routeCompact]} numberOfLines={1}>{to}</Text>
       {toNote ? <Text style={styles.routeNote}>{toNote}</Text> : null}
     </View>
   </View>
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '800',
   },
+  routeCompact: { fontSize: 16, fontWeight: '700' },
   routeNote: {
     color: colors.sheetTextSecondary,
     fontSize: 14,

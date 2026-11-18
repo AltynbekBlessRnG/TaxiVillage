@@ -1,12 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../components/ServiceScreen';
+import { FadeInScreen } from '../components/FadeInScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
@@ -41,6 +38,21 @@ function getDateSectionLabel(dateValue: string) {
     day: '2-digit',
     month: 'long',
   });
+}
+
+/** An icon and its colour for what the notification is about. */
+function iconFor(item: AppNotificationItem): { icon: React.ReactNode } {
+  const type = typeof item.data.type === 'string' ? item.data.type : '';
+  if (type.includes('CHAT')) {
+    return { icon: <Ionicons name="chatbubble-outline" size={20} color={colors.accent} /> };
+  }
+  if (type.startsWith('INTERCITY')) {
+    return { icon: <MaterialCommunityIcons name="road-variant" size={20} color={colors.accent} /> };
+  }
+  if (type.startsWith('FOOD')) {
+    return { icon: <Ionicons name="restaurant-outline" size={20} color={colors.foodText} /> };
+  }
+  return { icon: <Ionicons name="car-outline" size={20} color={colors.accent} /> };
 }
 
 export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
@@ -128,71 +140,33 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const renderItem = ({ item }: { item: (typeof notifications)[number] }) => (
-    <TouchableOpacity
-      style={styles.item}
-      activeOpacity={0.85}
-      onPress={() => void openNotification(item)}
-    >
-      <View style={styles.itemHeader}>
-        <View style={styles.titleRow}>
-          {!item.readAt ? <View style={styles.unreadDot} /> : null}
-          <Text style={styles.itemTitle}>{item.title}</Text>
-        </View>
-        <Text style={styles.date}>
-          {new Date(item.createdAt).toLocaleString('ru-RU', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </Text>
-      </View>
-      <Text style={styles.itemBody}>{item.body || 'Открыть уведомление'}</Text>
-    </TouchableOpacity>
-  );
-
   const filteredNotifications = useMemo(() => {
     if (filter === 'ALL') {
       return notifications;
     }
-
     return notifications.filter((item) => getNotificationFilter(item) === filter);
   }, [filter, notifications]);
 
-  const groupedNotifications = useMemo(() => {
-    const groups: Array<{ title: string; data: AppNotificationItem[] }> = [];
-
+  const groups = useMemo(() => {
+    const result: Array<{ title: string; data: AppNotificationItem[] }> = [];
     for (const item of filteredNotifications) {
       const title = getDateSectionLabel(item.createdAt);
-      const existing = groups.find((group) => group.title === title);
+      const existing = result.find((group) => group.title === title);
       if (existing) {
         existing.data.push(item);
       } else {
-        groups.push({ title, data: [item] });
+        result.push({ title, data: [item] });
       }
     }
-
-    return groups;
+    return result;
   }, [filteredNotifications]);
 
+  const hasRead = notifications.some((item) => item.readAt);
+
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Уведомления</Text>
-        <TouchableOpacity
-          style={[styles.markAllButton, unreadCount === 0 && styles.markAllButtonDisabled]}
-          onPress={() => void markAllRead()}
-          disabled={unreadCount === 0}
-        >
-          <Text style={styles.markAllText}>Прочитать все</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={styles.toolbar}>
-        <View style={styles.filtersRow}>
+    <FadeInScreen>
+      <ServiceScreen asSheet accentColor={colors.accent} title="Уведомления">
+        <View style={styles.toolbar}>
           {[
             { key: 'ALL', label: 'Все' },
             { key: 'CHAT', label: 'Чаты' },
@@ -200,161 +174,131 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
           ].map((item) => (
             <TouchableOpacity
               key={item.key}
-              style={[styles.filterChip, filter === item.key && styles.filterChipActive]}
+              style={[styles.chip, filter === item.key && styles.chipOn]}
               onPress={() => setFilter(item.key as NotificationFilter)}
               accessibilityRole="tab"
               accessibilityState={{ selected: filter === item.key }}
             >
-              <Text style={[styles.filterText, filter === item.key && styles.filterTextActive]}>
-                {item.label}
-              </Text>
+              <Text style={[styles.chipText, filter === item.key && styles.chipTextOn]}>{item.label}</Text>
             </TouchableOpacity>
           ))}
+          <View style={styles.flex} />
+          {hasRead ? (
+            <TouchableOpacity
+              style={styles.round}
+              onPress={() => void clearRead()}
+              accessibilityRole="button"
+              accessibilityLabel="Убрать прочитанные"
+            >
+              <Ionicons name="trash-outline" size={20} color={colors.text} />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.round, unreadCount === 0 && styles.dimmed]}
+            onPress={() => void markAllRead()}
+            disabled={unreadCount === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Прочитать все"
+          >
+            <Ionicons name="checkmark-done" size={20} color={colors.text} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.clearReadBtn} onPress={() => void clearRead()}>
-          <Text style={styles.clearReadText}>Очистить прочитанное</Text>
-        </TouchableOpacity>
-      </View>
 
-      <SectionList
-        sections={groupedNotifications}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-        )}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Пока пусто</Text>
-            <Text style={styles.emptyText}>
-              Новые события по заказам, чатам и еде появятся здесь.
-            </Text>
+        {groups.length === 0 ? (
+          <View style={[styles.card, styles.empty]}>
+            <Ionicons name="notifications-outline" size={30} color={colors.sheetTextSecondary} />
+            <Text style={styles.emptyText}>Пока пусто</Text>
           </View>
-        }
-      />
-    </SafeAreaView>
+        ) : (
+          groups.map((group) => (
+            <View key={group.title}>
+              <Text style={styles.day}>{group.title}</Text>
+              <View style={styles.card}>
+                {group.data.map((item, index) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.row, index > 0 && styles.divider]}
+                    onPress={() => void openNotification(item)}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.icon}>{iconFor(item).icon}</View>
+                    <View style={styles.flex}>
+                      <View style={styles.line}>
+                        <Text style={[styles.title, !item.readAt && styles.titleUnread]} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.time}>
+                          {new Date(item.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                        </Text>
+                      </View>
+                      {item.body ? (
+                        <Text style={styles.body} numberOfLines={2}>{item.body}</Text>
+                      ) : null}
+                    </View>
+                    {!item.readAt ? <View style={styles.unreadDot} /> : null}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ))
+        )}
+      </ServiceScreen>
+    </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 18,
-    gap: 10,
-  },
-  backButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  title: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  markAllButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  markAllButtonDisabled: {
-    opacity: 0.45,
-  },
-  markAllText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  toolbar: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 12,
-  },
-  filtersRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  filterChip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.4 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  chip: {
+    minHeight: 42,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  filterChipActive: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  filterText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  filterTextActive: {
-    color: colors.text,
-  },
-  clearReadBtn: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  clearReadText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 24 },
-  sectionTitle: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '900',
-    marginBottom: 8,
-    marginTop: 6,
-    marginLeft: 4,
-  },
-  item: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 12,
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
+    justifyContent: 'center',
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.danger,
-    marginRight: 8,
-  },
-  itemTitle: { color: colors.text, fontSize: 15, fontWeight: '800', flexShrink: 1 },
-  date: { color: colors.textTertiary, fontSize: 11, fontWeight: '500' },
-  itemBody: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
-  emptyBox: {
-    marginTop: 48,
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  chipTextOn: { color: colors.onAccent, fontWeight: '800' },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
     alignItems: 'center',
-    paddingHorizontal: 32,
+    justifyContent: 'center',
   },
-  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800', marginBottom: 8 },
-  emptyText: { color: colors.textTertiary, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  day: { color: colors.sheetTextSecondary, fontSize: 13, fontWeight: '700', marginTop: 10, marginBottom: 8, marginLeft: 4 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
+    marginBottom: 4,
+  },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.sheetRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+  titleUnread: { fontWeight: '800' },
+  time: { color: colors.sheetTextSecondary, fontSize: 13 },
+  body: { color: colors.sheetTextSecondary, fontSize: 14, lineHeight: 19, marginTop: 2 },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 8 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28, marginTop: 8 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
 });

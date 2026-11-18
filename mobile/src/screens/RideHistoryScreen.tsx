@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ServiceScreen } from '../components/ServiceScreen';
+import { FadeInScreen } from '../components/FadeInScreen';
+import { RouteLine } from '../components/Sheet/SheetParts';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
@@ -26,14 +24,26 @@ interface Ride {
   createdAt: string;
 }
 
-const statusLabels: Record<string, string> = {
-  SEARCHING_DRIVER: 'Поиск',
-  DRIVER_ASSIGNED: 'Едет к клиенту',
-  ON_THE_WAY: 'Едет к клиенту',
-  DRIVER_ARRIVED: 'Водитель прибыл',
-  IN_PROGRESS: 'Вы в пути',
-  COMPLETED: 'Завершена',
-  CANCELED: 'Отменена',
+const STATUS: Record<string, { label: string; color: string }> = {
+  SEARCHING_DRIVER: { label: 'Ищем водителя', color: colors.accent },
+  DRIVER_ASSIGNED: { label: 'Водитель едет', color: colors.accent },
+  ON_THE_WAY: { label: 'Водитель едет', color: colors.accent },
+  DRIVER_ARRIVED: { label: 'Водитель на месте', color: colors.accent },
+  IN_PROGRESS: { label: 'В пути', color: colors.accent },
+  COMPLETED: { label: 'Завершена', color: colors.successBright },
+  CANCELED: { label: 'Отменена', color: colors.sheetTextSecondary },
+};
+const ACTIVE = ['SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'ON_THE_WAY', 'DRIVER_ARRIVED', 'IN_PROGRESS'];
+
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+/** "15 ноя, 23:54" */
+const formatWhen = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}, ${time}`;
 };
 
 export const RideHistoryScreen: React.FC<Props> = ({ navigation }) => {
@@ -43,7 +53,7 @@ export const RideHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     loadAuth().then((auth) => {
-      if (auth?.role === 'DRIVER') {
+      if (auth?.role && auth.role !== 'PASSENGER' && auth.role !== 'MERCHANT') {
         setRole('DRIVER');
       }
     });
@@ -78,126 +88,86 @@ export const RideHistoryScreen: React.FC<Props> = ({ navigation }) => {
     }, []),
   );
 
-  const formatDate = (value: string) => {
-    const date = new Date(value);
-    return date.toLocaleDateString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const renderItem = ({ item }: { item: Ride }) => {
-    const price = item.finalPrice ?? item.estimatedPrice;
-    const priceStr = price != null ? `${Math.round(Number(price))} ₸` : '';
-    const isActiveRide = ['SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'ON_THE_WAY', 'DRIVER_ARRIVED', 'IN_PROGRESS'].includes(item.status);
-
-    const onPress = () => {
-      if (role === 'DRIVER') {
-        if (isActiveRide) {
-          navigation.navigate('DriverHome');
-        }
-        return;
+  const open = (item: Ride) => {
+    const active = ACTIVE.includes(item.status);
+    if (role === 'DRIVER') {
+      if (active) {
+        navigation.navigate('DriverHome');
       }
-
-      if (isActiveRide) {
-        navigation.navigate('PassengerHome', {});
-        return;
-      }
-
-      navigation.navigate('RideDetails', { rideId: item.id });
-    };
-
-    return (
-      <TouchableOpacity
-        style={styles.item}
-        activeOpacity={0.85}
-        onPress={onPress}
-      >
-        <Text style={styles.route}>{item.fromAddress} → {item.toAddress}</Text>
-        <View style={styles.row}>
-          <Text style={styles.status}>{statusLabels[item.status] ?? item.status}</Text>
-          {priceStr ? <Text style={styles.price}>{priceStr}</Text> : null}
-        </View>
-        <Text style={styles.date}>{formatDate(item.createdAt)}</Text>
-        <Text style={styles.openRideHint}>
-          {role === 'DRIVER'
-            ? isActiveRide
-              ? 'Открыть активную поездку'
-              : 'Поездка завершена'
-            : isActiveRide
-              ? 'Открыть активную поездку'
-              : 'Открыть детали поездки'}
-        </Text>
-      </TouchableOpacity>
-    );
+      return;
+    }
+    if (active) {
+      navigation.navigate('PassengerHome', {});
+      return;
+    }
+    navigation.navigate('RideDetails', { rideId: item.id });
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>История поездок</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <Text style={styles.loadingText}>Загрузка...</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={rides}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={<Text style={styles.empty}>Нет поездок</Text>}
-        />
-      )}
-    </SafeAreaView>
+    <FadeInScreen>
+      <ServiceScreen asSheet loading={loading && rides.length === 0} accentColor={colors.accent} title="История поездок">
+        {rides.length === 0 ? (
+          <View style={[styles.card, styles.empty]}>
+            <Ionicons name="time-outline" size={30} color={colors.sheetTextSecondary} />
+            <Text style={styles.emptyText}>Поездок пока нет</Text>
+          </View>
+        ) : (
+          <View style={[styles.card, styles.list]}>
+            {rides.map((item, index) => {
+              const status = STATUS[item.status] ?? { label: item.status, color: colors.sheetTextSecondary };
+              const price = item.finalPrice ?? item.estimatedPrice;
+              const tappable = role !== 'DRIVER' || ACTIVE.includes(item.status);
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.row, index > 0 && styles.divider]}
+                  onPress={() => open(item)}
+                  disabled={!tappable}
+                  accessibilityRole={tappable ? 'button' : undefined}
+                >
+                  <View style={styles.rowTop}>
+                    <View style={styles.status}>
+                      <View style={[styles.dot, { backgroundColor: status.color }]} />
+                      <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+                    </View>
+                    <Text style={styles.when}>{formatWhen(item.createdAt)}</Text>
+                  </View>
+                  <View style={styles.rowBottom}>
+                    <View style={styles.route}>
+                      <RouteLine compact from={item.fromAddress || '—'} to={item.toAddress || '—'} />
+                    </View>
+                    {price != null ? <Text style={styles.price}>{Math.round(Number(price))} ₸</Text> : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </ServiceScreen>
+    </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 20,
-  },
-  backButton: {
-    backgroundColor: colors.surface,
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  headerSpacer: { width: 72 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: colors.textTertiary, fontSize: 15 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 28 },
-  item: {
-    padding: 18,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
     marginBottom: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  route: { fontSize: 16, marginBottom: 10, color: colors.text, fontWeight: '600' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  status: { fontSize: 14, color: colors.textSecondary },
-  price: { fontSize: 16, fontWeight: '800', color: colors.text },
-  date: { fontSize: 12, color: colors.textTertiary },
-  openRideHint: { marginTop: 10, fontSize: 12, color: colors.infoText, fontWeight: '600' },
-  empty: { textAlign: 'center', marginTop: 40, color: colors.textTertiary, fontSize: 15 },
+  list: { paddingVertical: 2 },
+  row: { paddingVertical: 14 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 14, fontWeight: '800' },
+  when: { color: colors.sheetTextSecondary, fontSize: 14 },
+  rowBottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  route: { flex: 1, minWidth: 0 },
+  price: { color: colors.text, fontSize: 19, fontWeight: '900' },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
 });

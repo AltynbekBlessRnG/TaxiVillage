@@ -1,17 +1,14 @@
 import React, { useCallback } from 'react';
-import {
-  ActivityIndicator,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { TouchableOpacity } from '../components/Touchable';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { useMessagesSummary } from '../hooks/useMessagesSummary';
+import { TouchableOpacity } from '../components/Touchable';
+import { ServiceScreen } from '../components/ServiceScreen';
+import { FadeInScreen } from '../components/FadeInScreen';
+import { Avatar } from '../components/Sheet/SheetParts';
 import { colors } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Messages'>;
@@ -19,6 +16,27 @@ type MessagesSummary = ReturnType<typeof useMessagesSummary>;
 type Thread =
   | (MessagesSummary['rideThreads'][number] & { kind: 'ride' })
   | (MessagesSummary['intercityThreads'][number] & { kind: 'intercity' });
+
+/** "17:19" today, "вчера", or "12 ноя". */
+const when = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const today = new Date();
+  const days = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
+      new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (days === 0) {
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  }
+  if (days === 1) {
+    return 'вчера';
+  }
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+};
 
 export const MessagesScreen: React.FC<Props> = ({ navigation }) => {
   const { rideThreads, intercityThreads, loading, refresh } = useMessagesSummary({ autoRefresh: false });
@@ -29,148 +47,120 @@ export const MessagesScreen: React.FC<Props> = ({ navigation }) => {
     }, [refresh]),
   );
 
-  const sections: Array<{ title: string; data: Thread[] }> = [
-    {
-      title: 'Такси',
-      data: rideThreads.map((item) => ({ ...item, kind: 'ride' as const })),
-    },
-    {
-      title: 'Межгород',
-      data: intercityThreads.map((item) => ({ ...item, kind: 'intercity' as const })),
-    },
-  ].filter((section) => section.data.length > 0);
+  // One list, newest first: who wrote matters more than which service.
+  const threads: Thread[] = [
+    ...rideThreads.map((item) => ({ ...item, kind: 'ride' as const })),
+    ...intercityThreads.map((item) => ({ ...item, kind: 'intercity' as const })),
+  ].sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+
+  const open = (item: Thread) => {
+    if (item.kind === 'ride') {
+      navigation.navigate('ChatScreen', { rideId: item.rideId });
+      return;
+    }
+    navigation.navigate('IntercityChat', {
+      threadType: item.threadType,
+      threadId: item.threadId,
+      title: item.title,
+    });
+  };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Сообщения</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {loading && sections.length === 0 ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.text} />
-        </View>
-      ) : (
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) =>
-            item.kind === 'ride' ? `ride:${item.rideId}` : `intercity:${item.threadType}:${item.threadId}`
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.item}
-              activeOpacity={0.85}
-              onPress={() => {
-                if (item.kind === 'ride') {
-                  navigation.navigate('ChatScreen', { rideId: item.rideId });
-                  return;
-                }
-
-                navigation.navigate('IntercityChat', {
-                  threadType: item.threadType,
-                  threadId: item.threadId,
-                  title: item.title,
-                });
-              }}
-            >
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemTitle}>{item.title}</Text>
-                {item.unreadCount > 0 ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{item.unreadCount > 99 ? '99+' : item.unreadCount}</Text>
+    <FadeInScreen>
+      <ServiceScreen asSheet loading={loading && threads.length === 0} accentColor={colors.accent} title="Сообщения">
+        {threads.length === 0 ? (
+          <View style={[styles.card, styles.empty]}>
+            <Ionicons name="chatbubbles-outline" size={30} color={colors.sheetTextSecondary} />
+            <Text style={styles.emptyText}>Сообщений пока нет</Text>
+          </View>
+        ) : (
+          <View style={styles.card}>
+            {threads.map((item, index) => {
+              const unread = item.unreadCount > 0;
+              return (
+                <TouchableOpacity
+                  key={item.kind === 'ride' ? `ride:${item.rideId}` : `ic:${item.threadType}:${item.threadId}`}
+                  style={[styles.row, index > 0 && styles.divider]}
+                  onPress={() => open(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}${unread ? `, новых: ${item.unreadCount}` : ''}`}
+                >
+                  <View>
+                    <Avatar name={item.title} size={48} />
+                    <View style={styles.kind}>
+                      {item.kind === 'ride' ? (
+                        <Ionicons name="car" size={13} color={colors.sheetTextSecondary} />
+                      ) : (
+                        <MaterialCommunityIcons name="road-variant" size={13} color={colors.sheetTextSecondary} />
+                      )}
+                    </View>
                   </View>
-                ) : null}
-              </View>
-              <Text style={styles.itemSubtitle}>{item.subtitle}</Text>
-              <Text style={styles.itemMessage} numberOfLines={2}>
-                {item.lastMessage}
-              </Text>
-              <Text style={styles.itemDate}>
-                {new Date(item.lastMessageAt).toLocaleString('ru-RU', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </Text>
-            </TouchableOpacity>
-          )}
-          renderSectionHeader={({ section }) => (
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-          )}
-          stickySectionHeadersEnabled={false}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Пока нет диалогов</Text>
-              <Text style={styles.emptyText}>Как только появятся сообщения по поездкам или межгороду, они будут здесь.</Text>
-            </View>
-          }
-        />
-      )}
-    </SafeAreaView>
+                  <View style={styles.text}>
+                    <View style={styles.line}>
+                      <Text style={styles.name} numberOfLines={1}>{item.title}</Text>
+                      <Text style={styles.time}>{when(item.lastMessageAt)}</Text>
+                    </View>
+                    <Text style={styles.sub} numberOfLines={1}>{item.subtitle}</Text>
+                    <View style={styles.line}>
+                      <Text style={[styles.last, unread && styles.lastUnread]} numberOfLines={1}>
+                        {item.lastMessage}
+                      </Text>
+                      {unread ? (
+                        <View style={styles.badge}>
+                          <Text style={styles.badgeText}>{item.unreadCount > 99 ? '99+' : item.unreadCount}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </ServiceScreen>
+    </FadeInScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 18,
-  },
-  backButton: {
-    backgroundColor: colors.surface,
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  headerSpacer: { width: 72 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 24 },
-  sectionTitle: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '900',
-    marginTop: 12,
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  item: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: 16,
+    borderColor: colors.sheetBorder,
+    paddingHorizontal: 16,
     marginBottom: 12,
   },
-  itemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
-  itemTitle: { color: colors.text, fontSize: 16, fontWeight: '800', flex: 1 },
-  itemSubtitle: { color: colors.textSecondary, fontSize: 13, marginBottom: 8 },
-  itemMessage: { color: colors.textMuted, fontSize: 14, lineHeight: 19, marginBottom: 8 },
-  itemDate: { color: colors.textTertiary, fontSize: 11, fontWeight: '500' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  kind: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.sheetCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: { flex: 1, minWidth: 0 },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  name: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '800' },
+  time: { color: colors.sheetTextSecondary, fontSize: 13 },
+  sub: { color: colors.sheetTextSecondary, fontSize: 13, marginTop: 1 },
+  last: { flex: 1, color: colors.textMuted, fontSize: 15, marginTop: 2 },
+  lastUnread: { color: colors.text, fontWeight: '700' },
   badge: {
-    minWidth: 28,
-    height: 28,
-    borderRadius: 14,
-    paddingHorizontal: 8,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
     backgroundColor: colors.dangerStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
-  emptyBox: { marginTop: 48, alignItems: 'center', paddingHorizontal: 32 },
-  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800', marginBottom: 8 },
-  emptyText: { color: colors.textTertiary, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
+  emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
 });

@@ -177,7 +177,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
             <StepProgress steps={STEPS} current={STEP_OF[current.status] ?? 0} color={colors.food} />
           </View>
           <View style={styles.card}>
-            <RouteLine from={current.merchant?.address || 'Адрес уточняется'} to={current.deliveryAddress || '—'} />
+            <RouteLine compact from={current.merchant?.address || 'Адрес уточняется'} to={current.deliveryAddress || '—'} />
             <Facts order={current} />
             <View style={styles.contactRow}>
               <TouchableOpacity
@@ -218,7 +218,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
                   <Text style={styles.merchant} numberOfLines={1}>{order.merchant?.name}</Text>
                   <Text style={styles.payout}>{Math.round(Number(order.driverPayout || 0))} ₸</Text>
                 </View>
-                <RouteLine from={order.merchant?.address || 'Адрес уточняется'} to={order.deliveryAddress || '—'} />
+                <RouteLine compact from={order.merchant?.address || 'Адрес уточняется'} to={order.deliveryAddress || '—'} />
                 <Facts order={order} />
                 <TouchableOpacity
                   style={[styles.foodButton, styles.cardButton, actionLoading && styles.dimmed]}
