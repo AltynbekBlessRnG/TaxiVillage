@@ -185,63 +185,73 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.content}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={20} color={colors.text} />
-            <Text style={styles.backButtonText}>Назад</Text>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Назад"
+          >
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
           </TouchableOpacity>
 
+          <View style={styles.spacer} />
+
           <View style={styles.hero}>
+            <View style={styles.tgCircle}>
+              <Ionicons name="paper-plane" size={34} color={colors.accent} />
+            </View>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.phoneValue}>{formatPhoneInput(phone)}</Text>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.instructions}>1. Нажмите «Открыть Telegram».</Text>
-            <Text style={styles.instructions}>2. В Telegram нажмите кнопку «Поделиться номером».</Text>
-            <Text style={styles.instructions}>3. Вернитесь сюда — дальше всё произойдёт само.</Text>
-
-            {localDebugCode ? (
-              <Text style={styles.debugText}>Тестовый код: {localDebugCode}</Text>
-            ) : null}
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
-            {botUrl ? (
-              <TouchableOpacity
-                style={styles.primaryButton}
-                onPress={() => Linking.openURL(botUrl).catch(() => null)}
-              >
-                <Text style={styles.primaryButtonText}>Открыть Telegram</Text>
-              </TouchableOpacity>
-            ) : null}
-
-            <View style={styles.waitingRow}>
-              <ActivityIndicator size="small" color={colors.textTertiary} />
-              <Text style={styles.waitingText}>
-                {submitting || checkingStatus
-                  ? 'Проверяем подтверждение...'
-                  : 'Ждём подтверждения из Telegram'}
-              </Text>
+            <View style={styles.step}>
+              <Text style={styles.stepNo}>1</Text>
+              <Text style={styles.stepText}>Откройте Telegram кнопкой ниже</Text>
             </View>
-
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={handleComplete}
-              disabled={submitting || checkingStatus}
-            >
-              <Text style={styles.secondaryButtonText}>Проверить сейчас</Text>
-            </TouchableOpacity>
-
-            <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0}>
-              <Text style={styles.linkText}>
-                {resending
-                  ? 'Отправляем запрос...'
-                  : resendCooldown > 0
-                    ? `Отправить запрос ещё раз через ${resendCooldown} с`
-                    : 'Отправить запрос в Telegram ещё раз'}
-              </Text>
-            </Pressable>
+            <View style={[styles.step, styles.stepDivider]}>
+              <Text style={styles.stepNo}>2</Text>
+              <Text style={styles.stepText}>Нажмите «Поделиться номером»</Text>
+            </View>
           </View>
+
+          {localDebugCode ? <Text style={styles.debugText}>Тестовый код: {localDebugCode}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          {botUrl ? (
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={() => Linking.openURL(botUrl).catch(() => null)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.primaryButtonText}>Открыть Telegram</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          <TouchableOpacity
+            style={styles.waitingRow}
+            onPress={handleComplete}
+            disabled={submitting || checkingStatus}
+            accessibilityRole="button"
+            accessibilityLabel="Проверить подтверждение сейчас"
+          >
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={styles.waitingText}>
+              {submitting || checkingStatus ? 'Проверяем…' : 'Ждём подтверждения · проверить'}
+            </Text>
+          </TouchableOpacity>
+
+          <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0}>
+            <Text style={styles.linkText}>
+              {resending
+                ? 'Отправляем…'
+                : resendCooldown > 0
+                  ? `Отправить ещё раз через ${resendCooldown} с`
+                  : 'Отправить запрос ещё раз'}
+            </Text>
+          </Pressable>
+
+          <View style={styles.spacerBottom} />
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -249,123 +259,74 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 40,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.sheet },
+  container: { flex: 1, backgroundColor: colors.sheet },
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 32 },
+  spacer: { flex: 1, minHeight: 24 },
+  spacerBottom: { flex: 1.2, minHeight: 24 },
   backButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
-    gap: 2,
-    minHeight: 44,
-    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 24,
+    borderColor: colors.sheetBorder,
   },
-  backButtonText: {
+  hero: { marginBottom: 18 },
+  tgCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.accentSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  title: { color: colors.text, fontSize: 30, lineHeight: 35, fontWeight: '900' },
+  phoneValue: { color: colors.sheetTextSecondary, fontSize: 17, fontWeight: '700', marginTop: 8 },
+  card: {
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+  },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  stepDivider: { borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  stepNo: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.sheetRaised,
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  hero: {
-    marginBottom: 28,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 28,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: -0.5,
-    marginBottom: 8,
+    textAlign: 'center',
+    lineHeight: 30,
+    overflow: 'hidden',
   },
-  phoneValue: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 12,
+  stepText: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600' },
+  debugText: { color: colors.warningText, fontSize: 13, marginTop: 12, fontWeight: '700' },
+  error: { color: colors.dangerTextStrong, fontSize: 14, marginTop: 12 },
+  primaryButton: {
+    backgroundColor: colors.accent,
+    borderRadius: 20,
+    minHeight: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
   },
+  primaryButtonText: { color: colors.onAccent, fontSize: 17, fontWeight: '900' },
   waitingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    marginTop: 16,
-  },
-  waitingText: {
-    color: colors.textTertiary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  card: {
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 24,
-    padding: 18,
-  },
-  instructions: {
-    color: colors.textMuted,
-    fontSize: 16,
-    lineHeight: 24,
-    marginBottom: 8,
-  },
-  debugText: {
-    color: colors.warningText,
-    fontSize: 13,
-    marginTop: 8,
-    marginBottom: 10,
-    fontWeight: '700',
-  },
-  error: {
-    color: colors.dangerTextStrong,
-    fontSize: 14,
-    marginBottom: 12,
-  },
-  primaryButton: {
-    backgroundColor: colors.surfaceInverse,
-    borderRadius: 18,
-    paddingVertical: 16,
-    alignItems: 'center',
+    minHeight: 48,
     marginTop: 10,
   },
-  primaryButtonText: {
-    color: colors.textInverse,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  secondaryButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  secondaryButtonText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  linkText: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 16,
-  },
+  waitingText: { color: colors.sheetTextSecondary, fontSize: 15, fontWeight: '600' },
+  linkText: { color: colors.sheetTextSecondary, fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 4 },
 });

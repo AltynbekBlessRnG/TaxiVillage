@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -10,6 +11,8 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar } from '../../components/Sheet/SheetParts';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { apiClient } from '../../api/client';
@@ -264,11 +267,16 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <SafeAreaView edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>← Назад</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Назад"
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{title || 'Чат межгорода'}</Text>
-        <View style={styles.headerSpacer} />
+        <Avatar name={null} size={40} />
+        <Text style={styles.headerTitle} numberOfLines={1}>{title || 'Чат межгорода'}</Text>
       </View>
       </SafeAreaView>
 
@@ -300,7 +308,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.textInput}
           value={newMessage}
           onChangeText={setNewMessage}
-          placeholder="Введите сообщение..."
+          placeholder="Сообщение"
           placeholderTextColor={colors.textTertiary}
           multiline
           maxLength={500}
@@ -310,8 +318,14 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={[styles.sendButton, !newMessage.trim() && styles.sendButtonDisabled]}
           onPress={sendMessage}
           disabled={!newMessage.trim() || loading}
+          accessibilityRole="button"
+          accessibilityLabel="Отправить"
         >
-          <Text style={styles.sendButtonText}>{loading ? '...' : 'Отправить'}</Text>
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.onAccent} />
+          ) : (
+            <Ionicons name="send" size={20} color={colors.onAccent} />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -328,25 +342,9 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  backButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  backButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: colors.text, flex: 1, textAlign: 'center' },
-  headerSpacer: { width: 72 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, backgroundColor: colors.sheet, borderBottomWidth: 1, borderBottomColor: colors.sheetBorder },
+  backButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheetCard, borderWidth: 1, borderColor: colors.sheetBorder },
+  headerTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.text },
   messagesList: { flex: 1 },
   messagesContainer: { paddingHorizontal: 20, paddingBottom: 20 },
   loadMoreButton: {
@@ -396,45 +394,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   senderName: { fontSize: 12, color: colors.textSecondary, fontWeight: '700' },
-  messageContent: {
-    backgroundColor: colors.surface,
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    maxWidth: '100%',
-  },
-  ownBubble: { backgroundColor: colors.accentSurface, borderColor: colors.accentBorder },
+  messageContent: { backgroundColor: colors.sheetCard, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.sheetBorder, maxWidth: '100%' },
+  ownBubble: { backgroundColor: colors.accent, borderColor: colors.accent, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 },
   messageText: { fontSize: 16, color: colors.text, lineHeight: 22 },
   bubbleTime: { fontSize: 12, color: colors.textTertiary, marginTop: 4, alignSelf: 'flex-end' },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: colors.bg,
-    borderTopWidth: 1,
-    borderTopColor: colors.surface,
-  },
-  textInput: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    maxHeight: 100,
-  },
-  sendButton: {
-    backgroundColor: colors.accent,
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    marginLeft: 12,
-  },
+  inputContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 16, paddingTop: 10, backgroundColor: colors.sheet, borderTopWidth: 1, borderTopColor: colors.sheetBorder },
+  textInput: { flex: 1, minHeight: 50, maxHeight: 110, backgroundColor: colors.sheetCard, color: colors.text, borderRadius: 25, borderWidth: 1, borderColor: colors.sheetBorder, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 13, fontSize: 16 },
+  sendButton: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   sendButtonDisabled: { opacity: 0.55 },
-  sendButtonText: { color: colors.accentSurface, fontSize: 15, fontWeight: '800' },
 });

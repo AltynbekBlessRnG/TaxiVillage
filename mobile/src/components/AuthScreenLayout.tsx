@@ -43,7 +43,7 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({ children }) 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
   },
   flex: {
     flex: 1,

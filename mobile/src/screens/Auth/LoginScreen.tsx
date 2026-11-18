@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import APP_ICON from '../../../assets/icon.png';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -136,12 +138,16 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <AuthScreenLayout>
       <View key="hero" style={styles.hero}>
+        <Image source={APP_ICON} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.title}>{isNewUser ? 'Давайте знакомиться' : 'Ваш номер телефона'}</Text>
-        <Text style={styles.subtitle}>
-          {isNewUser
-            ? 'Этот номер у нас впервые. Как к вам обращаться?'
-            : 'Подтвердим его в Telegram — без паролей и СМС.'}
-        </Text>
+        {isNewUser ? (
+          <Text style={styles.subtitle}>Этот номер у нас впервые. Как к вам обращаться?</Text>
+        ) : (
+          <View style={styles.telegramRow}>
+            <Ionicons name="paper-plane" size={17} color={colors.accent} />
+            <Text style={styles.subtitle}>Подтвердим в Telegram, без СМС</Text>
+          </View>
+        )}
       </View>
 
       <View key="phone">
@@ -247,7 +253,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
         {!isReviewPhone ? (
           <Text style={styles.footnote}>
-            Нужен Telegram на этом же номере. Если его нет — установите, это бесплатно.
+            Нужен Telegram на этом же номере
           </Text>
         ) : null}
       </View>
@@ -257,34 +263,36 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   hero: {
-    marginBottom: 28,
+    marginBottom: 24,
   },
+  logo: { width: 64, height: 64, borderRadius: 18, marginBottom: 22 },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    fontSize: 32,
+    lineHeight: 37,
+    fontWeight: '900',
     marginBottom: 10,
   },
+  telegramRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   subtitle: {
-    color: colors.textSecondary,
+    color: colors.sheetTextSecondary,
     fontSize: 16,
     lineHeight: 23,
   },
   input: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sheetCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderColor: colors.sheetBorder,
+    borderRadius: 18,
     paddingHorizontal: 18,
     minHeight: 58,
     marginBottom: 14,
     color: colors.text,
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 21,
+    fontWeight: '800',
   },
   inputFocused: {
-    borderColor: colors.info,
+    borderColor: colors.accent,
   },
   roleTitle: {
     color: colors.textSecondary,
@@ -305,13 +313,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.sheetBorder,
+    backgroundColor: colors.sheetCard,
     paddingHorizontal: 6,
   },
   roleChipActive: {
-    backgroundColor: colors.surfaceInverse,
-    borderColor: colors.surfaceInverse,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   roleText: {
     color: colors.textSecondary,
@@ -319,7 +327,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   roleTextActive: {
-    color: colors.textInverse,
+    color: colors.onAccent,
   },
   helper: {
     color: colors.textSecondary,
@@ -335,7 +343,7 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: colors.surfaceInverse,
-    borderRadius: 18,
+    borderRadius: 20,
     minHeight: 58,
     justifyContent: 'center',
     alignItems: 'center',
