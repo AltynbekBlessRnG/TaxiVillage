@@ -4,6 +4,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { RidesModule } from './rides/rides.module';
+import { RidePromoModule } from './ride-promo/ride-promo.module';
 import { DriversModule } from './drivers/drivers.module';
 import { AdminModule } from './admin/admin.module';
 import { UploadModule } from './upload/upload.module';
@@ -35,6 +36,7 @@ import { PlacesModule } from './places/places.module';
     AuthModule,
     UsersModule,
     RidesModule,
+    RidePromoModule,
     DriversModule,
     AdminModule,
     UploadModule,

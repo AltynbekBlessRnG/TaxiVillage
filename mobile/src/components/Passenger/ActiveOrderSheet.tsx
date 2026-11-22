@@ -11,6 +11,7 @@ import { colors } from '../../theme/colors';
 import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { callPhone } from '../../utils/phoneCall';
+import { ridePayment } from '../../utils/ridePromo';
 
 interface Props {
   activeRide?: any | null;
@@ -49,6 +50,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
   const etaMinutes = etaSeconds ? Math.max(1, Math.round(etaSeconds / 60)) : null;
   const driverName = activeRide?.driver?.fullName || 'Водитель';
+  const payment = activeRide && !activeCourierOrder ? ridePayment(activeRide) : null;
   const car = activeRide?.driver?.car;
   const carInfo = [[car?.make, car?.model].filter(Boolean).join(' '), car?.color?.toLowerCase()]
     .filter(Boolean)
@@ -139,10 +141,24 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
           <View style={styles.bottomBar}>
             <View style={styles.priceBlock}>
-              <Text style={styles.priceLabel}>{isCourier ? 'Доставка' : 'Поездка'}</Text>
-              <Text style={styles.priceValue}>
-                {Math.round(Number(activeRide?.finalPrice || activeRide?.estimatedPrice || activeCourierOrder?.estimatedPrice || 0))} ₸
-              </Text>
+              {payment?.isFree ? (
+                <>
+                  <Text style={[styles.priceLabel, styles.promoLabel]}>
+                    {payment.toPay === 0 ? 'Бесплатно по акции' : `Скидка ${payment.discount} ₸`}
+                  </Text>
+                  <Text style={styles.priceValue}>
+                    {payment.toPay} ₸
+                    {payment.toPay > 0 ? <Text style={styles.priceOld}>  {payment.price} ₸</Text> : null}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.priceLabel}>{isCourier ? 'Доставка' : 'Поездка'}</Text>
+                  <Text style={styles.priceValue}>
+                    {Math.round(Number(activeRide?.finalPrice || activeRide?.estimatedPrice || activeCourierOrder?.estimatedPrice || 0))} ₸
+                  </Text>
+                </>
+              )}
             </View>
 
             <View style={styles.actionRow}>
@@ -399,6 +415,13 @@ const styles = StyleSheet.create({
     color: colors.infoText,
     fontSize: 24,
     fontWeight: '900',
+  },
+  promoLabel: { color: colors.successText },
+  priceOld: {
+    color: colors.textTertiary,
+    fontSize: 15,
+    fontWeight: '700',
+    textDecorationLine: 'line-through',
   },
   actionRow: {
     flexDirection: 'row',

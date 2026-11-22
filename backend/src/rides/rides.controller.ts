@@ -144,8 +144,8 @@ export class RidesController {
   @Post('estimate')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.PASSENGER)
-  estimate(@Body() dto: EstimateRideDto) {
-    return this.ridesService.estimateRidePrice(dto);
+  estimate(@Body() dto: EstimateRideDto, @Req() req: any) {
+    return this.ridesService.estimateRidePrice(dto, req.user.userId);
   }
 
   @Post(':id/price')

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -15,6 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveApiAssetUrl } from '../../../utils/assets';
 import { colors } from '../../../theme/colors';
 import { formatPhoneInput } from '../../../utils/phone';
+import { apiClient } from '../../../api/client';
+import type { RidePromoStatus } from './useRideQuote';
 
 const { width } = Dimensions.get('window');
 // Most of a phone, but not a wall of menu on a tablet or an unfolded phone.
@@ -56,6 +58,21 @@ export const PassengerSideDrawer: React.FC<Props> = ({
   onLogout,
 }) => {
   const insets = useSafeAreaInsets();
+  const [promo, setPromo] = useState<RidePromoStatus | null>(null);
+  // Refreshed on every open: the count changes after each ride.
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+    let active = true;
+    apiClient
+      .get('/promo/free-rides')
+      .then((res) => active && setPromo(res.data ?? null))
+      .catch(() => active && setPromo(null));
+    return () => {
+      active = false;
+    };
+  }, [visible]);
   const avatarUri = resolveApiAssetUrl(avatarUrl);
   // Words alone made every row look the same; the icon is what the eye finds first.
   const items: Array<{
@@ -115,6 +132,24 @@ export const PassengerSideDrawer: React.FC<Props> = ({
       </View>
 
       <ScrollView style={styles.drawerScroll}>
+        {promo?.active ? (
+          <View style={styles.promoCard} accessible>
+            <View style={styles.promoHead}>
+              <Ionicons name="gift" size={18} color={colors.successText} />
+              <Text style={styles.promoTitle}>Каждая 2-я поездка бесплатно</Text>
+            </View>
+            <Text style={styles.promoLine}>
+              {promo.freeLeft === 0
+                ? 'Вы использовали все бесплатные поездки'
+                : promo.nextFree
+                  ? `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸`
+                  : 'Следующая платная, а после неё бесплатная'}
+            </Text>
+            <Text style={styles.promoCount}>
+              Бесплатных осталось: {promo.freeLeft} из {promo.maxFree}
+            </Text>
+          </View>
+        ) : null}
         {items.map((item) => (
           <TouchableOpacity key={item.label} style={styles.drawerItem} onPress={item.onPress}>
             <View style={styles.drawerItemRow}>
@@ -142,6 +177,20 @@ export const PassengerSideDrawer: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
+  promoCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: colors.successSurface,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+  },
+  promoHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  promoTitle: { color: colors.successText, fontSize: 14, fontWeight: '800', flex: 1 },
+  promoLine: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 8 },
+  promoCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 4 },
   flexFill: { flex: 1 },
   menuBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
   sideDrawer: {

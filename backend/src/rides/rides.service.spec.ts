@@ -31,6 +31,7 @@ describe('RidesService', () => {
     getCachedLocations: jest.Mock;
   };
   let service: RidesService;
+  let ridePromoService: Record<string, jest.Mock>;
 
   beforeEach(() => {
     prisma = createPrismaMock();
@@ -49,11 +50,21 @@ describe('RidesService', () => {
       getCachedLocations: jest.fn(),
     };
 
+    ridePromoService = {
+      decideOnCreate: jest.fn().mockResolvedValue(null),
+      checkRide: jest.fn().mockResolvedValue({ flags: [], routeUnknown: false }),
+      settleOnComplete: jest.fn().mockResolvedValue(null),
+      awardDriverBonus: jest.fn().mockResolvedValue({ counted: false, awarded: 0 }),
+      getPassengerStatus: jest.fn(),
+      getSettings: jest.fn(),
+    };
+
     service = new RidesService(
       prisma as any,
       ridesGateway as any,
       notificationsService as any,
       redisService as any,
+      ridePromoService as any,
     );
   });
 

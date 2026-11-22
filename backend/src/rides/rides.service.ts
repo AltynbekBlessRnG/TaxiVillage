@@ -12,6 +12,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RidesGateway } from './rides.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RedisService } from '../redis/redis.service';
+import {
+  RidePromoService,
+  routeKm,
+  withSerializableRetry,
+} from '../ride-promo/ride-promo.service';
 
 function haversineDistance(
   lat1: number,
@@ -66,6 +71,7 @@ export class RidesService implements OnModuleDestroy {
     private readonly ridesGateway: RidesGateway,
     private readonly notificationsService: NotificationsService,
     private readonly redisService: RedisService,
+    private readonly ridePromoService: RidePromoService,
   ) {}
 
   onModuleDestroy() {
@@ -161,14 +167,20 @@ export class RidesService implements OnModuleDestroy {
   /**
    * Price suggestion for the order screen, before the ride exists.
    */
-  async estimateRidePrice(data: {
-    fromLat?: number;
-    fromLng?: number;
-    toLat?: number;
-    toLng?: number;
-    stops?: Array<{ lat: number; lng: number }>;
-  }) {
+  async estimateRidePrice(
+    data: {
+      fromLat?: number;
+      fromLng?: number;
+      toLat?: number;
+      toLng?: number;
+      stops?: Array<{ lat: number; lng: number }>;
+    },
+    passengerUserId?: string,
+  ) {
     const quote = await this.calculateRideQuote(data);
+    const promo = passengerUserId
+      ? await this.getPromoForEstimate(passengerUserId, data)
+      : null;
 
     return {
       suggestedPrice: Number(quote.suggestedPrice),
@@ -181,7 +193,40 @@ export class RidesService implements OnModuleDestroy {
       // Tells the app whether the number is based on real coordinates or on the
       // fallback distance, so it can avoid presenting a guess as an estimate.
       isRoughEstimate: !quote.hasFrom || !quote.hasTo,
+      promo,
     };
+  }
+
+  /**
+   * The free ride promo as the order screen should show it: whether this ride
+   * would be free and up to how much. A route shorter than the promo minimum
+   * is never free, and the passenger should see that before ordering.
+   */
+  private async getPromoForEstimate(
+    passengerUserId: string,
+    data: {
+      fromLat?: number;
+      fromLng?: number;
+      toLat?: number;
+      toLng?: number;
+      stops?: Array<{ lat: number; lng: number }>;
+    },
+  ) {
+    const passenger = await this.prisma.passengerProfile.findUnique({
+      where: { userId: passengerUserId },
+      select: { id: true },
+    });
+    if (!passenger) {
+      return null;
+    }
+    const status = await this.ridePromoService.getPassengerStatus(passenger.id);
+    const km = routeKm(
+      { lat: data.fromLat ?? 0, lng: data.fromLng ?? 0 },
+      { lat: data.toLat ?? 0, lng: data.toLng ?? 0 },
+      data.stops,
+    );
+    const routeTooShort = status.nextFree && km !== null && km < 0.5;
+    return { ...status, nextFree: status.nextFree && !routeTooShort, routeTooShort };
   }
 
   async createRideForPassenger(
@@ -233,7 +278,9 @@ export class RidesService implements OnModuleDestroy {
         ? new Prisma.Decimal(data.estimatedPrice)
         : suggestedPrice;
 
-    const ride = await this.prisma.$transaction(async (tx) => {
+    // Serializable, so two passengers cannot both take the last of the free
+    // ride budget; the loser of such a race is simply run again.
+    const ride = await withSerializableRetry(() => this.prisma.$transaction(async (tx) => {
       const existingActiveRide = await tx.ride.findFirst({
         where: {
           passengerId: passengerProfile.id,
@@ -247,6 +294,17 @@ export class RidesService implements OnModuleDestroy {
       if (existingActiveRide) {
         throw new ConflictException('У вас уже есть активная поездка');
       }
+
+      const promo = await this.ridePromoService.decideOnCreate(
+        tx,
+        passengerProfile.id,
+        {
+          from: { lat: fromLat, lng: fromLng },
+          to: { lat: toLat, lng: toLng },
+          stops: data.stops,
+        },
+        Number(negotiatedPrice),
+      );
 
       const created = await tx.ride.create({
         data: {
@@ -264,6 +322,8 @@ export class RidesService implements OnModuleDestroy {
           comment: data.comment || null,
           paymentMethod: data.paymentMethod || 'CARD',
           estimatedPrice: negotiatedPrice,
+          promoState: promo?.promoState ?? null,
+          promoDiscount: promo?.promoDiscount ?? null,
         },
       });
 
@@ -288,7 +348,7 @@ export class RidesService implements OnModuleDestroy {
       return created;
     }, {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    }));
 
     const rideWithUsers = await this.loadRideRecord(ride.id);
     const ridePayload = {
@@ -479,9 +539,21 @@ export class RidesService implements OnModuleDestroy {
 
     this.clearOfferState(rideId);
 
+    // A free ride stays free up to the cap; a higher price only raises the
+    // passenger's part, unless the old price was under the cap.
+    const promoDiscount =
+      ride.promoState === 'FREE'
+        ? new Prisma.Decimal(
+            Math.min(
+              (await this.ridePromoService.getSettings()).freeRideCap,
+              newPrice,
+            ),
+          )
+        : undefined;
+
     await this.prisma.ride.update({
       where: { id: rideId },
-      data: { estimatedPrice: new Prisma.Decimal(newPrice) },
+      data: { estimatedPrice: new Prisma.Decimal(newPrice), promoDiscount },
     });
 
     const rideWithUsers = await this.loadRideRecord(rideId);
@@ -714,10 +786,31 @@ export class RidesService implements OnModuleDestroy {
       data.commissionAmount = commissionAmount;
     }
 
+    // Where the driver pressed "complete", for the promos' check that the
+    // ride really went to its destination. Only a fresh position counts: an
+    // old one (app paused, Redis restarted) would flag an honest ride.
+    const cachedLocation =
+      status === RideStatus.COMPLETED
+        ? await this.redisService
+            .getCachedLocation('driver', driverProfile.userId)
+            .catch(() => null)
+        : null;
+    const driverLocation =
+      cachedLocation &&
+      Date.now() - new Date(cachedLocation.updatedAt).getTime() <= 2 * 60 * 1000
+        ? { lat: cachedLocation.lat, lng: cachedLocation.lng }
+        : null;
+
+    let bonusAwarded = 0;
     const updated = await this.prisma.$transaction(async (tx) => {
       const lockedRide = await tx.ride.findUnique({
         where: { id: rideId },
-        include: { tariff: true },
+        include: {
+          tariff: true,
+          stops: true,
+          passenger: { select: { userId: true, user: { select: { pushToken: true } } } },
+          driver: { select: { userId: true, user: { select: { pushToken: true } } } },
+        },
       });
 
       if (!lockedRide) {
@@ -728,6 +821,34 @@ export class RidesService implements OnModuleDestroy {
         lockedRide.status === RideStatus.CANCELED
       ) {
         throw new ConflictException('Ride is already finished');
+      }
+
+      if (status === RideStatus.COMPLETED) {
+        const check = await this.ridePromoService.checkRide(
+          tx,
+          lockedRide,
+          driverLocation,
+          now,
+        );
+        const promo = await this.ridePromoService.settleOnComplete(
+          tx,
+          lockedRide,
+          Number(data.finalPrice),
+          check,
+        );
+        if (promo) {
+          data.promoState = promo.promoState;
+          data.promoDiscount = promo.promoDiscount;
+          data.promoFlag = promo.promoFlag;
+        }
+        const bonus = await this.ridePromoService.awardDriverBonus(
+          tx,
+          lockedRide,
+          check,
+          now,
+        );
+        data.driverBonusCounted = bonus.counted;
+        bonusAwarded = bonus.awarded;
       }
 
       const rideUpdate = await tx.ride.update({
@@ -761,6 +882,15 @@ export class RidesService implements OnModuleDestroy {
     await this.syncRideAssignments(rideWithUsers);
     this.ridesGateway.emitRideUpdated(rideWithUsers as any);
     await this.sendPassengerRideNotification(rideWithUsers);
+    if (bonusAwarded > 0) {
+      void this.notificationsService
+        .sendPush(rideWithUsers.driver?.user?.pushToken, {
+          title: `Бонус +${Math.round(bonusAwarded)} ₸`,
+          body: 'Начислен за поездку. Выплата на Kaspi в понедельник.',
+          data: { type: 'DRIVER_BONUS', rideId },
+        })
+        .catch(() => null);
+    }
 
     return updated;
   }
@@ -1167,9 +1297,18 @@ export class RidesService implements OnModuleDestroy {
     }
 
     if (ride.status === RideStatus.COMPLETED) {
+      let body = 'Спасибо за поездку! Ждем вас снова.';
+      if (ride.promoState === 'PAID_COUNTED') {
+        const promo = await this.ridePromoService
+          .getPassengerStatus(ride.passengerId)
+          .catch(() => null);
+        if (promo?.nextFree) {
+          body = `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸.`;
+        }
+      }
       await this.notificationsService.sendPush(pushToken, {
         title: 'Поездка завершена',
-        body: 'Спасибо за поездку! Ждем вас снова.',
+        body,
         data: { rideId: ride.id, status: ride.status },
       });
     }

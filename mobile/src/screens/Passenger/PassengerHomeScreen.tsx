@@ -827,6 +827,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           visible
           rideId={finishedRide.id}
           finalPrice={finishedRide.price}
+          discount={finishedRide.discount}
+          promoNote={finishedRide.promoNote}
           driverName={finishedRide.driverName}
           onClose={() => setFinishedRide(null)}
         />

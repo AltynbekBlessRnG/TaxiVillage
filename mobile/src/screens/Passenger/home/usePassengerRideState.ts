@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ridePayment } from '../../../utils/ridePromo';
 import { apiClient } from '../../../api/client';
 import { loadAuth } from '../../../storage/authStorage';
 import { createRidesSocket } from '../../../api/socket';
@@ -16,16 +17,39 @@ const ACTIVE_RIDE_STATUSES = [
 // The driver can change the price when finishing, so the copy of the ride we
 // are holding still carries the estimate. Read it back before the state is
 // cleared, and fall back to no figure at all rather than showing a stale one.
-export type FinishedRide = { id: string; price: number | null; driverName: string };
+export type FinishedRide = {
+  id: string;
+  price: number | null;
+  driverName: string;
+  /** What the free ride promo took off the price. */
+  discount?: number;
+  /** The promo line under the price, if any. */
+  promoNote?: string | null;
+};
 
 async function loadFinishedRide(rideId: string): Promise<FinishedRide> {
   try {
     const res = await apiClient.get(`/rides/${rideId}`);
     const price = Number(res.data?.finalPrice ?? res.data?.estimatedPrice ?? 0);
+    const payment = ridePayment(res.data);
+    let promoNote: string | null = null;
+    if (payment.isFree) {
+      promoNote = payment.toPay === 0 ? 'Бесплатно по акции' : `Скидка по акции ${payment.discount} ₸`;
+    } else if (res.data?.promoState === 'PAID_COUNTED') {
+      const promo = await apiClient
+        .get('/promo/free-rides')
+        .then((r) => r.data)
+        .catch(() => null);
+      if (promo?.nextFree) {
+        promoNote = `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸`;
+      }
+    }
     return {
       id: rideId,
       price: Number.isFinite(price) && price > 0 ? Math.round(price) : null,
       driverName: res.data?.driver?.fullName || 'Водитель',
+      discount: payment.discount,
+      promoNote,
     };
   } catch {
     return { id: rideId, price: null, driverName: 'Водитель' };

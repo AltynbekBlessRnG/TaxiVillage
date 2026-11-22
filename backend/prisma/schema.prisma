@@ -105,6 +105,8 @@ model DriverProfile {
   intercityTrips IntercityTrip[] @relation("DriverIntercityTrips")
   foodDeliveries FoodOrder[] @relation("DriverFoodDeliveries")
   documents    DriverDocument[]
+  promoPayouts RidePromoPayout[]
+  bonuses      DriverBonus[]
 }
 
 /// Заведение / merchant profile
@@ -227,8 +229,107 @@ model Ride {
   commissionAmount Decimal?        @db.Decimal(10, 2)
   driverRating     Int?
 
+  /// "Every second ride free" promo. FREE is set when the ride is created,
+  /// the rest when it is completed; null means the ride is outside the promo.
+  promoState       RidePromoState?
+  /// What the promo paid instead of the passenger; Zhetysu Go owes it to the driver.
+  promoDiscount    Decimal?        @db.Decimal(10, 2)
+  /// Why an anti-abuse check failed, shown to the admin.
+  promoFlag        String?
+  promoPayoutId    String?
+  promoPayout      RidePromoPayout? @relation(fields: [promoPayoutId], references: [id])
+  /// Passed the abuse checks and counts towards the driver's daily bonus.
+  driverBonusCounted Boolean       @default(false)
+  driverBonuses    DriverBonus[]
+
   statusHistory    RideStatusHistory[]
   messages        ChatMessage[]
+
+  @@index([passengerId, promoState])
+  @@index([driverId, promoState])
+}
+
+enum RidePromoState {
+  /// A completed paid ride that unlocks the next free one.
+  PAID_COUNTED
+  /// A completed paid ride that failed a check and unlocks nothing.
+  PAID_SKIPPED
+  /// Promised free when ordered and not completed yet.
+  FREE
+  /// Completed free ride; the driver is owed promoDiscount.
+  FREE_DONE
+  /// Completed free ride that failed a check; waits for the admin.
+  FREE_REVIEW
+  /// The admin refused to compensate the driver.
+  FREE_REJECTED
+}
+
+/// Settings of the free ride promo; a single row with id "free-ride".
+model RidePromoSettings {
+  id           String    @id @default("free-ride")
+  updatedAt    DateTime  @updatedAt
+  enabled      Boolean   @default(false)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  freeRideCap  Decimal   @default(500) @db.Decimal(10, 2)
+  maxFreeRides Int       @default(5)
+  totalBudget  Decimal   @default(150000) @db.Decimal(10, 2)
+  weeklyBudget Decimal   @default(37500) @db.Decimal(10, 2)
+}
+
+/// A Kaspi transfer to a driver that settled their free ride compensation.
+model RidePromoPayout {
+  id        String        @id @default(cuid())
+  createdAt DateTime      @default(now())
+  driverId  String
+  driver    DriverProfile @relation(fields: [driverId], references: [id])
+  amount    Decimal       @db.Decimal(10, 2)
+  note      String?
+  rides     Ride[]
+  bonuses   DriverBonus[]
+
+  @@index([driverId, createdAt])
+}
+
+/// Settings of the driver bonus; a single row with id "driver-bonus".
+model DriverBonusSettings {
+  id               String    @id @default("driver-bonus")
+  updatedAt        DateTime  @updatedAt
+  enabled          Boolean   @default(false)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  perRide          Decimal   @default(200) @db.Decimal(10, 2)
+  maxRidesPerDay   Int       @default(6)
+  dailyTarget      Int       @default(20)
+  dailyTargetBonus Decimal   @default(2500) @db.Decimal(10, 2)
+  totalBudget      Decimal   @default(120000) @db.Decimal(10, 2)
+  weeklyBudget     Decimal   @default(30000) @db.Decimal(10, 2)
+}
+
+enum DriverBonusKind {
+  /// For one ride, up to maxRidesPerDay a day.
+  RIDE
+  /// For reaching dailyTarget rides in a day.
+  DAILY_TARGET
+}
+
+/// Money Zhetysu Go owes a driver for the bonus; paid on Kaspi with the promo payouts.
+model DriverBonus {
+  id        String           @id @default(cuid())
+  createdAt DateTime         @default(now())
+  /// "ride:<rideId>" or "daily:<driverId>:<yyyy-mm-dd>", so nothing is paid twice.
+  key       String           @unique
+  driverId  String
+  driver    DriverProfile    @relation(fields: [driverId], references: [id])
+  kind      DriverBonusKind
+  rideId    String?
+  ride      Ride?            @relation(fields: [rideId], references: [id])
+  amount    Decimal          @db.Decimal(10, 2)
+  payoutId  String?
+  payout    RidePromoPayout? @relation(fields: [payoutId], references: [id])
+
+  @@index([driverId, createdAt])
+  @@index([createdAt])
 }
 
 /// Остановка поездки

@@ -54,6 +54,7 @@ export class TariffsService {
       pricePerKm?: number;
       pricePerMinute?: number;
       isActive?: boolean;
+      systemCommissionPercent?: number;
     },
   ) {
     const existing = await this.prisma.tariff.findUnique({ where: { id } });
@@ -68,6 +69,9 @@ export class TariffsService {
       updateData.pricePerMinute = new Prisma.Decimal(data.pricePerMinute);
     }
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
+    if (data.systemCommissionPercent !== undefined) {
+      updateData.systemCommissionPercent = data.systemCommissionPercent;
+    }
     return this.prisma.tariff.update({
       where: { id },
       data: updateData,

@@ -1,0 +1,130 @@
+import { RideStatus } from '@prisma/client';
+import { RidePromoService } from '../src/ride-promo/ride-promo.service';
+import {
+  authHeader,
+  buildPhone,
+  createE2eApp,
+  createTaxiRide,
+  E2eAppContext,
+  makeReadyTaxiDriver,
+  resetDatabase,
+  resetRedis,
+  seedVerifiedUserWithAccessToken,
+} from './e2e/helpers';
+
+describe('Launch promos E2E', () => {
+  let ctx: E2eAppContext;
+
+  beforeAll(async () => {
+    ctx = await createE2eApp();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(ctx.prisma);
+    await resetRedis(ctx.redis);
+    await ctx.prisma.ridePromoSettings.create({
+      data: { id: 'free-ride', enabled: true, startsAt: new Date(Date.now() - 60_000) },
+    });
+    await ctx.prisma.driverBonusSettings.create({
+      data: { id: 'driver-bonus', enabled: true, startsAt: new Date(Date.now() - 60_000) },
+    });
+  });
+
+  afterAll(async () => {
+    await ctx?.app?.close();
+  });
+
+  async function seed() {
+    const base = Date.now() % 9000;
+    const passenger = await seedVerifiedUserWithAccessToken(ctx.app, {
+      phone: buildPhone(base),
+      role: 'PASSENGER',
+      fullName: 'Promo Passenger',
+    });
+    const driver = await seedVerifiedUserWithAccessToken(ctx.app, {
+      phone: buildPhone(base + 1),
+      role: 'DRIVER',
+      fullName: 'Promo Driver',
+    });
+    await makeReadyTaxiDriver(ctx.prisma, driver.user.id, 'Promo Driver');
+    return { passenger, driver };
+  }
+
+  /** Accepts, drives and completes a ride that lasted ten minutes. */
+  async function driveToEnd(rideId: string, driverToken: string) {
+    const accept = await ctx.http.post(`/api/rides/${rideId}/accept`).set(authHeader(driverToken));
+    expect(accept.status).toBe(201);
+    for (const status of [RideStatus.DRIVER_ARRIVED, RideStatus.IN_PROGRESS]) {
+      const res = await ctx.http
+        .post(`/api/rides/${rideId}/status`)
+        .set(authHeader(driverToken))
+        .send({ status });
+      expect(res.status).toBe(201);
+    }
+    await ctx.prisma.ride.update({
+      where: { id: rideId },
+      data: { startedAt: new Date(Date.now() - 10 * 60_000) },
+    });
+    const done = await ctx.http
+      .post(`/api/rides/${rideId}/complete`)
+      .set(authHeader(driverToken))
+      .send({});
+    expect(done.status).toBe(201);
+    return ctx.prisma.ride.findUniqueOrThrow({ where: { id: rideId } });
+  }
+
+  it('makes every second completed ride free and owes the driver for it', async () => {
+    const { passenger, driver } = await seed();
+
+    const first = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(first.promoState).toBeNull();
+    expect((await driveToEnd(first.id, driver.accessToken)).promoState).toBe('PAID_COUNTED');
+
+    const status = await ctx.http.get('/api/promo/free-rides').set(authHeader(passenger.accessToken));
+    expect(status.body).toMatchObject({ active: true, nextFree: true, freeLeft: 5 });
+
+    const second = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(second.promoState).toBe('FREE');
+    expect(Number(second.promoDiscount)).toBe(500);
+    const settled = await driveToEnd(second.id, driver.accessToken);
+    expect(settled.promoState).toBe('FREE_DONE');
+
+    const third = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(third.promoState).toBeNull();
+
+    const summary = await ctx.http
+      .get('/api/drivers/promo-payouts')
+      .set(authHeader(driver.accessToken));
+    // 500 for the free ride plus 200 bonus for each of the two rides.
+    expect(summary.body.due).toBe(900);
+    expect(summary.body.bonus).toMatchObject({ ridesToday: 2, earnedToday: 400 });
+
+    const promo = ctx.app.get(RidePromoService);
+    const driverProfile = await ctx.prisma.driverProfile.findUniqueOrThrow({
+      where: { userId: driver.user.id },
+    });
+    const payout = await promo.createPayout(driverProfile.id);
+    expect(payout).toMatchObject({ amount: 900, rides: 1, bonuses: 2 });
+    const after = await ctx.http
+      .get('/api/drivers/promo-payouts')
+      .set(authHeader(driver.accessToken));
+    expect(after.body).toMatchObject({ due: 0, paidTotal: 900 });
+  });
+
+  it('does not unlock a free ride by cancelling, and keeps an earned one through a cancel', async () => {
+    const { passenger, driver } = await seed();
+
+    const cancelled = await createTaxiRide(ctx.http, passenger.accessToken);
+    await ctx.http.post(`/api/rides/${cancelled.id}/cancel`).set(authHeader(passenger.accessToken));
+    const next = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(next.promoState).toBeNull();
+    await driveToEnd(next.id, driver.accessToken);
+
+    const free = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(free.promoState).toBe('FREE');
+    await ctx.http.post(`/api/rides/${free.id}/cancel`).set(authHeader(passenger.accessToken));
+
+    const stillFree = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(stillFree.promoState).toBe('FREE');
+  });
+});

@@ -17,6 +17,9 @@ interface RideCompletionModalProps {
   onClose: () => void;
   rideId: string;
   finalPrice: number | null;
+  /** Taken off by the free ride promo; the passenger pays the rest. */
+  discount?: number;
+  promoNote?: string | null;
   driverName: string;
   onRatingSubmitted?: () => void;
 }
@@ -26,6 +29,8 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
   onClose,
   rideId,
   finalPrice,
+  discount = 0,
+  promoNote = null,
   driverName,
   onRatingSubmitted,
 }) => {
@@ -75,7 +80,13 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
 
           {/* Заголовок и Цена */}
           <Text style={styles.modalTitle}>Поездка завершена</Text>
-          {finalPrice ? <Text style={styles.priceText}>{finalPrice} ₸</Text> : null}
+          {finalPrice ? (
+            <Text style={styles.priceText}>
+              {Math.max(0, finalPrice - discount)} ₸
+              {discount > 0 ? <Text style={styles.priceOld}>  {finalPrice} ₸</Text> : null}
+            </Text>
+          ) : null}
+          {promoNote ? <Text style={styles.promoNote}>{promoNote}</Text> : null}
           
           {/* Инфо о водителе */}
           <View style={styles.driverBox}>
@@ -182,6 +193,20 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: 8,
     textAlign: 'center',
+  },
+  priceOld: {
+    color: colors.textTertiary,
+    fontSize: 16,
+    fontWeight: '700',
+    textDecorationLine: 'line-through',
+  },
+  promoNote: {
+    color: colors.successText,
+    fontSize: 14,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: -8,
+    marginBottom: 16,
   },
   priceText: {
     fontSize: 36,

@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, RoundIcon } from '../Sheet/SheetParts';
 import { colors } from '../../theme/colors';
+import { ridePayment } from '../../utils/ridePromo';
 
 interface DriverStatusSheetProps {
   isOnline: boolean;
@@ -339,6 +340,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
           0,
       ),
     );
+    const ridePromo = currentRide ? ridePayment(currentRide) : null;
     const routePoints: Array<{ label: string; address: string; color: string; landmark?: boolean }> = currentRide
       ? [
           {
@@ -415,6 +417,18 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               {price} ₸
             </Text>
           </View>
+
+          {ridePromo?.isFree ? (
+            <View style={styles.promoBanner} accessible>
+              <Ionicons name="gift" size={18} color={colors.successText} />
+              <Text style={styles.promoBannerText}>
+                Возьмите с клиента {ridePromo.toPay} ₸
+                <Text style={styles.promoBannerSub}>
+                  {'\n'}Бесплатная поездка: {ridePromo.discount} ₸ вам переведёт Zhetysu Go
+                </Text>
+              </Text>
+            </View>
+          ) : null}
 
           {primaryAction ? (
             <TouchableOpacity
@@ -827,6 +841,20 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: '700',
   },
+  promoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: colors.successSurface,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+  },
+  promoBannerText: { flex: 1, color: colors.successText, fontSize: 16, fontWeight: '900' },
+  promoBannerSub: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
   activePrice: {
     color: colors.infoText,
     fontSize: 26,

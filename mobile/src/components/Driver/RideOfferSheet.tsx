@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors } from '../../theme/colors';
 import { alertNewOffer, alertOfferEnding, stopOfferAlert } from '../../utils/offerAlert';
+import { ridePayment, type RidePromoState } from '../../utils/ridePromo';
 
 /** The second reminder, while there is still time to read and tap. */
 const HURRY_AT_SECONDS = 8;
@@ -33,6 +34,8 @@ interface RideOffer {
   comment?: string;
   stops?: Array<{ address: string }>;
   estimatedPrice?: number;
+  promoState?: RidePromoState | null;
+  promoDiscount?: number | string | null;
   hasRoute?: boolean;
   pickupLocationPrecision?: 'EXACT' | 'LANDMARK_TEXT';
   dropoffLocationPrecision?: 'EXACT' | 'LANDMARK_TEXT';
@@ -139,6 +142,7 @@ export const RideOfferSheet: React.FC<Props> = ({
   if (!offer) return null;
 
   const price = offer.estimatedPrice ? Math.round(offer.estimatedPrice) : '—';
+  const payment = ridePayment(offer);
   const accentColor = variant === 'courier' ? colors.warning : colors.info;
   const urgent = secondsLeft <= 10;
 
@@ -163,6 +167,15 @@ export const RideOfferSheet: React.FC<Props> = ({
             {price} ₸
           </Animated.Text>
         </View>
+
+        {payment.isFree ? (
+          <View style={styles.promoRow}>
+            <Ionicons name="gift" size={16} color={colors.successText} />
+            <Text style={styles.promoText}>
+              Для клиента бесплатно до {payment.discount} ₸. Эти деньги вам переведёт Zhetysu Go
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.timerRow}>
           <View style={styles.timerTrack}>
@@ -290,6 +303,19 @@ const styles = StyleSheet.create({
   },
   newOrderText: { color: colors.text, fontSize: 22, fontWeight: '900' },
   priceText: { color: colors.info, fontSize: 32, fontWeight: '900' },
+  promoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: colors.successSurface,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+  },
+  promoText: { flex: 1, color: colors.successText, fontSize: 13, fontWeight: '700' },
   timerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   timerTrack: {
     flex: 1,

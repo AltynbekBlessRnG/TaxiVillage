@@ -25,9 +25,78 @@ type TopUpInfo = {
   transferComment?: string;
 };
 
+/** Free ride promo money Zhetysu Go owes the driver. */
+type PromoPayouts = {
+  due: number;
+  underReview: number;
+  paidTotal: number;
+  rides: Array<{
+    id: string;
+    finishedAt: string | null;
+    toAddress: string;
+    promoState: 'FREE_DONE' | 'FREE_REVIEW' | 'FREE_REJECTED';
+    promoDiscount: number;
+    promoPayoutId: string | null;
+  }>;
+  /** Today's ride bonus; null while the bonus is off. Missing on an older server. */
+  bonus?: {
+    perRide: number;
+    maxRidesPerDay: number;
+    dailyTarget: number;
+    dailyTargetBonus: number;
+    ridesToday: number;
+    earnedToday: number;
+    weekPoolLeft: number;
+    endsAt: string | null;
+  } | null;
+};
+
+const PROMO_RIDE_STATUS: Record<PromoPayouts['rides'][number]['promoState'], string> = {
+  FREE_DONE: 'к выплате',
+  FREE_REVIEW: 'на проверке',
+  FREE_REJECTED: 'отказано',
+};
+
+const BonusCard: React.FC<{ bonus: NonNullable<PromoPayouts['bonus']> }> = ({ bonus }) => {
+  const paidRides = Math.min(bonus.ridesToday, bonus.maxRidesPerDay);
+  const toTarget = Math.max(0, bonus.dailyTarget - bonus.ridesToday);
+  const targetShare = bonus.dailyTarget > 0 ? Math.min(1, bonus.ridesToday / bonus.dailyTarget) : 0;
+  return (
+    <View style={styles.card} accessible>
+      <Text style={styles.label}>Бонус сегодня</Text>
+      <Text style={styles.promoDue}>+{Math.round(bonus.earnedToday)} ₸</Text>
+      <Text style={styles.bonusLine}>
+        +{Math.round(bonus.perRide)} ₸ за поездку: {paidRides} из {bonus.maxRidesPerDay}
+      </Text>
+      {bonus.dailyTarget > 0 ? (
+        <>
+          <Text style={styles.bonusLine}>
+            {toTarget === 0
+              ? `+${Math.round(bonus.dailyTargetBonus)} ₸ за ${bonus.dailyTarget} поездок получен`
+              : `+${Math.round(bonus.dailyTargetBonus)} ₸ за ${bonus.dailyTarget} поездок: осталось ${toTarget}`}
+          </Text>
+          <View style={styles.bonusTrack}>
+            <View style={[styles.bonusFill, { width: `${Math.round(targetShare * 100)}%` }]} />
+          </View>
+          <Text style={styles.bonusCount}>
+            {bonus.ridesToday} из {bonus.dailyTarget} поездок
+          </Text>
+        </>
+      ) : null}
+      <Text style={styles.promoNote}>
+        {bonus.weekPoolLeft > 0
+          ? `В общем фонде на эту неделю осталось ${Math.round(bonus.weekPoolLeft)} ₸`
+          : 'Фонд бонусов на эту неделю закончился, новый с понедельника'}
+        . Засчитываются поездки с адресами на карте, от 3 минут и от 500 м
+      </Text>
+    </View>
+  );
+};
+
 export const DriverBalanceScreen: React.FC<Props> = () => {
   const [loading, setLoading] = useState(true);
   const [topUpInfo, setTopUpInfo] = useState<TopUpInfo | null>(null);
+  const [promo, setPromo] = useState<PromoPayouts | null>(null);
   const [modal, setModal] = useState({ visible: false, title: '', message: '' });
   const [copied, setCopied] = useState<'kaspi' | 'comment' | null>(null);
 
@@ -48,8 +117,13 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await apiClient.get('/drivers/top-up-info');
+      const [response, promoResponse] = await Promise.all([
+        apiClient.get('/drivers/top-up-info'),
+        // An older server has no promo; the screen works without it.
+        apiClient.get('/drivers/promo-payouts').catch(() => null),
+      ]);
       setTopUpInfo(response.data);
+      setPromo(promoResponse?.data ?? null);
     } catch (error: any) {
       const message = error?.response?.data?.message || 'Не удалось загрузить баланс';
       setModal({
@@ -100,6 +174,44 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
             </Text>
           </View>
         </View>
+
+        {promo?.bonus ? <BonusCard bonus={promo.bonus} /> : null}
+
+        {promo && (promo.due > 0 || promo.underReview > 0 || promo.rides.length > 0) ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>К выплате: бонусы и бесплатные поездки</Text>
+            <Text style={styles.promoDue}>{Math.round(promo.due)} ₸</Text>
+            <Text style={styles.promoNote}>
+              Переводим на ваш Kaspi по понедельникам
+              {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
+              {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
+            </Text>
+            {promo.rides.slice(0, 5).map((ride) => (
+              <View key={ride.id} style={[styles.promoRide, styles.stepDivider]}>
+                <View style={styles.flex}>
+                  <Text style={styles.promoRideAddress} numberOfLines={1}>
+                    {ride.toAddress}
+                  </Text>
+                  <Text style={styles.promoRideMeta}>
+                    {ride.finishedAt
+                      ? new Date(ride.finishedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+                      : ''}
+                    {' · '}
+                    {ride.promoPayoutId ? 'выплачено' : PROMO_RIDE_STATUS[ride.promoState]}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.promoRideSum,
+                    ride.promoState === 'FREE_REJECTED' && styles.promoRideSumRejected,
+                  ]}
+                >
+                  {Math.round(ride.promoDiscount)} ₸
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         <Text style={styles.section}>{topUpInfo?.title || 'Пополнить через Kaspi'}</Text>
         <View style={[styles.card, styles.steps]}>
@@ -187,5 +299,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   copyAccent: { backgroundColor: colors.accent },
+  bonusLine: { color: colors.text, fontSize: 14, fontWeight: '700', marginTop: 8 },
+  bonusTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.sheetRaised,
+    marginTop: 8,
+    overflow: 'hidden',
+  },
+  bonusFill: { height: 8, borderRadius: 4, backgroundColor: colors.successBright },
+  bonusCount: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '600', marginTop: 4 },
+  promoDue: { color: colors.successText, fontSize: 32, fontWeight: '900', marginTop: 2 },
+  promoNote: { color: colors.sheetTextSecondary, fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },
+  promoRide: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  promoRideAddress: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  promoRideMeta: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  promoRideSum: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  promoRideSumRejected: { color: colors.textTertiary, textDecorationLine: 'line-through' },
   note: { color: colors.sheetTextSecondary, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
 });

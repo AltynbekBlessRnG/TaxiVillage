@@ -4,6 +4,7 @@ import { RidesService } from './rides.service';
 import { RidesController } from './rides.controller';
 import { RidesGateway } from './rides.gateway';
 import { NotificationsModule } from '../notifications/notifications.module'; 
+import { RidePromoModule } from '../ride-promo/ride-promo.module';
 import { getRequiredEnv } from '../common/required-env';
 
 @Module({
@@ -13,6 +14,7 @@ import { getRequiredEnv } from '../common/required-env';
       signOptions: { expiresIn: '15m' },
     }),
     NotificationsModule, 
+    RidePromoModule,
   ],
   providers: [RidesService, RidesGateway],
   controllers: [RidesController],

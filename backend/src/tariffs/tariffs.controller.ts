@@ -7,7 +7,7 @@ import {
   Param,
   UseGuards,
 } from '@nestjs/common';
-import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
@@ -62,6 +62,14 @@ class UpdateTariffDto {
   @IsBoolean()
   @Type(() => Boolean)
   isActive?: boolean;
+
+  /** Taken from the driver's balance on every completed ride; 0 turns it off. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  systemCommissionPercent?: number;
 }
 
 @Controller('tariffs')

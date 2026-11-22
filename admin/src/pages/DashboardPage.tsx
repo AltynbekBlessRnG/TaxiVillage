@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminAuthSession, clearAdminAuth, createAdminClient, saveAdminAuth } from '../auth';
 import { API_URL } from '../api/config';
+import { RidePromoPanel } from './RidePromoPanel';
 
 interface Props {
   session: AdminAuthSession;
@@ -53,6 +54,7 @@ interface Tariff {
   baseFare: number | string;
   pricePerKm: number | string;
   pricePerMinute: number | string | null;
+  systemCommissionPercent: number;
   isActive: boolean;
 }
 
@@ -65,6 +67,7 @@ type Tab =
   | 'merchants'
   | 'foodOrders'
   | 'promos'
+  | 'ridePromo'
   | 'economics'
   | 'problems';
 
@@ -270,6 +273,26 @@ export const DashboardPage: React.FC<Props> = ({
     loadPromoCodes,
   ]);
 
+  const changeCommission = async (tariff: Tariff) => {
+    const value = window.prompt(
+      `Комиссия с водителя за поездку по тарифу «${tariff.name}», %. 0 — без комиссии`,
+      String(tariff.systemCommissionPercent),
+    );
+    if (value == null) return;
+    const percent = Number(value);
+    if (!Number.isInteger(percent) || percent < 0 || percent > 50) {
+      window.alert('Введите целое число от 0 до 50');
+      return;
+    }
+    try {
+      await client.patch(`/tariffs/${tariff.id}`, { systemCommissionPercent: percent });
+      await loadTariffs();
+    } catch (error: any) {
+      const message = error?.response?.data?.message || 'Не удалось сохранить комиссию';
+      window.alert(Array.isArray(message) ? message.join(', ') : String(message));
+    }
+  };
+
   const createMerchant = async () => {
     const phone = window.prompt('Телефон партнёра в международном формате');
     if (!phone) return;
@@ -460,6 +483,7 @@ export const DashboardPage: React.FC<Props> = ({
           <button className={tab === 'tariffs' ? 'active' : ''} onClick={() => setTab('tariffs')}>💰 Тарифы</button>
           <button className={tab === 'merchants' ? 'active' : ''} onClick={() => setTab('merchants')}>🏪 Заведения</button>
           <button className={tab === 'foodOrders' ? 'active' : ''} onClick={() => setTab('foodOrders')}>🍽 Заказы еды</button>
+          <button className={tab === 'ridePromo' ? 'active' : ''} onClick={() => setTab('ridePromo')}>🎁 Акции</button>
           <button className={tab === 'promos' ? 'active' : ''} onClick={() => setTab('promos')}>🎟 Промокоды</button>
           <button className={tab === 'economics' ? 'active' : ''} onClick={() => setTab('economics')}>📈 Экономика еды</button>
           <button className={tab === 'problems' ? 'active' : ''} onClick={() => setTab('problems')}>⚠️ Проблемы</button>
@@ -617,8 +641,23 @@ export const DashboardPage: React.FC<Props> = ({
             {/* ... (код тарифов остается прежним) ... */}
             <p style={{color: '#94A3B8'}}>Управление тарифами доступно ниже</p>
             <table className="table">
-              <thead><tr><th>Название</th><th>Посадка</th><th>₽/км</th><th>Активен</th></tr></thead>
-              <tbody>{tariffs.map((t) => (<tr key={t.id}><td>{t.name}</td><td>{Number(t.baseFare)}</td><td>{Number(t.pricePerKm)}</td><td>{t.isActive ? 'Да' : 'Нет'}</td></tr>))}</tbody>
+              <thead><tr><th>Название</th><th>Посадка</th><th>₸/км</th><th>Комиссия</th><th>Активен</th><th></th></tr></thead>
+              <tbody>
+                {tariffs.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.name}</td>
+                    <td>{Number(t.baseFare)}</td>
+                    <td>{Number(t.pricePerKm)}</td>
+                    <td><strong>{t.systemCommissionPercent}%</strong></td>
+                    <td>{t.isActive ? 'Да' : 'Нет'}</td>
+                    <td>
+                      <button className="button" onClick={() => void changeCommission(t)}>
+                        Изменить комиссию
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </section>
         )}
@@ -779,6 +818,8 @@ export const DashboardPage: React.FC<Props> = ({
             </div>
           </section>
         )}
+
+        {tab === 'ridePromo' && <RidePromoPanel client={client} />}
 
         {tab === 'promos' && (
           <section className="card">

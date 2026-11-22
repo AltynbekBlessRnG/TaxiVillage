@@ -84,8 +84,13 @@ export const ConfirmationSheet: React.FC<Props> = ({
       return serviceType === 'courier' ? ['78%'] : ['72%'];
     }
 
-    return serviceType === 'courier' ? ['52%'] : ['44%'];
-  }, [isKeyboardVisible, serviceType]);
+    if (serviceType === 'courier') {
+      return ['52%'];
+    }
+    // The promo card adds a row; without the extra room it pushes the order
+    // button under the bottom edge.
+    return [rideQuote?.promo?.active ? '52%' : '44%'];
+  }, [isKeyboardVisible, serviceType, rideQuote?.promo?.active]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -117,6 +122,48 @@ export const ConfirmationSheet: React.FC<Props> = ({
     const floor = rideQuote?.minPrice ?? PRICE_STEP;
     setPrice(String(Math.max(floor, current + delta)));
   };
+
+  const promo = rideQuote?.promo;
+  const promoLine = useMemo(() => {
+    if (!promo?.active) {
+      return null;
+    }
+    if (promo.nextFree) {
+      const offered = parseInt(price, 10) || rideQuote?.suggestedPrice || 0;
+      const discount = Math.min(promo.cap, offered);
+      const toPay = Math.max(0, offered - discount);
+      return {
+        free: true,
+        title: toPay === 0 ? 'Эта поездка бесплатная' : `Скидка ${discount} ₸`,
+        body:
+          toPay === 0
+            ? `Водителю платить не нужно. Бесплатных осталось: ${promo.freeLeft} из ${promo.maxFree}`
+            : `Водителю к оплате ${toPay} ₸. Бесплатно до ${promo.cap} ₸`,
+      };
+    }
+    if (promo.routeTooShort) {
+      return {
+        free: false,
+        title: 'Короткая поездка не бесплатная',
+        body: 'Бесплатной может быть поездка от 500 м. Бесплатная останется на следующую',
+      };
+    }
+    if (promo.budgetExhausted) {
+      return {
+        free: false,
+        title: 'Бесплатные поездки на эту неделю закончились',
+        body: 'Ваша бесплатная поездка не сгорит, пока идёт акция',
+      };
+    }
+    if (promo.freeLeft > 0) {
+      return {
+        free: false,
+        title: 'Следующая поездка будет бесплатной',
+        body: `Доедьте до конца, и следующая бесплатно до ${promo.cap} ₸`,
+      };
+    }
+    return null;
+  }, [promo, price, rideQuote?.suggestedPrice]);
 
   const handleSaveComment = () => {
     setComment(tempComment);
@@ -316,6 +363,26 @@ export const ConfirmationSheet: React.FC<Props> = ({
               ) : null}
             </View>
 
+            {serviceType === 'taxi' && promoLine ? (
+              <View
+                style={[styles.promoCard, promoLine.free && styles.promoCardFree]}
+                accessible
+                accessibilityLabel={`${promoLine.title}. ${promoLine.body}`}
+              >
+                <Ionicons
+                  name={promoLine.free ? 'gift' : 'gift-outline'}
+                  size={20}
+                  color={promoLine.free ? colors.successText : colors.textSecondary}
+                />
+                <View style={styles.promoTextBox}>
+                  <Text style={[styles.promoTitle, promoLine.free && styles.promoTitleFree]}>
+                    {promoLine.title}
+                  </Text>
+                  <Text style={styles.promoBody}>{promoLine.body}</Text>
+                </View>
+              </View>
+            ) : null}
+
             <TouchableOpacity style={styles.finalBtn} onPress={onOrder} disabled={loading}>
               {loading ? (
                 <ActivityIndicator color={colors.textInverse} />
@@ -443,6 +510,26 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 2,
   },
+  promoCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  promoCardFree: {
+    backgroundColor: colors.successSurface,
+    borderColor: colors.successBorder,
+  },
+  promoTextBox: { flex: 1 },
+  promoTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  promoTitleFree: { color: colors.successText },
+  promoBody: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 2 },
   divider: { height: 1, backgroundColor: colors.surfaceRaised, marginHorizontal: 10 },
   courierFields: { marginTop: 14, gap: 10 },
   courierRow: { flexDirection: 'row', gap: 10 },
