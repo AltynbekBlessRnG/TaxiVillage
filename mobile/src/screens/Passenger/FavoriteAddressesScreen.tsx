@@ -18,8 +18,10 @@ import { apiClient } from '../../api/client';
 import {
   formatGooglePredictionAddress,
   getGooglePlaceDetails,
+  placeIdForPoint,
   searchGooglePlaces,
 } from '../../utils/googleMaps';
+import { searchPlaces } from '../../api/places';
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
@@ -86,8 +88,22 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     const timeoutId = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const results = await searchGooglePlaces(query);
-        setSearchResults(results);
+        // The village directory first ("больница", "базар"), then addresses.
+        const [local, addresses] = await Promise.all([
+          searchPlaces(query),
+          searchGooglePlaces(query).catch(() => [] as GooglePlacePrediction[]),
+        ]);
+        setSearchResults([
+          ...local.slice(0, 5).map((place) => ({
+            description: place.name,
+            place_id: placeIdForPoint(place.lat, place.lng),
+            structured_formatting: {
+              main_text: place.name,
+              secondary_text: place.categoryLabel || undefined,
+            },
+          })),
+          ...addresses,
+        ]);
       } catch {
         setSearchResults([]);
       } finally {

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PlaceKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { categoryLabel, rankPlaces } from './place-search';
+
+/** The directory changes rarely; re-reading it once a few minutes is plenty. */
+const SEARCH_CACHE_MS = 5 * 60 * 1000;
 
 /** How close a POI has to be before we name it instead of the street. */
 const POI_NAMING_RADIUS_M = 150;
@@ -39,6 +43,8 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
 
 @Injectable()
 export class PlacesService {
+  private searchCache: { at: number; places: Awaited<ReturnType<PlacesService['loadSearchable']>> } | null = null;
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -75,22 +81,34 @@ export class PlacesService {
     };
   }
 
-  async search(query: string, limit = 10) {
+  /**
+   * Finds places by name, by what kind of place they are ("больница",
+   * "базар", "мектеп"), with typos and Latin typing forgiven, nearest first
+   * among equals.
+   */
+  async search(query: string, near?: { lat: number; lng: number }, limit = 10) {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       return [];
     }
+    const places = await this.searchablePlaces();
+    return rankPlaces(places, trimmed, near, Math.min(limit, 25)).map((place) => ({
+      ...place,
+      categoryLabel: categoryLabel(place.category),
+    }));
+  }
 
+  private async searchablePlaces() {
+    if (!this.searchCache || Date.now() - this.searchCache.at > SEARCH_CACHE_MS) {
+      this.searchCache = { at: Date.now(), places: await this.loadSearchable() };
+    }
+    return this.searchCache.places;
+  }
+
+  private loadSearchable() {
     return this.prisma.place.findMany({
-      where: {
-        isActive: true,
-        OR: [
-          { name: { contains: trimmed, mode: 'insensitive' } },
-          { aliases: { has: trimmed.toLowerCase() } },
-        ],
-      },
-      orderBy: [{ kind: 'asc' }, { name: 'asc' }],
-      take: Math.min(limit, 25),
+      where: { isActive: true },
+      select: { id: true, name: true, aliases: true, kind: true, category: true, lat: true, lng: true },
     });
   }
 

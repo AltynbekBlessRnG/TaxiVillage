@@ -9,6 +9,11 @@ import { distanceMeters } from './map';
 // to Google exactly as before.
 const OSM_PLACE_PREFIX = 'osm:';
 
+/** A place id that carries its own coordinates; getGooglePlaceDetails reads it back. */
+export function placeIdForPoint(lat: number, lng: number) {
+  return `${OSM_PLACE_PREFIX}${lat},${lng}`;
+}
+
 interface OsmSuggestion {
   id: string;
   title: string;
@@ -193,7 +198,7 @@ export async function searchGooglePlaces(
     // details lookup below needs no second request.
     return results.map((item) => ({
       description: item.subtitle ? `${item.title}, ${item.subtitle}` : item.title,
-      place_id: `${OSM_PLACE_PREFIX}${item.lat},${item.lng}`,
+      place_id: placeIdForPoint(item.lat, item.lng),
       structured_formatting: { main_text: item.title, secondary_text: item.subtitle ?? undefined },
     }));
   } catch {

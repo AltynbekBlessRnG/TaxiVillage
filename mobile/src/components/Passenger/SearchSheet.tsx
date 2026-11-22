@@ -172,7 +172,7 @@ export const SearchSheet: React.FC<Props> = ({
       // extra wait. Google knows almost nothing about Usharal, so what the
       // village itself recorded is the better answer whenever it has one.
       const [localPlaces, googlePlaces] = await Promise.all([
-        searchPlaces(query),
+        searchPlaces(query, userLocation),
         searchGooglePlaces(query, userLocation).catch(() => [] as GooglePlacePrediction[]),
       ]);
 
@@ -181,7 +181,7 @@ export const SearchSheet: React.FC<Props> = ({
         description: place.name,
         structured_formatting: {
           main_text: place.name,
-          secondary_text: PLACE_KIND_LABELS[place.kind] ?? 'Место в Ушарале',
+          secondary_text: place.categoryLabel || PLACE_KIND_LABELS[place.kind] || 'Место в Ушарале',
         },
         localPlace: { lat: place.lat, lng: place.lng },
       }));

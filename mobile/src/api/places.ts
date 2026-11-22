@@ -25,6 +25,8 @@ export interface PlaceSuggestion {
   kind: PlaceKind;
   lat: number;
   lng: number;
+  /** "Больница", "Школа"... when the server knows the kind of place. */
+  categoryLabel?: string | null;
 }
 
 /** Nearest named landmark from our own village directory. */
@@ -42,10 +44,14 @@ export async function fetchNearestPlace(
   }
 }
 
-export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
+export async function searchPlaces(
+  query: string,
+  near?: { lat: number; lng: number } | null,
+): Promise<PlaceSuggestion[]> {
   try {
     const { data } = await apiClient.get<PlaceSuggestion[]>('/places/search', {
-      params: { q: query },
+      // The nearer of two schools comes first.
+      params: { q: query, ...(near ? { lat: near.lat, lng: near.lng } : {}) },
     });
     return Array.isArray(data) ? data : [];
   } catch {
