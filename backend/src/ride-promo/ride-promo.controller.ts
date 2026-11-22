@@ -122,11 +122,23 @@ class UpdateDriverBonusSettingsDto {
   @IsNumber()
   @Min(0)
   weeklyBudget?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minWithdrawal?: number;
 }
 
 class ReviewRideDto {
   @IsBoolean()
   approve!: boolean;
+}
+
+class WithdrawalDecisionDto {
+  @IsOptional()
+  @IsString()
+  note?: string;
 }
 
 class CreatePayoutDto {
@@ -174,6 +186,13 @@ export class RidePromoController {
     return this.ridePromoService.getDriverSummary(req.user.userId);
   }
 
+  @Post('drivers/promo-payouts/withdraw')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.DRIVER)
+  requestWithdrawal(@Req() req: any) {
+    return this.ridePromoService.requestWithdrawal(req.user.userId);
+  }
+
   @Get('admin/ride-promo')
   @UseGuards(AdminGuard)
   getAdminOverview() {
@@ -196,6 +215,18 @@ export class RidePromoController {
   @UseGuards(AdminGuard)
   reviewRide(@Param('id') id: string, @Body() dto: ReviewRideDto) {
     return this.ridePromoService.reviewRide(id, dto.approve);
+  }
+
+  @Post('admin/ride-promo/payouts/:id/paid')
+  @UseGuards(AdminGuard)
+  markWithdrawalPaid(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    return this.ridePromoService.markWithdrawalPaid(id, dto.note);
+  }
+
+  @Post('admin/ride-promo/payouts/:id/reject')
+  @UseGuards(AdminGuard)
+  rejectWithdrawal(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    return this.ridePromoService.rejectWithdrawal(id, dto.note);
   }
 
   @Post('admin/ride-promo/payouts')

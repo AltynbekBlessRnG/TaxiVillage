@@ -21,6 +21,7 @@ interface BonusSettings {
   dailyTargetBonus: number;
   totalBudget: number;
   weeklyBudget: number;
+  minWithdrawal: number;
 }
 
 interface Person {
@@ -65,6 +66,13 @@ interface Overview {
     compensation: number;
     bonus: number;
     amount: number;
+  }>;
+  /** Missing on a server from before withdrawals. */
+  withdrawalRequests?: Array<{
+    id: string;
+    createdAt: string;
+    amount: number;
+    driver: Person;
   }>;
   payouts: Array<{
     id: string;
@@ -191,6 +199,27 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
     }
   };
 
+  const decide = async (
+    request: NonNullable<Overview['withdrawalRequests']>[number],
+    action: 'paid' | 'reject',
+  ) => {
+    const who = `${request.driver.fullName || 'водитель'}, ${request.driver.user.phone}`;
+    if (action === 'paid') {
+      if (!window.confirm(`Перевели ${money(request.amount)} (${who})?`)) return;
+    }
+    const note =
+      action === 'reject'
+        ? window.prompt(`Отклонить заявку ${money(request.amount)} (${who})? Причина для водителя:`, '')
+        : undefined;
+    if (action === 'reject' && note === null) return;
+    try {
+      await client.post(`/admin/ride-promo/payouts/${request.id}/${action}`, { note: note || undefined });
+      await load();
+    } catch (error) {
+      window.alert(errorText(error, 'Не удалось сохранить'));
+    }
+  };
+
   if (!data || !form || !bonusForm) {
     return <section className="card"><p className="muted">Загрузка…</p></section>;
   }
@@ -311,6 +340,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
           <Field label="За цель, ₸" form={bonusForm} field="dailyTargetBonus" setForm={setBonusForm} />
           <Field label="Бюджет всего, ₸" form={bonusForm} field="totalBudget" setForm={setBonusForm} />
           <Field label="Бюджет в неделю, ₸" form={bonusForm} field="weeklyBudget" setForm={setBonusForm} />
+          <Field label="Вывод от, ₸" form={bonusForm} field="minWithdrawal" setForm={setBonusForm} />
         </div>
         <button
           className="button button-primary"
@@ -326,6 +356,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
                 dailyTargetBonus: bonusForm.dailyTargetBonus,
                 totalBudget: bonusForm.totalBudget,
                 weeklyBudget: bonusForm.weeklyBudget,
+                minWithdrawal: bonusForm.minWithdrawal,
               },
               '/admin/driver-bonus',
             )
@@ -335,10 +366,53 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
         </button>
       </section>
 
+      {data.withdrawalRequests ? (
+        <section className="card">
+          <h2>Заявки на вывод</h2>
+          <p className="muted">
+            Водитель нажал «Вывести на карту». Переведите сумму на его номер со счёта ИП и нажмите «Выплачено» —
+            водителю придёт уведомление.
+          </p>
+          {data.withdrawalRequests.length === 0 ? (
+            <p className="muted">Новых заявок нет.</p>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Когда</th>
+                  <th>Водитель</th>
+                  <th>Телефон</th>
+                  <th>Сумма</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.withdrawalRequests.map((request) => (
+                  <tr key={request.id}>
+                    <td>{dateTime(request.createdAt)}</td>
+                    <td>{request.driver.fullName || '—'}</td>
+                    <td>{request.driver.user.phone}</td>
+                    <td><strong>{money(request.amount)}</strong></td>
+                    <td>
+                      <button className="button button-primary" onClick={() => void decide(request, 'paid')}>
+                        Выплачено
+                      </button>{' '}
+                      <button className="button" onClick={() => void decide(request, 'reject')}>
+                        Отклонить
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      ) : null}
+
       <section className="card">
-        <h2>К выплате водителям</h2>
+        <h2>Заработано, но ещё не выведено</h2>
         <p className="muted">
-          Бонусы и деньги за бесплатные поездки. Переведите на Kaspi и нажмите «Выплачено».
+          Водители выводят сами, когда наберут минимум. Можно и заплатить раньше: переведите и нажмите «Выплачено».
         </p>
         {data.payoutsDue.length === 0 ? (
           <p className="muted">Сейчас никому не нужно платить.</p>

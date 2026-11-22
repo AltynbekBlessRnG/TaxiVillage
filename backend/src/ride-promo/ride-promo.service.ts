@@ -4,7 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DriverBonusKind, Prisma, RidePromoState, RideStatus } from '@prisma/client';
+import {
+  DriverBonusKind,
+  Prisma,
+  PromoPayoutStatus,
+  RidePromoState,
+  RideStatus,
+} from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -79,6 +86,7 @@ export type DriverBonusSettingsValue = {
   dailyTargetBonus: number;
   totalBudget: number;
   weeklyBudget: number;
+  minWithdrawal: number;
 };
 
 /** What the completion checks need to know about a ride. */
@@ -160,7 +168,10 @@ export function promoDiscountFor(cap: number, ...prices: number[]) {
 
 @Injectable()
 export class RidePromoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async getSettings(db: Db = this.prisma): Promise<RidePromoSettingsValue> {
     const row = await db.ridePromoSettings.findUnique({ where: { id: SETTINGS_ID } });
@@ -443,6 +454,7 @@ export class RidePromoService {
       dailyTargetBonus: Number(row?.dailyTargetBonus ?? 2500),
       totalBudget: Number(row?.totalBudget ?? 120000),
       weeklyBudget: Number(row?.weeklyBudget ?? 30000),
+      minWithdrawal: Number(row?.minWithdrawal ?? 2000),
     };
   }
 
@@ -574,7 +586,7 @@ export class RidePromoService {
           _sum: { promoDiscount: true },
         }),
         this.prisma.ridePromoPayout.aggregate({
-          where: { driverId: driver.id },
+          where: { driverId: driver.id, status: PromoPayoutStatus.PAID },
           _sum: { amount: true },
         }),
         this.prisma.ride.findMany({
@@ -599,7 +611,7 @@ export class RidePromoService {
         }),
         this.prisma.ridePromoPayout.findMany({
           where: { driverId: driver.id },
-          select: { id: true, createdAt: true, amount: true },
+          select: { id: true, createdAt: true, amount: true, status: true, paidAt: true },
           orderBy: { createdAt: 'desc' },
           take: 10,
         }),
@@ -619,6 +631,15 @@ export class RidePromoService {
       rides: rides.map((r) => ({ ...r, promoDiscount: Number(r.promoDiscount ?? 0) })),
       bonuses: bonuses.map((b) => ({ ...b, amount: Number(b.amount) })),
       payouts: payouts.map((p) => ({ ...p, amount: Number(p.amount) })),
+      withdrawal: (() => {
+        const pending = payouts.find((p) => p.status === PromoPayoutStatus.REQUESTED);
+        return {
+          min: bonusSettings.minWithdrawal,
+          pending: pending
+            ? { id: pending.id, amount: Number(pending.amount), createdAt: pending.createdAt }
+            : null,
+        };
+      })(),
       bonus: this.isRunning(bonusSettings, now)
         ? {
             perRide: bonusSettings.perRide,
@@ -678,8 +699,9 @@ export class RidePromoService {
         }),
         this.prisma.ridePromoPayout.findMany({
           include: { driver: { select: { fullName: true, user: { select: { phone: true } } } } },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
+          // Open withdrawal requests first, oldest first: they are the queue.
+          orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+          take: 50,
         }),
         this.prisma.driverBonus.count({ where: { kind: DriverBonusKind.RIDE } }),
         this.prisma.driverBonus.count({ where: { kind: DriverBonusKind.DAILY_TARGET } }),
@@ -733,7 +755,13 @@ export class RidePromoService {
         }))
         .filter((row) => row.amount > 0)
         .sort((a, b) => b.amount - a.amount),
-      payouts: payouts.map((p) => ({ ...p, amount: Number(p.amount) })),
+      withdrawalRequests: payouts
+        .filter((p) => p.status === PromoPayoutStatus.REQUESTED)
+        .map((p) => ({ ...p, amount: Number(p.amount) }))
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+      payouts: payouts
+        .filter((p) => p.status === PromoPayoutStatus.PAID)
+        .map((p) => ({ ...p, amount: Number(p.amount) })),
     };
   }
 
@@ -779,6 +807,7 @@ export class RidePromoService {
     dailyTargetBonus: number;
     totalBudget: number;
     weeklyBudget: number;
+    minWithdrawal: number;
   }>) {
     const values = {
       ...data,
@@ -843,7 +872,13 @@ export class RidePromoService {
           );
         }
         const payout = await tx.ridePromoPayout.create({
-          data: { driverId, amount: new Prisma.Decimal(amount), note: note || null },
+          data: {
+            driverId,
+            amount: new Prisma.Decimal(amount),
+            note: note || null,
+            status: PromoPayoutStatus.PAID,
+            paidAt: new Date(),
+          },
         });
         await tx.ride.updateMany({
           where: { id: { in: rides.map((r) => r.id) } },
@@ -857,6 +892,119 @@ export class RidePromoService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     ));
+  }
+
+  // ---- Withdrawals ----
+
+  /**
+   * The driver asks for everything they have earned so far. The rides and
+   * bonuses are tied to the request at once, so what is earned afterwards
+   * goes into the next one and the admin transfers exactly this amount.
+   */
+  async requestWithdrawal(driverUserId: string) {
+    const driver = await this.prisma.driverProfile.findUnique({
+      where: { userId: driverUserId },
+      select: { id: true },
+    });
+    if (!driver) {
+      throw new NotFoundException('Driver profile not found');
+    }
+    const { minWithdrawal } = await this.getBonusSettings();
+    return withSerializableRetry(() => this.prisma.$transaction(
+      async (tx) => {
+        const open = await tx.ridePromoPayout.findFirst({
+          where: { driverId: driver.id, status: PromoPayoutStatus.REQUESTED },
+          select: { id: true },
+        });
+        if (open) {
+          throw new ConflictException('Прошлая заявка на вывод ещё не выплачена');
+        }
+        const [rides, bonuses] = await Promise.all([
+          tx.ride.findMany({
+            where: { driverId: driver.id, promoState: RidePromoState.FREE_DONE, promoPayoutId: null },
+            select: { id: true, promoDiscount: true },
+          }),
+          tx.driverBonus.findMany({
+            where: { driverId: driver.id, payoutId: null },
+            select: { id: true, amount: true },
+          }),
+        ]);
+        const amount =
+          rides.reduce((sum, r) => sum + Number(r.promoDiscount ?? 0), 0) +
+          bonuses.reduce((sum, b) => sum + Number(b.amount), 0);
+        if (amount < minWithdrawal || amount <= 0) {
+          throw new BadRequestException(`Вывести можно от ${Math.round(minWithdrawal)} ₸`);
+        }
+        const payout = await tx.ridePromoPayout.create({
+          data: {
+            driverId: driver.id,
+            amount: new Prisma.Decimal(amount),
+            status: PromoPayoutStatus.REQUESTED,
+          },
+        });
+        await tx.ride.updateMany({
+          where: { id: { in: rides.map((r) => r.id) } },
+          data: { promoPayoutId: payout.id },
+        });
+        await tx.driverBonus.updateMany({
+          where: { id: { in: bonuses.map((b) => b.id) } },
+          data: { payoutId: payout.id },
+        });
+        return { id: payout.id, amount, createdAt: payout.createdAt };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    ));
+  }
+
+  /** The admin sent the money: close the request and tell the driver. */
+  async markWithdrawalPaid(payoutId: string, note?: string) {
+    const result = await this.prisma.ridePromoPayout.updateMany({
+      where: { id: payoutId, status: PromoPayoutStatus.REQUESTED },
+      data: { status: PromoPayoutStatus.PAID, paidAt: new Date(), note: note || undefined },
+    });
+    if (result.count === 0) {
+      throw new BadRequestException('Заявка уже закрыта');
+    }
+    const payout = await this.prisma.ridePromoPayout.findUniqueOrThrow({
+      where: { id: payoutId },
+      select: { amount: true, driver: { select: { user: { select: { pushToken: true } } } } },
+    });
+    void this.notificationsService
+      .sendPush(payout.driver.user.pushToken, {
+        title: `Деньги отправлены: ${Math.round(Number(payout.amount))} ₸`,
+        body: 'Бонусы и бесплатные поездки переведены вам на карту.',
+        data: { type: 'PROMO_PAYOUT' },
+      })
+      .catch(() => undefined);
+    return { success: true };
+  }
+
+  /**
+   * Turns a request down: the rides and bonuses go back to "earned", so the
+   * driver can ask again once whatever was wrong is sorted out.
+   */
+  async rejectWithdrawal(payoutId: string, reason?: string) {
+    const payout = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.ridePromoPayout.findFirst({
+        where: { id: payoutId, status: PromoPayoutStatus.REQUESTED },
+        select: { id: true, driver: { select: { user: { select: { pushToken: true } } } } },
+      });
+      if (!existing) {
+        throw new BadRequestException('Заявка уже закрыта');
+      }
+      await tx.ride.updateMany({ where: { promoPayoutId: payoutId }, data: { promoPayoutId: null } });
+      await tx.driverBonus.updateMany({ where: { payoutId }, data: { payoutId: null } });
+      await tx.ridePromoPayout.delete({ where: { id: payoutId } });
+      return existing;
+    });
+    void this.notificationsService
+      .sendPush(payout.driver.user.pushToken, {
+        title: 'Заявка на вывод отклонена',
+        body: reason || 'Напишите в поддержку, чтобы узнать причину.',
+        data: { type: 'PROMO_PAYOUT' },
+      })
+      .catch(() => undefined);
+    return { success: true };
   }
 }
 

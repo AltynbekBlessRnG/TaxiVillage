@@ -111,6 +111,44 @@ describe('Launch promos E2E', () => {
     expect(after.body).toMatchObject({ due: 0, paidTotal: 900 });
   });
 
+  it('lets the driver withdraw what they earned, once at a time, from the minimum up', async () => {
+    const { passenger, driver } = await seed();
+    const withdraw = () =>
+      ctx.http.post('/api/drivers/promo-payouts/withdraw').set(authHeader(driver.accessToken));
+    const summary = async () =>
+      (await ctx.http.get('/api/drivers/promo-payouts').set(authHeader(driver.accessToken))).body;
+
+    const paid = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(paid.id, driver.accessToken);
+    const free = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(free.id, driver.accessToken);
+    // 500 for the free ride + 2 x 200 bonus = 900, below the 2000 default.
+    expect((await withdraw()).status).toBe(400);
+
+    await ctx.prisma.driverBonusSettings.update({
+      where: { id: 'driver-bonus' },
+      data: { minWithdrawal: 500 },
+    });
+    const request = await withdraw();
+    expect(request.status).toBe(201);
+    expect(request.body.amount).toBe(900);
+    expect(await summary()).toMatchObject({
+      due: 0,
+      paidTotal: 0,
+      withdrawal: { min: 500, pending: { amount: 900 } },
+    });
+    expect((await withdraw()).status).toBe(409);
+
+    const promo = ctx.app.get(RidePromoService);
+    await promo.rejectWithdrawal(request.body.id);
+    expect(await summary()).toMatchObject({ due: 900, withdrawal: { pending: null } });
+
+    const again = await withdraw();
+    expect(again.status).toBe(201);
+    await promo.markWithdrawalPaid(again.body.id);
+    expect(await summary()).toMatchObject({ due: 0, paidTotal: 900, withdrawal: { pending: null } });
+  });
+
   it('does not unlock a free ride by cancelling, and keeps an earned one through a cancel', async () => {
     const { passenger, driver } = await seed();
 

@@ -285,10 +285,20 @@ model RidePromoPayout {
   driver    DriverProfile @relation(fields: [driverId], references: [id])
   amount    Decimal       @db.Decimal(10, 2)
   note      String?
+  /// REQUESTED: the driver asked to withdraw and the money is reserved;
+  /// PAID: the transfer went out.
+  status    PromoPayoutStatus @default(PAID)
+  paidAt    DateTime?
   rides     Ride[]
   bonuses   DriverBonus[]
 
   @@index([driverId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum PromoPayoutStatus {
+  REQUESTED
+  PAID
 }
 
 /// Settings of the driver bonus; a single row with id "driver-bonus".
@@ -304,6 +314,8 @@ model DriverBonusSettings {
   dailyTargetBonus Decimal   @default(2500) @db.Decimal(10, 2)
   totalBudget      Decimal   @default(120000) @db.Decimal(10, 2)
   weeklyBudget     Decimal   @default(30000) @db.Decimal(10, 2)
+  /// Smallest amount a driver can ask to withdraw to a card.
+  minWithdrawal    Decimal   @default(2000) @db.Decimal(10, 2)
 }
 
 enum DriverBonusKind {

@@ -38,6 +38,11 @@ type PromoPayouts = {
     promoDiscount: number;
     promoPayoutId: string | null;
   }>;
+  /** Missing on an older server, which pays on Mondays without requests. */
+  withdrawal?: {
+    min: number;
+    pending: { id: string; amount: number; createdAt: string } | null;
+  };
   /** Today's ride bonus; null while the bonus is off. Missing on an older server. */
   bonus?: {
     perRide: number;
@@ -99,6 +104,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   const [promo, setPromo] = useState<PromoPayouts | null>(null);
   const [modal, setModal] = useState({ visible: false, title: '', message: '' });
   const [copied, setCopied] = useState<'kaspi' | 'comment' | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
 
   // Copied as plain digits, the way people type a number into a comment.
   const commentDigits = topUpInfo?.transferComment
@@ -140,6 +146,28 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     loadData().catch(() => null);
   }, [loadData]);
 
+  const requestWithdrawal = async () => {
+    setWithdrawing(true);
+    try {
+      const { data } = await apiClient.post('/drivers/promo-payouts/withdraw');
+      setModal({
+        visible: true,
+        title: 'Заявка отправлена',
+        message: `${Math.round(data.amount)} ₸ переведём вам на карту. Придёт уведомление, когда деньги уйдут.`,
+      });
+      await loadData();
+    } catch (error: any) {
+      const message = error?.response?.data?.message || 'Не получилось отправить заявку';
+      setModal({
+        visible: true,
+        title: 'Вывод',
+        message: Array.isArray(message) ? message.join(', ') : String(message),
+      });
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
   const ready = Boolean(topUpInfo?.canGoOnline);
   const CopyButton: React.FC<{ what: 'kaspi' | 'comment'; text: string; label: string; accent?: boolean }> = ({
     what,
@@ -177,15 +205,49 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
 
         {promo?.bonus ? <BonusCard bonus={promo.bonus} /> : null}
 
-        {promo && (promo.due > 0 || promo.underReview > 0 || promo.rides.length > 0) ? (
+        {promo && (promo.due > 0 || promo.underReview > 0 || promo.rides.length > 0 || promo.withdrawal?.pending) ? (
           <View style={styles.card}>
-            <Text style={styles.label}>К выплате: бонусы и бесплатные поездки</Text>
+            <Text style={styles.label}>Заработано: бонусы и бесплатные поездки</Text>
             <Text style={styles.promoDue}>{Math.round(promo.due)} ₸</Text>
-            <Text style={styles.promoNote}>
-              Переводим на ваш Kaspi по понедельникам
-              {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
-              {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
-            </Text>
+            {promo.withdrawal ? (
+              <>
+                {promo.withdrawal.pending ? (
+                  <View style={styles.pending}>
+                    <Ionicons name="time-outline" size={18} color={colors.accentText} />
+                    <Text style={styles.pendingText}>
+                      Заявка на вывод {Math.round(promo.withdrawal.pending.amount)} ₸ отправлена.
+                      Придёт уведомление, когда деньги уйдут на карту.
+                    </Text>
+                  </View>
+                ) : promo.due >= promo.withdrawal.min && promo.due > 0 ? (
+                  <TouchableOpacity
+                    style={[styles.withdraw, withdrawing && styles.withdrawBusy]}
+                    onPress={requestWithdrawal}
+                    disabled={withdrawing}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Вывести ${Math.round(promo.due)} тенге на карту`}
+                  >
+                    <Ionicons name="card-outline" size={20} color={colors.onAccent} />
+                    <Text style={styles.withdrawText}>
+                      {withdrawing ? 'Отправляем…' : `Вывести ${Math.round(promo.due)} ₸ на карту`}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <Text style={styles.promoNote}>
+                  {!promo.withdrawal.pending && promo.due < promo.withdrawal.min
+                    ? `Вывести можно от ${Math.round(promo.withdrawal.min)} ₸`
+                    : 'Деньги начисляются сразу после поездки'}
+                  {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
+                  {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.promoNote}>
+                Переводим на ваш Kaspi по понедельникам
+                {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
+                {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
+              </Text>
+            )}
             {promo.rides.slice(0, 5).map((ride) => (
               <View key={ride.id} style={[styles.promoRide, styles.stepDivider]}>
                 <View style={styles.flex}>
@@ -197,7 +259,11 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                       ? new Date(ride.finishedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
                       : ''}
                     {' · '}
-                    {ride.promoPayoutId ? 'выплачено' : PROMO_RIDE_STATUS[ride.promoState]}
+                    {ride.promoPayoutId
+                      ? ride.promoPayoutId === promo.withdrawal?.pending?.id
+                        ? 'в заявке'
+                        : 'выплачено'
+                      : PROMO_RIDE_STATUS[ride.promoState]}
                   </Text>
                 </View>
                 <Text
@@ -317,4 +383,28 @@ const styles = StyleSheet.create({
   promoRideSum: { color: colors.text, fontSize: 15, fontWeight: '800' },
   promoRideSumRejected: { color: colors.textTertiary, textDecorationLine: 'line-through' },
   note: { color: colors.sheetTextSecondary, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  withdraw: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: colors.accent,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  withdrawBusy: { opacity: 0.6 },
+  withdrawText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
+  pending: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: colors.sheetRaised,
+    padding: 12,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  pendingText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
 });

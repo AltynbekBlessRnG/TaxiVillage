@@ -89,6 +89,8 @@ function ride(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const notifications = { sendPush: jest.fn().mockResolvedValue(undefined) } as any;
+
 describe('ride promo helpers', () => {
   it('caps the discount and never exceeds the price', () => {
     expect(promoDiscountFor(500, 800)).toBe(500);
@@ -111,23 +113,23 @@ describe('ride promo helpers', () => {
 
 describe('RidePromoService.getPassengerStatus', () => {
   it('gives no free ride before the first paid ride is completed', async () => {
-    const service = new RidePromoService(createPrisma({ paid: 0, used: 0 }) as any);
+    const service = new RidePromoService(createPrisma({ paid: 0, used: 0 }) as any, notifications);
     const status = await service.getPassengerStatus('p1', undefined, NOW);
     expect(status).toMatchObject({ active: true, nextFree: false, freeLeft: 5 });
   });
 
   it('makes the ride after a completed paid one free', async () => {
-    const service = new RidePromoService(createPrisma({ paid: 1, used: 0 }) as any);
+    const service = new RidePromoService(createPrisma({ paid: 1, used: 0 }) as any, notifications);
     expect((await service.getPassengerStatus('p1', undefined, NOW)).nextFree).toBe(true);
   });
 
   it('alternates: after a free ride the next one is paid again', async () => {
-    const service = new RidePromoService(createPrisma({ paid: 1, used: 1 }) as any);
+    const service = new RidePromoService(createPrisma({ paid: 1, used: 1 }) as any, notifications);
     expect((await service.getPassengerStatus('p1', undefined, NOW)).nextFree).toBe(false);
   });
 
   it('stops after five free rides', async () => {
-    const service = new RidePromoService(createPrisma({ paid: 6, used: 5 }) as any);
+    const service = new RidePromoService(createPrisma({ paid: 6, used: 5 }) as any, notifications);
     const status = await service.getPassengerStatus('p1', undefined, NOW);
     expect(status).toMatchObject({ nextFree: false, freeLeft: 0 });
   });
@@ -135,13 +137,14 @@ describe('RidePromoService.getPassengerStatus', () => {
   it('withholds an earned free ride when the week budget is spent', async () => {
     const service = new RidePromoService(
       createPrisma({ paid: 1, used: 0, spent: 37200 }) as any,
+      notifications,
     );
     const status = await service.getPassengerStatus('p1', undefined, NOW);
     expect(status).toMatchObject({ nextFree: false, budgetExhausted: true });
   });
 
   it('is inactive until the admin switches it on', async () => {
-    const service = new RidePromoService(createPrisma({ settings: null, paid: 1 }) as any);
+    const service = new RidePromoService(createPrisma({ settings: null, paid: 1 }) as any, notifications);
     expect((await service.getPassengerStatus('p1', undefined, NOW)).active).toBe(false);
   });
 });
@@ -160,14 +163,14 @@ async function settle(
 describe('RidePromoService.settleOnComplete', () => {
   it('counts a clean paid ride', async () => {
     const prisma = createPrisma({});
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma, ride(), 800, TO);
     expect(result).toMatchObject({ promoState: 'PAID_COUNTED', promoFlag: null });
   });
 
   it('does not let a passenger stack up free rides', async () => {
     const prisma = createPrisma({ paid: 1, used: 0 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma, ride(), 800, TO);
     expect(result?.promoState).toBe('PAID_SKIPPED');
     expect(result?.promoFlag).toContain('уже ждёт');
@@ -175,7 +178,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('does not count a two-minute paid ride', async () => {
     const prisma = createPrisma({});
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ startedAt: new Date('2026-11-20T09:58:00Z') }),
       800,
@@ -185,7 +188,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('owes the driver the capped discount for a clean free ride', async () => {
     const prisma = createPrisma({});
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ promoState: 'FREE' }),
       800,
@@ -196,7 +199,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('sends a free ride finished far from its destination to review', async () => {
     const prisma = createPrisma({});
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ promoState: 'FREE' }),
       800,
@@ -207,7 +210,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('flags a third promo ride of the same pair in one day', async () => {
     const prisma = createPrisma({ pairToday: 2 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ promoState: 'FREE' }),
       800,
@@ -217,7 +220,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('flags passenger and driver on one phone', async () => {
     const prisma = createPrisma({});
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ driver: { userId: 'u-d', user: { pushToken: 'tok-p' } } }),
       800,
@@ -227,7 +230,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('keeps a promised free ride free after the promo is switched off', async () => {
     const prisma = createPrisma({ settings: { enabled: false } });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
       ride({ promoState: 'FREE', estimatedPrice: new Prisma.Decimal(350) }),
       350,
@@ -238,7 +241,7 @@ describe('RidePromoService.settleOnComplete', () => {
 
   it('ignores paid rides when the promo is off', async () => {
     const prisma = createPrisma({ settings: { enabled: false } });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     expect(await settle(service, prisma, ride(), 800, TO)).toBeNull();
   });
 });
@@ -261,7 +264,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('pays 200 for each of the first six clean rides of the day', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 5 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(prisma as any, { id: 'r6', driverId: 'd1' }, clean, NOW);
     expect(result).toEqual({ counted: true, awarded: 200 });
     expect(prisma.driverBonus.create).toHaveBeenCalledWith({
@@ -271,7 +274,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('counts the seventh ride towards the day without paying for it', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 6 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(prisma as any, { id: 'r7', driverId: 'd1' }, clean, NOW);
     expect(result).toEqual({ counted: true, awarded: 0 });
     expect(prisma.driverBonus.create).not.toHaveBeenCalled();
@@ -279,7 +282,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('adds 2500 on the twentieth ride of the day', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 19 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(prisma as any, { id: 'r20', driverId: 'd1' }, clean, NOW);
     expect(result).toEqual({ counted: true, awarded: 2500 });
     expect(prisma.driverBonus.create).toHaveBeenCalledWith({
@@ -289,7 +292,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('neither pays nor counts a ride that failed a check', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 0 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(
       prisma as any,
       { id: 'r1', driverId: 'd1' },
@@ -301,7 +304,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('does not pay for a ride with no points on the map', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 0 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(
       prisma as any,
       { id: 'r1', driverId: 'd1' },
@@ -313,7 +316,7 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('pays the target bonus on a later ride if it was missed, but only once', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 21 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     expect(
       await service.awardDriverBonus(prisma as any, { id: 'r22', driverId: 'd1' }, clean, NOW),
     ).toEqual({ counted: true, awarded: 2500 });
@@ -326,14 +329,14 @@ describe('RidePromoService.awardDriverBonus', () => {
 
   it('stops paying when the week pool is spent', async () => {
     const prisma = createPrisma({ bonus: BONUS_ON, ridesToday: 0, bonusSpent: 29900 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(prisma as any, { id: 'r1', driverId: 'd1' }, clean, NOW);
     expect(result).toEqual({ counted: true, awarded: 0 });
   });
 
   it('does nothing while the bonus is switched off', async () => {
     const prisma = createPrisma({ ridesToday: 0 });
-    const service = new RidePromoService(prisma as any);
+    const service = new RidePromoService(prisma as any, notifications);
     const result = await service.awardDriverBonus(prisma as any, { id: 'r1', driverId: 'd1' }, clean, NOW);
     expect(result).toEqual({ counted: false, awarded: 0 });
   });
