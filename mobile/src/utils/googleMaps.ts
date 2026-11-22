@@ -1,6 +1,29 @@
 import Constants from 'expo-constants';
+import { apiClient } from '../api/client';
 import { DEFAULT_LOCATION } from './defaultRegion';
 import { distanceMeters } from './map';
+
+// Addresses and routes come from OpenStreetMap through our server first:
+// OSM has Taldykorgan's house numbers, Google mostly does not. Until the
+// server has a Geoapify key it answers 503 and everything below falls back
+// to Google exactly as before.
+const OSM_PLACE_PREFIX = 'osm:';
+
+interface OsmSuggestion {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  lat: number;
+  lng: number;
+}
+
+async function searchOsm(query: string, near?: { lat: number; lng: number } | null) {
+  const { data } = await apiClient.get<OsmSuggestion[]>('/geo/search', {
+    params: { q: query, ...(near ? { lat: near.lat, lng: near.lng } : {}) },
+    timeout: 6000,
+  });
+  return Array.isArray(data) ? data : [];
+}
 
 interface GoogleAutocompletePrediction {
   description: string;
@@ -163,7 +186,20 @@ async function fetchGoogleJson<T>(url: string): Promise<T> {
 export async function searchGooglePlaces(
   query: string,
   userLocation?: { lat: number; lng: number } | null,
-) {
+): Promise<GoogleAutocompletePrediction[]> {
+  try {
+    const results = await searchOsm(query, userLocation ?? DEFAULT_LOCATION);
+    // An OSM answer carries its coordinates; the place id keeps them so the
+    // details lookup below needs no second request.
+    return results.map((item) => ({
+      description: item.subtitle ? `${item.title}, ${item.subtitle}` : item.title,
+      place_id: `${OSM_PLACE_PREFIX}${item.lat},${item.lng}`,
+      structured_formatting: { main_text: item.title, secondary_text: item.subtitle ?? undefined },
+    }));
+  } catch {
+    // fall through to Google
+  }
+
   const apiKey = getGoogleMapsApiKey();
   const anchor = userLocation ?? DEFAULT_LOCATION;
   const url =
@@ -185,6 +221,13 @@ export async function searchGooglePlaces(
 }
 
 export async function getGooglePlaceDetails(placeId: string) {
+  if (placeId.startsWith(OSM_PLACE_PREFIX)) {
+    const [lat, lng] = placeId.slice(OSM_PLACE_PREFIX.length).split(',').map(Number);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      return { lat, lng };
+    }
+  }
+
   const apiKey = getGoogleMapsApiKey();
   const url =
     `https://maps.googleapis.com/maps/api/place/details/json?` +
@@ -202,6 +245,18 @@ export async function getGooglePlaceDetails(placeId: string) {
 }
 
 export async function reverseGeocodeWithGoogle(lat: number, lng: number) {
+  try {
+    const { data } = await apiClient.get<{ address: string }>('/geo/reverse', {
+      params: { lat, lng },
+      timeout: 6000,
+    });
+    if (data?.address) {
+      return data.address;
+    }
+  } catch {
+    // fall through to Google
+  }
+
   const apiKey = getGoogleMapsApiKey();
   const url =
     `https://maps.googleapis.com/maps/api/geocode/json?` +
@@ -242,8 +297,22 @@ export async function geocodeAddressWithGoogle(
   address: string,
   userLocation?: { lat: number; lng: number } | null,
 ) {
-  const apiKey = getGoogleMapsApiKey();
   const anchor = userLocation ?? DEFAULT_LOCATION;
+  try {
+    const [first] = await searchOsm(address, anchor);
+    if (first) {
+      return {
+        address: first.title,
+        lat: first.lat,
+        lng: first.lng,
+        distanceFromUserKm: haversineDistanceKm(anchor.lat, anchor.lng, first.lat, first.lng),
+      };
+    }
+  } catch {
+    // fall through to Google
+  }
+
+  const apiKey = getGoogleMapsApiKey();
   const url =
     `https://maps.googleapis.com/maps/api/geocode/json?` +
     `address=${encodeURIComponent(address)}` +
@@ -331,6 +400,27 @@ export async function getGoogleDirections(params: {
   destination: { lat: number; lng: number };
   waypoints?: Array<{ lat: number; lng: number }>;
 }) {
+  try {
+    const { data } = await apiClient.post<{
+      coordinates: Array<[number, number]>;
+      durationSeconds: number;
+      distanceMeters: number;
+    }>(
+      '/geo/route',
+      { points: [params.origin, ...(params.waypoints ?? []), params.destination] },
+      { timeout: 8000 },
+    );
+    if (data?.coordinates?.length >= 2) {
+      return {
+        coordinates: data.coordinates.map(([latitude, longitude]) => ({ latitude, longitude })),
+        durationSeconds: data.durationSeconds,
+        distanceMeters: data.distanceMeters,
+      };
+    }
+  } catch {
+    // fall through to Google
+  }
+
   const apiKey = getGoogleMapsApiKey();
   const waypointString =
     params.waypoints && params.waypoints.length > 0

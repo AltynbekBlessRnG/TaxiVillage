@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Platform,
   StatusBar,
   StyleSheet,
   Text,
@@ -9,14 +8,14 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import { AppMap, MapPin, MapRoute } from '../../components/map/AppMap';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { buildRegion, buildRouteCoordinates } from '../../utils/map';
-import { darkMinimalMapStyle } from '../../utils/mapStyle';
 import { DEFAULT_LOCATION } from '../../utils/defaultRegion';
+import { getGoogleDirections } from '../../utils/googleMaps';
 import { colors } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
@@ -91,6 +90,33 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
     [ride?.fromLat, ride?.fromLng, ride?.stops, ride?.toLat, ride?.toLng],
   );
 
+  // The straight from-stops-to line until the road route arrives, and if it
+  // never does.
+  const [roadRoute, setRoadRoute] = useState<typeof routeCoordinates | null>(null);
+  useEffect(() => {
+    setRoadRoute(null);
+    if (routeCoordinates.length < 2) {
+      return undefined;
+    }
+    let cancelled = false;
+    const [first, ...rest] = routeCoordinates;
+    const last = rest.pop()!;
+    getGoogleDirections({
+      origin: { lat: first.latitude, lng: first.longitude },
+      destination: { lat: last.latitude, lng: last.longitude },
+      waypoints: rest.map((point) => ({ lat: point.latitude, lng: point.longitude })),
+    })
+      .then((directions) => {
+        if (!cancelled && directions.coordinates.length >= 2) {
+          setRoadRoute(directions.coordinates);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [routeCoordinates]);
+
   const initialRegion = useMemo(
     () =>
       buildRegion(routeCoordinates, {
@@ -113,37 +139,25 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <MapView
-        style={StyleSheet.absoluteFillObject}
-        initialRegion={initialRegion}
-        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-        // customMapStyle lives only in the Google map view, so on iOS the dark
-        // palette never lands and Apple Maps renders light inside a black app.
-        userInterfaceStyle="dark"
-        mapType="standard"
-        customMapStyle={darkMinimalMapStyle}
-      >
+      <AppMap initialRegion={initialRegion}>
+        <MapRoute id="ride-status-route" coordinates={roadRoute ?? routeCoordinates} color={colors.info} width={4} />
+
         {ride?.fromLat && ride?.fromLng ? (
-          <Marker coordinate={{ latitude: ride.fromLat, longitude: ride.fromLng }} title="Подача" pinColor={colors.infoStrong} />
+          <MapPin coordinate={{ latitude: ride.fromLat, longitude: ride.fromLng }} color={colors.infoStrong} />
         ) : null}
 
         {ride?.stops?.map((stop, index) => (
-          <Marker
+          <MapPin
             key={`${ride.id}-stop-${index}`}
             coordinate={{ latitude: stop.lat, longitude: stop.lng }}
-            title={stop.address}
-            pinColor={colors.foodStrong}
+            color={colors.foodStrong}
           />
         ))}
 
         {ride?.toLat && ride?.toLng ? (
-          <Marker coordinate={{ latitude: ride.toLat, longitude: ride.toLng }} title="Назначение" pinColor={colors.dangerStrong} />
+          <MapPin coordinate={{ latitude: ride.toLat, longitude: ride.toLng }} color={colors.dangerStrong} shape="square" />
         ) : null}
-
-        {routeCoordinates.length >= 2 ? (
-          <Polyline coordinates={routeCoordinates} strokeColor={colors.info} strokeWidth={4} />
-        ) : null}
-      </MapView>
+      </AppMap>
 
       <TouchableOpacity
         style={[styles.backBtn, { top: Math.max(insets.top, 12) + 8 }]}

@@ -13,12 +13,7 @@ import {
 import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, {
-  Marker,
-  Polyline,
-  PROVIDER_GOOGLE,
-  UserLocationChangeEvent,
-} from 'react-native-maps';
+import { AppMap, MapPin, MapRoute, type AppMapRef } from '../../components/map/AppMap';
 import * as Location from 'expo-location';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
@@ -39,7 +34,6 @@ import {
 } from '../../location/driverLiveTracking';
 import { resetCourierLocationTrackingState, sendCourierLocationUpdate } from '../../location/courierLiveTracking';
 import { buildRegion, buildRouteCoordinates, distanceMeters } from '../../utils/map';
-import { darkMinimalMapStyle } from '../../utils/mapStyle';
 import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { getGoogleDirections } from '../../utils/googleMaps';
 import { DEFAULT_LOCATION } from '../../utils/defaultRegion';
@@ -138,7 +132,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
   const { unreadCount: unreadNotificationsCount } = useNotificationsInbox();
   const { unreadCount: unreadMessagesCount, refresh: refreshMessagesSummary } = useMessagesSummary({ autoRefresh: false });
 
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<AppMapRef>(null);
   const currentRideIdRef = useRef<string | null>(null);
   const ridesSocketRef = useRef<ReturnType<typeof createRidesSocket> | null>(null);
   const didBootstrapRef = useRef(false);
@@ -482,8 +476,8 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
             {
               latitude: nextLocation.lat,
               longitude: nextLocation.lng,
-              latitudeDelta: 0.015,
-              longitudeDelta: 0.015,
+              latitudeDelta: 0.007,
+              longitudeDelta: 0.007,
             },
             350,
           );
@@ -1094,15 +1088,14 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       {
         latitude: activeLocation.lat,
         longitude: activeLocation.lng,
-        latitudeDelta: 0.015,
-        longitudeDelta: 0.015,
+        latitudeDelta: 0.007,
+        longitudeDelta: 0.007,
       },
       300,
     );
   }, [activeLocation]);
 
-  const handleUserLocationChange = useCallback((event: UserLocationChangeEvent) => {
-    const coordinate = event.nativeEvent.coordinate;
+  const handleUserLocationChange = useCallback((coordinate: { latitude: number; longitude: number }) => {
     // Before the location permission is granted the map still reports a
     // position, and it reports it as 0, 0 - a point in the Atlantic. Taken at
     // face value it moved the driver's marker and the recenter button there.
@@ -1135,6 +1128,40 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       sendCourierLocationUpdate(nextLocation).catch(() => {});
     }
   }, [isFocused, isOnline, profile?.driverMode]);
+
+  // The Google map used to report the driver's position itself; MapLibre
+  // does not, so the position comes straight from expo-location at the same
+  // pace: every few seconds on a trip, every 15 s while waiting for orders.
+  const handleUserLocationChangeRef = useRef(handleUserLocationChange);
+  handleUserLocationChangeRef.current = handleUserLocationChange;
+  useEffect(() => {
+    let subscription: Location.LocationSubscription | null = null;
+    let cancelled = false;
+    (async () => {
+      const permission = await Location.getForegroundPermissionsAsync().catch(() => null);
+      if (!permission?.granted || cancelled) {
+        return;
+      }
+      const interval = hasActiveTrip ? TRIP_LOCATION_INTERVAL_MS : IDLE_LOCATION_INTERVAL_MS;
+      const watch = await Location.watchPositionAsync(
+        {
+          accuracy: hasActiveTrip ? Location.Accuracy.High : Location.Accuracy.Balanced,
+          timeInterval: interval,
+          distanceInterval: 0,
+        },
+        (position) => handleUserLocationChangeRef.current(position.coords),
+      ).catch(() => null);
+      if (cancelled) {
+        watch?.remove();
+      } else {
+        subscription = watch;
+      }
+    })();
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
+  }, [hasActiveTrip, isOnline]);
 
   useEffect(() => {
     const order = currentCourierOrder;
@@ -1217,129 +1244,89 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFillObject}
-        initialRegion={mapRegion}
-        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-        // customMapStyle lives only in the Google map view, so on iOS the dark
-        // palette never lands and Apple Maps renders light inside a black app.
-        userInterfaceStyle="dark"
-        mapType="standard"
-        customMapStyle={darkMinimalMapStyle}
-        onUserLocationChange={handleUserLocationChange}
-        showsUserLocation
-        userLocationPriority={hasActiveTrip ? 'high' : 'balanced'}
-        userLocationUpdateInterval={
-          hasActiveTrip ? TRIP_LOCATION_INTERVAL_MS : IDLE_LOCATION_INTERVAL_MS
-        }
-        userLocationFastestInterval={
-          hasActiveTrip ? TRIP_LOCATION_INTERVAL_MS : IDLE_LOCATION_INTERVAL_MS
-        }
-        // Google's own recenter button ships enabled alongside showsUserLocation
-        // and lands in the corner, duplicating the one that tracks the sheet.
-        showsMyLocationButton={false}
-        // The status sheet covers the corner Apple reserves for its attribution
-        // and Legal link, which has to stay visible; ride it above the sheet.
-        legalLabelInsets={
-          Platform.OS === 'ios'
-            ? { top: 0, left: 0, right: 0, bottom: (statusSheetHeight || 260) + 12 }
-            : undefined
-        }
-        toolbarEnabled={false}
-        followsUserLocation={false}
-      >
-        {renderedRouteCoordinates.length >= 2 && (
-          <Polyline
-            coordinates={renderedRouteCoordinates}
-            strokeColor={currentModeIsCourier ? colors.warning : colors.info}
-            strokeWidth={5}
-            lineCap="round"
-            lineJoin="round"
-          />
-        )}
+      <AppMap ref={mapRef} initialRegion={mapRegion}>
+        <MapRoute
+          id="driver-route"
+          coordinates={renderedRouteCoordinates}
+          color={currentModeIsCourier ? colors.warning : colors.info}
+          width={5}
+        />
 
         {!currentModeIsCourier && currentRide?.fromLat && currentRide?.fromLng ? (
-          <Marker
+          <MapPin
             coordinate={{ latitude: currentRide.fromLat, longitude: currentRide.fromLng }}
-            title="Подача"
-            pinColor={colors.infoStrong}
+            color={colors.infoStrong}
           />
         ) : null}
 
         {!currentModeIsCourier && !currentRide && incomingOffer?.fromLat && incomingOffer?.fromLng && (
-          <Marker
+          <MapPin
             coordinate={{ latitude: incomingOffer.fromLat, longitude: incomingOffer.fromLng }}
-            title="Подача"
-            pinColor={colors.infoStrong}
+            color={colors.infoStrong}
           />
         )}
 
         {!currentModeIsCourier && currentRide?.stops?.map((stop: any, index: number) => (
-          <Marker
+          <MapPin
             key={`${currentRide.id}-stop-${index}`}
             coordinate={{ latitude: stop.lat, longitude: stop.lng }}
-            title={stop.address}
-            pinColor={colors.foodStrong}
+            color={colors.foodStrong}
           />
         ))}
 
         {!currentModeIsCourier && !currentRide && incomingOffer?.stops?.map((stop, index) => (
-          <Marker
+          <MapPin
             key={`${incomingOffer.id}-stop-${index}`}
             coordinate={{ latitude: stop.lat, longitude: stop.lng }}
-            title={stop.address}
-            pinColor={colors.foodStrong}
+            color={colors.foodStrong}
           />
         ))}
 
         {!currentModeIsCourier && currentRide?.toLat && currentRide?.toLng ? (
-          <Marker
+          <MapPin
             coordinate={{ latitude: currentRide.toLat, longitude: currentRide.toLng }}
-            title="Назначение"
-            pinColor={colors.dangerStrong}
+            color={colors.dangerStrong}
+            shape="square"
           />
         ) : null}
 
         {!currentModeIsCourier && !currentRide && incomingOffer?.toLat && incomingOffer?.toLng && (
-          <Marker
+          <MapPin
             coordinate={{ latitude: incomingOffer.toLat, longitude: incomingOffer.toLng }}
-            title="Назначение"
-            pinColor={colors.dangerStrong}
+            color={colors.dangerStrong}
+            shape="square"
           />
         )}
 
         {currentModeIsCourier && currentCourierOrder?.pickupLat && currentCourierOrder?.pickupLng ? (
-          <Marker
+          <MapPin
             coordinate={{ latitude: currentCourierOrder.pickupLat, longitude: currentCourierOrder.pickupLng }}
-            title="Забор"
-            pinColor={colors.infoStrong}
+            color={colors.infoStrong}
           />
         ) : null}
 
         {currentModeIsCourier && currentCourierOrder?.dropoffLat && currentCourierOrder?.dropoffLng ? (
-          <Marker
+          <MapPin
             coordinate={{ latitude: currentCourierOrder.dropoffLat, longitude: currentCourierOrder.dropoffLng }}
-            title="Получатель"
-            pinColor={colors.dangerStrong}
+            color={colors.dangerStrong}
+            shape="square"
           />
         ) : null}
 
         {currentModeIsCourier && !currentCourierOrder
           ? availableCourierOrders.slice(0, 2).map((order) => (
-              <Marker
+              <MapPin
                 key={order.id}
                 coordinate={{ latitude: order.pickupLat, longitude: order.pickupLng }}
-                title={order.pickupAddress}
-                pinColor={colors.warning}
+                color={colors.warning}
               />
             ))
           : null}
 
         {activeLocation && (
-          <Marker coordinate={{ latitude: activeLocation.lat, longitude: activeLocation.lng }} title="Вы" pinColor={colors.success} />
+          <MapPin coordinate={{ latitude: activeLocation.lat, longitude: activeLocation.lng }} color={colors.success} />
         )}
-      </MapView>
+      </AppMap>
 
       <ConnectionBanner visible={isOnline && socketState !== 'connected'} />
 

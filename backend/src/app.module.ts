@@ -22,6 +22,7 @@ import { IntercityChatModule } from './intercity-chat/intercity-chat.module';
 import { RedisModule } from './redis/redis.module';
 import { HealthModule } from './health/health.module';
 import { ModerationModule } from './moderation/moderation.module';
+import { GeoModule } from './geo/geo.module';
 import { PlacesModule } from './places/places.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { PlacesModule } from './places/places.module';
     IntercityChatModule,
     ModerationModule,
     PlacesModule,
+    GeoModule,
   ],
 })
 export class AppModule {}

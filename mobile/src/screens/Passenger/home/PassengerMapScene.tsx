@@ -1,14 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { darkMinimalMapStyle } from '../../../utils/mapStyle';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppMap, MapPin, MapRoute, MapViewMarker, type AppMapRef, type Region } from '../../../components/map/AppMap';
 import { colors } from '../../../theme/colors';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
 import { CarBadge } from '../../../components/Car/CarBadge';
 
 type Props = {
-  mapRef: React.RefObject<MapView | null>;
-  initialRegion: any;
+  mapRef: React.RefObject<AppMapRef | null>;
+  initialRegion: Region;
   screenState: 'IDLE' | 'SEARCH' | 'MAP_PICK' | 'ORDER_SETUP' | 'SEARCHING';
   activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
   userLocation?: { lat: number; lng: number } | null;
@@ -18,7 +17,7 @@ type Props = {
   activeCourierOrder?: any;
   courierLocation?: { lat: number; lng: number } | null;
   routeCoordinates: Array<{ latitude: number; longitude: number }>;
-  onRegionChangeComplete?: (region: any) => void;
+  onRegionChangeComplete?: (region: Region) => void;
   showMapPickPin?: boolean;
   showSearchingRadar?: boolean;
 };
@@ -30,27 +29,12 @@ const CarMarker: React.FC<{
   lat: number;
   lng: number;
   colorName?: string | null;
-  title?: string;
   small?: boolean;
-}> = ({ lat, lng, colorName, title, small = false }) => {
-  // Android snapshots custom markers; stop re-rendering once the icon font
-  // has drawn, or every map frame repaints the bitmap.
-  const [tracks, setTracks] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setTracks(false), 600);
-    return () => clearTimeout(timer);
-  }, [colorName]);
-  return (
-    <Marker
-      coordinate={{ latitude: lat, longitude: lng }}
-      title={title}
-      anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={tracks}
-    >
-      <CarBadge colorName={small ? null : colorName} size={small ? 30 : 40} />
-    </Marker>
-  );
-};
+}> = ({ lat, lng, colorName, small = false }) => (
+  <MapViewMarker coordinate={{ latitude: lat, longitude: lng }}>
+    <CarBadge colorName={small ? null : colorName} size={small ? 30 : 40} />
+  </MapViewMarker>
+);
 
 const SearchingRadarMarker: React.FC<{ lat: number; lng: number }> = ({ lat, lng }) => {
   const pulseA = useRef(new Animated.Value(0)).current;
@@ -109,25 +93,20 @@ const SearchingRadarMarker: React.FC<{ lat: number; lng: number }> = ({ lat, lng
   });
 
   return (
-    <Marker
-      coordinate={{ latitude: lat, longitude: lng }}
-      anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges
-      zIndex={2}
-    >
-      <View style={styles.radarContainer}>
+    <MapViewMarker coordinate={{ latitude: lat, longitude: lng }}>
+      <View style={styles.radarContainer} pointerEvents="none">
         <Animated.View style={[styles.radarRing, buildRingStyle(pulseA)]} />
         <Animated.View style={[styles.radarRing, buildRingStyle(pulseB)]} />
         <View style={styles.radarCore} />
       </View>
-    </Marker>
+    </MapViewMarker>
   );
 };
 
 export const PassengerMapScene: React.FC<Props> = React.memo(({
   mapRef,
   initialRegion,
-  screenState: _screenState,
+  screenState,
   activeService,
   userLocation,
   nearbyDrivers,
@@ -139,85 +118,84 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
   onRegionChangeComplete,
   showMapPickPin,
   showSearchingRadar,
-}) => (
-  <View style={styles.mapContainer}>
-    <MapView
-      ref={mapRef}
-      style={StyleSheet.absoluteFillObject}
-      initialRegion={initialRegion}
-      provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-      // customMapStyle lives only in the Google map view, so on iOS the dark
-      // palette never lands and Apple Maps renders light inside a black app.
-      userInterfaceStyle="dark"
-      mapType="standard"
-      customMapStyle={darkMinimalMapStyle}
-      showsUserLocation={false}
-      // Apple puts its attribution and Legal link in the bottom-left corner,
-      // which is exactly where the service tabs sit; Apple requires that label
-      // to stay visible, so lift it clear of them.
-      legalLabelInsets={Platform.OS === 'ios' ? { top: 0, left: 0, right: 0, bottom: 110 } : undefined}
-      onRegionChangeComplete={onRegionChangeComplete}
-    >
-      {userLocation ? (
-        <Marker identifier="user" coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} title="Вы" pinColor={colors.infoStrong} />
-      ) : null}
-
-      {showSearchingRadar && userLocation ? (
-        <SearchingRadarMarker lat={userLocation.lat} lng={userLocation.lng} />
-      ) : null}
-
-      {!activeRide && !activeCourierOrder
-        ? nearbyDrivers.map((driver) => (
-            <CarMarker key={driver.id} lat={driver.lat} lng={driver.lng} title={driver.fullName} small />
-          ))
-        : null}
-
-      {routeCoordinates.length >= 2 ? (
-        <Polyline
+}) => {
+  const { height } = useWindowDimensions();
+  return (
+    <View style={styles.mapContainer}>
+      <AppMap
+        ref={mapRef}
+        initialRegion={initialRegion}
+        onRegionChangeComplete={onRegionChangeComplete}
+        // The order sheet covers a bit over half the screen; frame the route in
+        // the strip above it, below the menu button.
+        fitCoordinates={screenState === 'ORDER_SETUP' ? routeCoordinates : undefined}
+        fitPadding={{ top: 110, right: 48, bottom: Math.round(height * 0.58), left: 48 }}
+      >
+        <MapRoute
+          id="passenger-route"
           coordinates={routeCoordinates}
-          strokeColor={activeService === 'Курьер' || activeCourierOrder ? colors.warning : colors.info}
-          strokeWidth={5}
-          lineCap="round"
-          lineJoin="round"
+          color={activeService === 'Курьер' || activeCourierOrder ? colors.warning : colors.info}
+          width={5}
         />
-      ) : null}
 
-      {activeRide?.fromLat && activeRide?.fromLng ? (
-        <Marker coordinate={{ latitude: activeRide.fromLat, longitude: activeRide.fromLng }} title="Подача" pinColor={colors.infoStrong} />
-      ) : null}
-      {activeRide?.stops?.map((stop: any, index: number) => (
-        <Marker key={`${activeRide.id}-stop-${index}`} coordinate={{ latitude: stop.lat, longitude: stop.lng }} title={stop.address} pinColor={colors.foodStrong} />
-      ))}
-      {activeRide?.toLat && activeRide?.toLng ? (
-        <Marker coordinate={{ latitude: activeRide.toLat, longitude: activeRide.toLng }} title="Назначение" pinColor={colors.dangerStrong} />
-      ) : null}
-      {driverLocation ? (
-        <CarMarker
-          lat={driverLocation.lat}
-          lng={driverLocation.lng}
-          colorName={activeRide?.driver?.car?.color}
-          title="Водитель"
-        />
-      ) : null}
+        {/* Ends of the route being ordered; a live ride draws its own below. */}
+        {!activeRide && !activeCourierOrder && routeCoordinates.length >= 2 ? (
+          <>
+            <MapPin coordinate={routeCoordinates[0]} color={colors.infoStrong} />
+            <MapPin
+              coordinate={routeCoordinates[routeCoordinates.length - 1]}
+              color={activeService === 'Курьер' ? colors.warning : colors.dangerStrong}
+              shape="square"
+            />
+          </>
+        ) : null}
 
-      {activeCourierOrder?.pickupLat && activeCourierOrder?.pickupLng ? (
-        <Marker coordinate={{ latitude: activeCourierOrder.pickupLat, longitude: activeCourierOrder.pickupLng }} title="Забор" pinColor={colors.infoStrong} />
-      ) : null}
-      {activeCourierOrder?.dropoffLat && activeCourierOrder?.dropoffLng ? (
-        <Marker coordinate={{ latitude: activeCourierOrder.dropoffLat, longitude: activeCourierOrder.dropoffLng }} title="Доставка" pinColor={colors.dangerStrong} />
-      ) : null}
-      {courierLocation ? (
-        <Marker coordinate={{ latitude: courierLocation.lat, longitude: courierLocation.lng }} title="Курьер" pinColor={colors.warning} />
-      ) : null}
-    </MapView>
+        {userLocation && !showSearchingRadar ? (
+          <MapPin coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} color={colors.infoStrong} size={16} />
+        ) : null}
 
-    {showMapPickPin ? (
-      <View style={styles.centerPinContainer} pointerEvents="none">
-        <View style={styles.ashenPin} />
-      </View>
-    ) : null}
-  </View>
-));
+        {showSearchingRadar && userLocation ? (
+          <SearchingRadarMarker lat={userLocation.lat} lng={userLocation.lng} />
+        ) : null}
+
+        {!activeRide && !activeCourierOrder
+          ? nearbyDrivers.map((driver) => (
+              <CarMarker key={driver.id} lat={driver.lat} lng={driver.lng} small />
+            ))
+          : null}
+
+        {activeRide?.fromLat && activeRide?.fromLng ? (
+          <MapPin coordinate={{ latitude: activeRide.fromLat, longitude: activeRide.fromLng }} color={colors.infoStrong} />
+        ) : null}
+        {activeRide?.stops?.map((stop: any, index: number) => (
+          <MapPin key={`${activeRide.id}-stop-${index}`} coordinate={{ latitude: stop.lat, longitude: stop.lng }} color={colors.foodStrong} />
+        ))}
+        {activeRide?.toLat && activeRide?.toLng ? (
+          <MapPin coordinate={{ latitude: activeRide.toLat, longitude: activeRide.toLng }} color={colors.dangerStrong} shape="square" />
+        ) : null}
+        {driverLocation ? (
+          <CarMarker lat={driverLocation.lat} lng={driverLocation.lng} colorName={activeRide?.driver?.car?.color} />
+        ) : null}
+
+        {activeCourierOrder?.pickupLat && activeCourierOrder?.pickupLng ? (
+          <MapPin coordinate={{ latitude: activeCourierOrder.pickupLat, longitude: activeCourierOrder.pickupLng }} color={colors.infoStrong} />
+        ) : null}
+        {activeCourierOrder?.dropoffLat && activeCourierOrder?.dropoffLng ? (
+          <MapPin coordinate={{ latitude: activeCourierOrder.dropoffLat, longitude: activeCourierOrder.dropoffLng }} color={colors.dangerStrong} shape="square" />
+        ) : null}
+        {courierLocation ? (
+          <MapPin coordinate={{ latitude: courierLocation.lat, longitude: courierLocation.lng }} color={colors.warning} />
+        ) : null}
+      </AppMap>
+
+      {showMapPickPin ? (
+        <View style={styles.centerPinContainer} pointerEvents="none">
+          <View style={styles.ashenPin} />
+        </View>
+      ) : null}
+    </View>
+  );
+});
 
 const styles = StyleSheet.create({
   mapContainer: { ...StyleSheet.absoluteFillObject, zIndex: 1 },

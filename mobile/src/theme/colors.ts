@@ -7,7 +7,7 @@
  * every text role clears WCAG AA (4.5:1) on all four, and every on* role
  * clears it on the fill it is named for.
  *
- * The map style (utils/mapStyle.ts) and the food illustrations
+ * The map style (components/map/mapStyle.ts) and the food illustrations
  * (components/Food/FoodCoverArt.tsx) keep their own palettes on purpose.
  */
 export const colors = {

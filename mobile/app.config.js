@@ -55,11 +55,6 @@ export default {
         "backgroundColor": "#0B0F15"
       },
       "softwareKeyboardLayoutMode": "resize",
-      "config": {
-        "googleMaps": {
-          "apiKey": process.env.GOOGLE_MAPS_API_KEY
-        }
-      },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
@@ -76,6 +71,9 @@ export default {
       "usesCleartextTraffic": false
     },
     "plugins": [
+      // The map is MapLibre over OpenStreetMap tiles; no Google SDK and no
+      // map key in the app any more.
+      "@maplibre/maplibre-react-native",
       [
         // Playback only (the new-order chime): no recording, no background
         // audio service. The purpose string exists because App Store

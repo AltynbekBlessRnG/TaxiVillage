@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import MapView, { Marker } from 'react-native-maps';
+import { AppMap, MapPin } from '../../components/map/AppMap';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -270,7 +270,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
             ) : null}
           </View>
           {order.driver.lat != null && order.driver.lng != null ? (
-            <MapView
+            <AppMap
               style={styles.driverMap}
               initialRegion={{
                 latitude: order.driver.lat,
@@ -278,22 +278,17 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
                 latitudeDelta: 0.025,
                 longitudeDelta: 0.025,
               }}
-              scrollEnabled={false}
-              zoomEnabled={false}
+              interactive={false}
             >
-              <Marker
-                coordinate={{ latitude: order.driver.lat, longitude: order.driver.lng }}
-                title="Водитель"
-                pinColor={colors.food}
-              />
+              <MapPin coordinate={{ latitude: order.driver.lat, longitude: order.driver.lng }} color={colors.food} />
               {order.deliveryLat != null && order.deliveryLng != null ? (
-                <Marker
+                <MapPin
                   coordinate={{ latitude: order.deliveryLat, longitude: order.deliveryLng }}
-                  title="Адрес доставки"
-                  pinColor={colors.info}
+                  color={colors.info}
+                  shape="square"
                 />
               ) : null}
-            </MapView>
+            </AppMap>
           ) : null}
         </View>
       ) : null}

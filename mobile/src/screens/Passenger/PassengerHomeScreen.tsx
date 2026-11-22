@@ -14,7 +14,7 @@ import {
 import { drawerTiming } from '../../theme/motion';
 import { TouchableOpacity } from '../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView from 'react-native-maps';
+import type { AppMapRef } from '../../components/map/AppMap';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -127,7 +127,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   const sideMenuAnim = useRef(new Animated.Value(-width)).current;
   const reduceMotion = useReduceMotion();
   const menuBackdropOpacity = useRef(new Animated.Value(0)).current;
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<AppMapRef>(null);
 
   const updateAddress = useCallback(async (lat: number, lng: number, field: 'from' | 'to') => {
     try {
@@ -182,8 +182,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         {
           latitude: coords.lat,
           longitude: coords.lng,
-          latitudeDelta: 0.015,
-          longitudeDelta: 0.015,
+          latitudeDelta: 0.007,
+          longitudeDelta: 0.007,
         },
         300,
       );
@@ -510,8 +510,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
       {
         latitude: userLocation.lat,
         longitude: userLocation.lng,
-        latitudeDelta: 0.015,
-        longitudeDelta: 0.015,
+        latitudeDelta: 0.007,
+        longitudeDelta: 0.007,
       },
       300,
     );
