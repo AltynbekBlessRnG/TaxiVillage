@@ -18,7 +18,7 @@ import BottomSheet, {
 } from '@gorhom/bottom-sheet';
 import type { RideQuote } from '../../screens/Passenger/home/useRideQuote';
 import { showAlert } from '../../components/AppAlert';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 /** Steps the passenger can nudge the price by, in tenge. */
 const PRICE_STEP = 100;
@@ -427,7 +427,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fullOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 600,
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    color: colors.white,
+    color: colors.text,
     fontSize: 15,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -584,10 +584,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  modalTitle: { color: colors.white, fontSize: 18, fontWeight: '700', marginBottom: 15 },
+  modalTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 15 },
   modalInput: {
     backgroundColor: colors.bg,
-    color: colors.white,
+    color: colors.text,
     borderRadius: 12,
     padding: 15,
     fontSize: 16,
@@ -602,4 +602,4 @@ const styles = StyleSheet.create({
   modalBtnCancelText: { color: colors.textTertiary, fontSize: 16, fontWeight: '600' },
   modalBtnSave: { backgroundColor: colors.infoStrong, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 10 },
   modalBtnSaveText: { color: colors.white, fontSize: 16, fontWeight: '600' },
-});
+}));

@@ -19,7 +19,7 @@ import { resolveAddressForPoint, searchPlaces } from '../../api/places';
 import { loadRecentAddresses, saveRecentAddress, type RecentAddress } from '../../storage/recentAddresses';
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 interface GooglePlacePrediction {
   place_id: string;
@@ -532,7 +532,7 @@ export const SearchSheet: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 500,
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   },
   sheetFlex: { flex: 1 },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
-  sheetTitle: { color: colors.white, fontSize: 20, fontWeight: '800' },
+  sheetTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
   closeBtn: { color: colors.textTertiary, fontSize: 24 },
   inputContainer: {
     backgroundColor: colors.surface,
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   inputFieldFlex: { flex: 1 },
-  inputField: { height: 50, color: colors.white, fontSize: 16 },
+  inputField: { height: 50, color: colors.text, fontSize: 16 },
   mapPickButton: {
     minWidth: 74,
     minHeight: 38,
@@ -623,4 +623,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-});
+}));

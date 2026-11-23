@@ -16,7 +16,7 @@ import { apiClient, setAuthToken } from '../../api/client';
 import { saveAuth } from '../../storage/authStorage';
 import { registerPushToken } from '../../utils/notifications';
 import { extractApiError } from '../../utils/apiError';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -258,7 +258,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.sheet },
   container: { flex: 1, backgroundColor: colors.sheet },
   content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 32 },
@@ -329,4 +329,4 @@ const styles = StyleSheet.create({
   },
   waitingText: { color: colors.sheetTextSecondary, fontSize: 15, fontWeight: '600' },
   linkText: { color: colors.sheetTextSecondary, fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 4 },
-});
+}));

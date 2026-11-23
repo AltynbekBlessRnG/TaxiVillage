@@ -11,7 +11,7 @@ import { registerPushToken } from '../../utils/notifications';
 import { AuthScreenLayout } from '../../components/AuthScreenLayout';
 import { formatPhoneInput, isCompletePhone, toE164 } from '../../utils/phone';
 import { extractApiError } from '../../utils/apiError';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -261,7 +261,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hero: {
     marginBottom: 24,
   },
@@ -364,4 +364,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 18,
   },
-});
+}));

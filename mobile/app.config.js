@@ -7,7 +7,7 @@ export default {
     "version": "1.1.0",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#09090B",
     "androidStatusBar": {
       "barStyle": "light-content",

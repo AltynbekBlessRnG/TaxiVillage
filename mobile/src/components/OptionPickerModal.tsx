@@ -7,7 +7,7 @@ import {
   Text,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type Option = {
   label: string;
@@ -60,7 +60,7 @@ export const OptionPickerModal: React.FC<Props> = ({
   </Modal>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(9, 9, 11, 0.72)',
@@ -107,4 +107,4 @@ const styles = StyleSheet.create({
     color: colors.onAccent,
     fontWeight: '800',
   },
-});
+}));

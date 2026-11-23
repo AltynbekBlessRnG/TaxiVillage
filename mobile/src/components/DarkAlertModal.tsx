@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type Props = {
   visible: boolean;
@@ -68,7 +68,7 @@ export const DarkAlertModal: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.58)',
@@ -132,4 +132,4 @@ const styles = StyleSheet.create({
   primaryButtonTextDanger: {
     color: colors.dangerText,
   },
-});
+}));

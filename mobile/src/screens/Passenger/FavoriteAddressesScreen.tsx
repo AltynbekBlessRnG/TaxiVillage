@@ -24,7 +24,7 @@ import {
 import { searchPlaces } from '../../api/places';
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FavoriteAddresses'>;
 
@@ -376,7 +376,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -514,4 +514,4 @@ const styles = StyleSheet.create({
   saveModalButton: { flex: 1, backgroundColor: colors.surfaceInverse, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
   saveModalButtonDisabled: { opacity: 0.6 },
   saveModalButtonText: { fontSize: 16, fontWeight: '800', color: colors.textInverse },
-});
+}));

@@ -15,17 +15,17 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { Avatar, PickupLine, RouteLine, SeatIcons } from '../../components/Sheet/SheetParts';
 import { formatIntercityDateTime, splitIntercityDeparture } from '../../constants/intercity';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 export type HubTab = 'requests' | 'trips';
 
-const TRIP_STATUS: Record<string, { label: string; color: string }> = {
+const TRIP_STATUS: Record<string, { label: string; color: string }> = themed(() => ({
   PLANNED: { label: 'Запланирован', color: colors.accent },
   BOARDING: { label: 'Посадка', color: colors.warning },
   IN_PROGRESS: { label: 'В пути', color: colors.success },
   COMPLETED: { label: 'Завершён', color: colors.sheetTextSecondary },
   CANCELED: { label: 'Отменён', color: colors.sheetTextSecondary },
-};
+}));
 
 const ACTIVE_ORDER = ['CONFIRMED', 'DRIVER_EN_ROUTE', 'BOARDING', 'IN_PROGRESS'];
 
@@ -338,7 +338,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   tabs: {
     flexDirection: 'row',
@@ -430,4 +430,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   whiteButtonText: { color: colors.textInverse, fontSize: 16, fontWeight: '900' },
-});
+}));

@@ -14,7 +14,7 @@ import {
   formatTripCar,
   splitIntercityDeparture,
 } from '../../constants/intercity';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
@@ -221,7 +221,7 @@ const FilterChip: React.FC<{ icon: keyof typeof Ionicons.glyphMap; label: string
   </TouchableOpacity>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   filterRow: {
     flexDirection: 'row',
     gap: 8,
@@ -367,4 +367,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-});
+}));

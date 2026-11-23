@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { resolveApiAssetUrl } from '../../utils/assets';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
 
 const { width } = Dimensions.get('window');
@@ -185,7 +185,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // zIndex only orders siblings, so the backdrop and drawer inside this
   // wrapper cannot rise above the map buttons and status sheet on their own:
   // the wrapper itself has to sit above them (elevation is that on Android).
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { color: colors.textMuted, fontSize: 20, fontWeight: '900' },
   headerTextWrap: { flex: 1 },
-  name: { color: colors.white, fontSize: 21, fontWeight: '800' },
+  name: { color: colors.text, fontSize: 21, fontWeight: '800' },
   phone: { color: colors.sheetTextSecondary, fontSize: 15, marginTop: 4 },
   statsRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 16, gap: 18 },
   statValue: { color: colors.text, fontSize: 16, fontWeight: '800' },
@@ -245,4 +245,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
-});
+}));

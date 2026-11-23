@@ -21,7 +21,7 @@ import Animated, {
 import { useIsFocused } from '@react-navigation/native';
 import { TouchableOpacity } from './Touchable';
 import { useReduceMotion } from '../hooks/useReduceMotion';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type SheetContextValue = {
   /** The content's scroll offset: the sheet only follows a pull once this is 0. */
@@ -247,7 +247,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'flex-end',
@@ -305,4 +305,4 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
-});
+}));

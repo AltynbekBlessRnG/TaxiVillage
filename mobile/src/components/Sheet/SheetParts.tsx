@@ -2,7 +2,7 @@ import React from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 /** "Айбек Сериков" → "АС"; a phone number or nothing → a person icon. */
 export const initialsOf = (name?: string | null) => {
@@ -128,7 +128,7 @@ export const RoundIcon: React.FC<{ name: keyof typeof Ionicons.glyphMap; accent?
   </View>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   avatar: {
     backgroundColor: colors.sheetRaised,
     alignItems: 'center',
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sheetCard,
   },
   routeButtonText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-});
+}));
 
 /** Directions to a point, or to an address in a city when there is no point. */
 export const openRoute = (place: { lat?: number | null; lng?: number | null; address?: string | null; city?: string | null }) => {

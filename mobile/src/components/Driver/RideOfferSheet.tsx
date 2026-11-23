@@ -11,7 +11,7 @@ import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { alertNewOffer, alertOfferEnding, stopOfferAlert } from '../../utils/offerAlert';
 import { ridePayment, type RidePromoState } from '../../utils/ridePromo';
 
@@ -271,7 +271,7 @@ export const RideOfferSheet: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Прибиваем к низу
   container: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1000 },
 
@@ -408,4 +408,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   acceptBtnText: { color: colors.onAccent, fontSize: 19, fontWeight: '900' },
-});
+}));

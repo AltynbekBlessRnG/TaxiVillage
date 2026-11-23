@@ -8,7 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { extractNationalDigits, formatPhoneInput } from '../../utils/phone';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { HalykPayoutSheet, type HalykPayoutResult } from '../../components/Driver/HalykPayoutSheet';
@@ -374,7 +374,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -458,4 +458,4 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pendingText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
-});
+}));

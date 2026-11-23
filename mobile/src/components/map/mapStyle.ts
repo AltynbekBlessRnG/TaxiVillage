@@ -5,10 +5,17 @@ import type { StyleSpecification } from '@maplibre/maplibre-react-native';
 // thousand buildings carry a house number), so the map shows what drivers
 // and riders actually look for: street names in Russian and house numbers.
 //
-// Palette: a graphite ground a step lighter than the old Google style, so the
+type MapPalette = Record<
+  | 'ground' | 'residential' | 'park' | 'water' | 'building' | 'buildingOutline'
+  | 'roadMinor' | 'roadMinorCasing' | 'roadMajor' | 'roadMajorCasing' | 'roadHighway' | 'rail'
+  | 'labelRoad' | 'labelHouse' | 'labelPoi' | 'labelPlace' | 'halo',
+  string
+>;
+
+// Dark: a graphite ground a step lighter than the old Google style, so the
 // streets and numbers read at a glance, while the #09090B / #18181B sheets
 // laid over the map still stand out as panels.
-const palette = {
+const darkPalette: MapPalette = {
   ground: '#2A2D34',
   residential: '#2E3138',
   park: '#29392F',
@@ -28,6 +35,28 @@ const palette = {
   halo: '#1E2025',
 };
 
+// Light: white streets on a cool grey ground, the main roads a pale warm
+// yellow so a route reads against them, numbers dark with a white halo.
+const lightPalette: MapPalette = {
+  ground: '#ECEEF1',
+  residential: '#E6E8EC',
+  park: '#D5EAD8',
+  water: '#BCD8EE',
+  building: '#DADDE3',
+  buildingOutline: '#C7CBD3',
+  roadMinor: '#FFFFFF',
+  roadMinorCasing: '#D0D4DB',
+  roadMajor: '#FFF2C2',
+  roadMajorCasing: '#E2C77A',
+  roadHighway: '#FFD98A',
+  rail: '#B5BAC3',
+  labelRoad: '#3A3D45',
+  labelHouse: '#2A2D34',
+  labelPoi: '#5A5E68',
+  labelPlace: '#16171B',
+  halo: '#FFFFFF',
+};
+
 // The vector tiles carry the Russian name when OSM has one; most streets here
 // are tagged in Russian already, and the plain name is the next best thing.
 const nameRu = ['coalesce', ['get', 'name:ru'], ['get', 'name']] as unknown as string;
@@ -35,7 +64,10 @@ const nameRu = ['coalesce', ['get', 'name:ru'], ['get', 'name']] as unknown as s
 const minorRoads = ['minor', 'service', 'track'];
 const majorRoads = ['primary', 'secondary', 'tertiary', 'trunk'];
 
-export const mapStyle: StyleSpecification = {
+/** The map in the app's current theme. */
+export function mapStyleFor(scheme: 'light' | 'dark'): StyleSpecification {
+  const palette = scheme === 'light' ? lightPalette : darkPalette;
+  return {
   version: 8,
   name: 'Zhetysu Go',
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -258,3 +290,4 @@ export const mapStyle: StyleSpecification = {
     },
   ],
 };
+}

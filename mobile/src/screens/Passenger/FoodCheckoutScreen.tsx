@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveAddressForPoint } from '../../api/places';
 import { usePassengerFlowStore } from './home/usePassengerFlowStore';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodCheckout'>;
 type PaymentMethod = 'CASH' | 'KASPI_TRANSFER';
@@ -292,7 +292,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   addressCard: {
     flexDirection: 'row',
@@ -459,4 +459,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
   },
-});
+}));

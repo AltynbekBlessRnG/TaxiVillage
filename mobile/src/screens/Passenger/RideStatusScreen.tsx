@@ -16,7 +16,7 @@ import { apiClient } from '../../api/client';
 import { buildRegion, buildRouteCoordinates } from '../../utils/map';
 import { DEFAULT_LOCATION } from '../../utils/defaultRegion';
 import { getGoogleDirections } from '../../utils/googleMaps';
-import { colors } from '../../theme/colors';
+import { colors, currentScheme, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
@@ -137,7 +137,7 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <FadeInScreen>
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} translucent backgroundColor="transparent" />
 
       <AppMap initialRegion={initialRegion}>
         <MapRoute id="ride-status-route" coordinates={roadRoute ?? routeCoordinates} color={colors.info} width={4} />
@@ -237,7 +237,7 @@ function translateStatus(status: string): string {
   return t[status] || 'Поездка';
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loadingContainer: {
     flex: 1,
@@ -334,4 +334,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-});
+}));

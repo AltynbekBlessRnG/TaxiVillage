@@ -16,7 +16,7 @@ import { AddressField, knownPassengerAddress, type AddressValue } from '../../co
 import { Avatar, RouteLine } from '../../components/Sheet/SheetParts';
 import { plural } from '../../utils/plural';
 import { formatCancelRecord, splitIntercityDeparture } from '../../constants/intercity';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityBooking'>;
@@ -250,7 +250,7 @@ const Fact: React.FC<{
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -376,4 +376,4 @@ const styles = StyleSheet.create({
   },
   bookButtonBusy: { opacity: 0.7 },
   bookButtonText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
-});
+}));

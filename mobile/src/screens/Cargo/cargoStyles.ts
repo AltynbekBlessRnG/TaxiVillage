@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 /** The parts the three cargo screens share, in the intercity sheet's look. */
-export const cargoStyles = StyleSheet.create({
+export const cargoStyles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -98,4 +98,4 @@ export const cargoStyles = StyleSheet.create({
   personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
   empty: { alignItems: 'center', paddingVertical: 28, gap: 10 },
   emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
-});
+}));

@@ -20,11 +20,12 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient, logout } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
+import { ThemePicker } from '../../components/ThemePicker';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { MerchantSideDrawer } from './MerchantSideDrawer';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { resolveApiAssetUrl } from '../../utils/assets';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
@@ -524,6 +525,8 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
             <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
           </TouchableOpacity>
 
+          <ThemePicker />
+
           <LegalLinks />
         </ScrollView>
       )}
@@ -570,7 +573,7 @@ export const MerchantSettingsScreen: React.FC<SettingsProps> = (props) => (
   <MerchantDashboardScreen {...(props as unknown as Props)} settingsMode />
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   container: { flex: 1, backgroundColor: colors.sheet },
@@ -683,4 +686,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
-});
+}));

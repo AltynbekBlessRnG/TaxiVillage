@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppMap, MapPin, MapRoute, MapViewMarker, type AppMapRef, type Region } from '../../../components/map/AppMap';
-import { colors } from '../../../theme/colors';
+import { colors, themed } from '../../../theme/colors';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
 import { CarBadge } from '../../../components/Car/CarBadge';
 
@@ -197,7 +197,7 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   mapContainer: { ...StyleSheet.absoluteFillObject, zIndex: 1 },
   centerPinContainer: {
     position: 'absolute',
@@ -240,4 +240,4 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.infoTextSoft,
   },
-});
+}));

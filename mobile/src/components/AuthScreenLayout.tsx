@@ -2,7 +2,7 @@ import React from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type AuthScreenLayoutProps = {
   children: React.ReactNode;
@@ -40,7 +40,7 @@ export const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({ children }) 
   </SafeAreaView>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.sheet,
@@ -54,4 +54,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 28,
   },
-});
+}));

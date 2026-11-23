@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 /**
  * "Документы проверены": an admin approved the driver's license and car
@@ -20,7 +20,7 @@ export const VerifiedBadge: React.FC<{ verified?: boolean | null }> = ({ verifie
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -33,4 +33,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
-});
+}));

@@ -9,7 +9,7 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { showAlert } from '../../components/AppAlert';
 import { OptionPickerModal } from '../../components/OptionPickerModal';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { formatPhoneInput } from '../../utils/phone';
 
@@ -369,7 +369,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   disabledButton: { opacity: 0.55 },
   field: { flex: 1, marginBottom: 10 },
@@ -447,4 +447,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveButtonText: { color: colors.textInverse, fontSize: 16, fontWeight: '900' },
-});
+}));

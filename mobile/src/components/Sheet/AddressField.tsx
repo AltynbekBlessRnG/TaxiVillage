@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { TouchableOpacity } from '../Touchable';
 import { resolveAddressForPoint } from '../../api/places';
 import { usePassengerFlowStore } from '../../screens/Passenger/home/usePassengerFlowStore';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 export type AddressValue = {
   address: string;
@@ -103,7 +103,7 @@ export const AddressField: React.FC<{
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     flexDirection: 'row',
@@ -136,4 +136,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

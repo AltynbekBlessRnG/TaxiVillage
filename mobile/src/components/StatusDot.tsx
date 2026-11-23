@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 /**
  * A state said in words, with a small coloured dot in front: «● Открыто».
@@ -17,15 +17,15 @@ export const StatusDot: React.FC<{ label: string; tone: 'ok' | 'off' | 'wait' | 
   </View>
 );
 
-const DOT = {
+const DOT = themed(() => ({
   ok: colors.success,
   off: colors.danger,
   wait: colors.warning,
   neutral: colors.textTertiary,
-} as const;
+} as const));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   text: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
-});
+}));

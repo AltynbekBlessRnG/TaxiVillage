@@ -21,7 +21,7 @@ import { loadAuth } from '../../storage/authStorage';
 import { showChatSafetyActions } from '../../utils/chatSafety';
 import { showAlert } from '../../components/AppAlert';
 import { useAndroidKeyboardInset } from '../../hooks/useAndroidKeyboardInset';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatScreen'>;
 
@@ -297,7 +297,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, backgroundColor: colors.sheet, borderBottomWidth: 1, borderBottomColor: colors.sheetBorder },
   backButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheetCard, borderWidth: 1, borderColor: colors.sheetBorder },
@@ -339,4 +339,4 @@ const styles = StyleSheet.create({
   textInput: { flex: 1, minHeight: 50, maxHeight: 110, backgroundColor: colors.sheetCard, color: colors.text, borderRadius: 25, borderWidth: 1, borderColor: colors.sheetBorder, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 13, fontSize: 16 },
   sendButton: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   sendButtonDisabled: { opacity: 0.55 },
-});
+}));

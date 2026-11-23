@@ -15,7 +15,7 @@ import { apiClient } from '../../api/client';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodHome'>;
@@ -332,7 +332,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   historyButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -543,4 +543,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-});
+}));

@@ -18,10 +18,11 @@ import { apiClient, logout } from '../../api/client';
 import { fetchRoles, switchRole, type RolesInfo } from '../../api/roles';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
+import { ThemePicker } from '../../components/ThemePicker';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { formatPhoneInput } from '../../utils/phone';
 
@@ -69,7 +70,7 @@ const TRANSPORT_LABELS = {
 
 type CargoVehicle = 'PICKUP' | 'GAZELLE' | 'TRUCK';
 const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = {
-  PICKUP: 'Легковая, пикап',
+  PICKUP: 'Пикап',
   GAZELLE: 'Газель',
   TRUCK: 'Грузовик',
 };
@@ -639,6 +640,8 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
           ) : null}
 
+          <ThemePicker />
+
           <LegalLinks />
 
           <TouchableOpacity
@@ -688,7 +691,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -970,4 +973,4 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 6,
   },
-});
+}));

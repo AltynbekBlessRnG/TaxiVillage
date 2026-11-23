@@ -23,7 +23,7 @@ import { apiClient } from '../../api/client';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MenuEditor'>;
@@ -637,7 +637,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   tabs: { gap: 8, paddingBottom: 12 },
@@ -780,4 +780,4 @@ const styles = StyleSheet.create({
   },
   deleteLink: { alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
   deleteText: { color: colors.dangerTextStrong, fontSize: 15, fontWeight: '700' },
-});
+}));

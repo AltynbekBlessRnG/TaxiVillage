@@ -42,7 +42,7 @@ import { ensureNotificationPermission } from '../../utils/notifications';
 import { useNotificationsInbox } from '../../hooks/useNotificationsInbox';
 import { useMessagesSummary } from '../../hooks/useMessagesSummary';
 import { useSettledLocation } from '../../hooks/useSettledLocation';
-import { colors } from '../../theme/colors';
+import { colors, currentScheme, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverHome'>;
 type SocketState = 'connected' | 'reconnecting' | 'disconnected';
@@ -1242,7 +1242,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} translucent backgroundColor="transparent" />
 
       <AppMap ref={mapRef} initialRegion={mapRegion}>
         <MapRoute
@@ -1340,7 +1340,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
             : 'Меню'
         }
       >
-        <Ionicons name="menu" size={24} color={colors.white} style={styles.iconText} />
+        <Ionicons name="menu" size={24} color={colors.text} style={styles.iconText} />
         {unreadNotificationsCount > 0 ? (
           <View style={styles.burgerBadge}>
             <Text style={styles.burgerBadgeText}>
@@ -1481,7 +1481,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loadingContainer: {
     flex: 1,
@@ -1789,5 +1789,5 @@ const styles = StyleSheet.create({
   courierModeTabTextActive: {
     color: colors.text,
   },
-  iconText: { fontSize: 24, color: colors.white },
-});
+  iconText: { fontSize: 24, color: colors.text },
+}));

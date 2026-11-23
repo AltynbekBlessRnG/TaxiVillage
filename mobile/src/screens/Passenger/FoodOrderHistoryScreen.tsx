@@ -13,7 +13,7 @@ import { apiClient } from '../../api/client';
 import { Ionicons } from '@expo/vector-icons';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodOrderHistory'>;
 
@@ -130,7 +130,7 @@ const dayLabel = (iso?: string) => {
 const statusColor = (status?: string) =>
   status === 'DELIVERED' ? colors.successBright : status === 'CANCELED' ? colors.sheetTextSecondary : colors.food;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   loading: { paddingVertical: 30 },
   emptyBlock: { alignItems: 'center', gap: 10, paddingVertical: 48 },
@@ -155,4 +155,4 @@ const styles = StyleSheet.create({
   status: { color: colors.text, fontSize: 14 },
   date: { flexShrink: 1, color: colors.sheetTextSecondary, fontSize: 14 },
   sum: { color: colors.text, fontWeight: '900', fontSize: 18 },
-});
+}));

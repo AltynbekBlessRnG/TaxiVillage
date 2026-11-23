@@ -7,7 +7,7 @@ import { apiClient } from '../../api/client';
 import { BASE_URL } from '../../api/instance';
 import { loadAuth } from '../../storage/authStorage';
 import { TouchableOpacity } from '../Touchable';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 export type HalykPayoutResult = {
   state: 'PAID' | 'FAILED' | 'PENDING' | 'NOT_STARTED';
@@ -124,7 +124,7 @@ export const HalykPayoutSheet: React.FC<Props> = ({ visible, onDone }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -145,4 +145,4 @@ const styles = StyleSheet.create({
   note: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, paddingHorizontal: 20, paddingBottom: 10 },
   web: { flex: 1, backgroundColor: colors.white },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-});
+}));

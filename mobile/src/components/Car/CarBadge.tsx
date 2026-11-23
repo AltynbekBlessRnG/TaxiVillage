@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { carPaint, isDarkPaint } from '../../utils/carColor';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 /**
  * The car icon in the colour of the actual car, so "белая Camry" is
@@ -32,11 +32,11 @@ export const CarBadge: React.FC<{ colorName?: string | null; size?: number }> = 
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   plate: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-});
+}));

@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 export type AppAlertButton = {
   text: string;
@@ -151,7 +151,7 @@ export const AlertHost: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.58)',
@@ -226,4 +226,4 @@ const styles = StyleSheet.create({
   buttonTextDestructive: {
     color: colors.dangerText,
   },
-});
+}));

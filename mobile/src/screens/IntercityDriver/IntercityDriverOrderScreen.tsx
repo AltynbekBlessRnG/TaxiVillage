@@ -14,7 +14,7 @@ import { Avatar, PickupLine, RoundIcon, RouteLine } from '../../components/Sheet
 import { splitIntercityDeparture } from '../../constants/intercity';
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityDriverOrder'>;
@@ -297,7 +297,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   card: {
@@ -362,4 +362,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   accentText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
-});
+}));

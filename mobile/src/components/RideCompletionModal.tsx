@@ -10,7 +10,7 @@ import { TouchableOpacity } from './Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../api/client';
 import { showAlert } from '../components/AppAlert';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 interface RideCompletionModalProps {
   visible: boolean;
@@ -149,7 +149,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',
@@ -286,4 +286,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-});
+}));

@@ -12,7 +12,7 @@ import { loadAuth } from '../../storage/authStorage';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { RoundIcon, RouteLine, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
 import { showAlert } from '../../components/AppAlert';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodDeliveries'>;
@@ -238,7 +238,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   dimmed: { opacity: 0.55 },
   hint: { color: colors.sheetTextSecondary, fontSize: 15, lineHeight: 21, marginBottom: 12, paddingHorizontal: 4 },
   card: {
@@ -288,4 +288,4 @@ const styles = StyleSheet.create({
   foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
-});
+}));

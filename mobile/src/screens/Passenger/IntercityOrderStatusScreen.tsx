@@ -16,7 +16,7 @@ import { formatTripCar, splitIntercityDeparture } from '../../constants/intercit
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { saveNotificationToInbox } from '../../storage/notificationsInbox';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
@@ -349,7 +349,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -411,4 +411,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ghostButtonText: { color: colors.text, fontSize: 16, fontWeight: '800' },
-});
+}));

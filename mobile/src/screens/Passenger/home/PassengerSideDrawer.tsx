@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../../components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveApiAssetUrl } from '../../../utils/assets';
-import { colors } from '../../../theme/colors';
+import { colors, themed } from '../../../theme/colors';
 import { formatPhoneInput } from '../../../utils/phone';
 import { apiClient } from '../../../api/client';
 import type { RidePromoStatus } from './useRideQuote';
@@ -176,7 +176,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   promoCard: {
     marginHorizontal: 16,
     marginTop: 12,
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   headerTextWrap: {
     flex: 1,
   },
-  drName: { color: colors.white, fontSize: 22, fontWeight: '800' },
+  drName: { color: colors.text, fontSize: 22, fontWeight: '800' },
   drPhone: { color: colors.sheetTextSecondary, fontSize: 15, marginTop: 6 },
   drawerScroll: { padding: 20 },
   drawerItem: { paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: colors.sheetCard },
@@ -253,4 +253,4 @@ const styles = StyleSheet.create({
   drawerBadgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
   logoutItem: { marginTop: 20 },
   logoutText: { color: colors.dangerTextStrong },
-});
+}));

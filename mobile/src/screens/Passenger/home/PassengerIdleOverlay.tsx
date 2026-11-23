@@ -5,21 +5,20 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../../components/Touchable';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../../theme/colors';
+import { colors, themed } from '../../../theme/colors';
 
 type Service = 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
 
 const SERVICES: Service[] = ['Такси', 'Курьер', 'Еда', 'Межгород', 'Грузовое'];
 
 /** Emoji render at the vendor's whim and read as stickers next to the UI. */
-const SERVICE_ICONS: Record<Service, keyof typeof Ionicons.glyphMap> = {
+const SERVICE_ICONS: Record<Exclude<Service, 'Грузовое'>, keyof typeof Ionicons.glyphMap> = {
   'Такси': 'car',
   'Курьер': 'cube',
   'Еда': 'fast-food',
   'Межгород': 'trail-sign',
-  'Грузовое': 'bus',
 };
 
 interface Props {
@@ -159,11 +158,20 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
                 activeService === service && styles.serviceCircleActive,
               ]}
             >
-              <Ionicons
-                name={SERVICE_ICONS[service]}
-                size={24}
-                color={activeService === service ? colors.bg : colors.textMuted}
-              />
+              {/* Ionicons has no truck; a bus read as "межгород". */}
+              {service === 'Грузовое' ? (
+                <MaterialCommunityIcons
+                  name="truck"
+                  size={26}
+                  color={activeService === service ? colors.bg : colors.textMuted}
+                />
+              ) : (
+                <Ionicons
+                  name={SERVICE_ICONS[service]}
+                  size={24}
+                  color={activeService === service ? colors.bg : colors.textMuted}
+                />
+              )}
             </View>
             <Text
               style={[styles.serviceLabel, activeService === service && styles.serviceLabelActive]}
@@ -177,7 +185,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   uiOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 10 },
   burgerBtn: {
     position: 'absolute',
@@ -277,7 +285,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: 'rgba(24,24,27,0.92)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -300,4 +308,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   serviceLabelActive: { color: colors.text },
-});
+}));

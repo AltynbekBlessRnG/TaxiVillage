@@ -43,7 +43,7 @@ import { useNotificationsInbox } from '../../hooks/useNotificationsInbox';
 import { useMessagesSummary } from '../../hooks/useMessagesSummary';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { colors } from '../../theme/colors';
+import { colors, currentScheme, themed } from '../../theme/colors';
 import { RideCompletionModal } from '../../components/RideCompletionModal';
 import { BottomSheetScreen } from '../../components/BottomSheetScreen';
 import { FoodHomeScreen } from './FoodHomeScreen';
@@ -550,7 +550,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} />
 
         <PassengerMapScene
           mapRef={mapRef}
@@ -848,7 +848,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loadingContainer: {
     flex: 1,
@@ -870,4 +870,4 @@ const styles = StyleSheet.create({
   },
   chatToastTitle: { color: colors.text, fontSize: 13, fontWeight: '800', marginBottom: 4 },
   chatToastBody: { color: colors.textMuted, fontSize: 14, fontWeight: '500' },
-});
+}));

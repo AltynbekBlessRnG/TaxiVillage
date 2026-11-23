@@ -9,7 +9,7 @@ import { TouchableOpacity } from '../components/Touchable';
 import { ServiceScreen } from '../components/ServiceScreen';
 import { FadeInScreen } from '../components/FadeInScreen';
 import { Avatar } from '../components/Sheet/SheetParts';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Messages'>;
 type MessagesSummary = ReturnType<typeof useMessagesSummary>;
@@ -124,7 +124,7 @@ export const MessagesScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     backgroundColor: colors.sheetCard,
     borderRadius: 24,
@@ -165,4 +165,4 @@ const styles = StyleSheet.create({
   badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
-});
+}));

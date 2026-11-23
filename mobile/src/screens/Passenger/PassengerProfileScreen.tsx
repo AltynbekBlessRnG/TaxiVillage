@@ -10,8 +10,9 @@ import { apiClient, logout } from '../../api/client';
 import { becomeDriver, fetchRoles, switchRole, type RolesInfo } from '../../api/roles';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
+import { ThemePicker } from '../../components/ThemePicker';
 import { resolveApiAssetUrl } from '../../utils/assets';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PassengerProfile'>;
@@ -279,6 +280,8 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       ) : null}
 
+      <ThemePicker />
+
       <LegalLinks />
 
       <TouchableOpacity
@@ -325,7 +328,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   card: {
@@ -377,4 +380,4 @@ const styles = StyleSheet.create({
   accentButtonText: { color: colors.onAccent, fontSize: 16, fontWeight: '900' },
   delete: { alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
   deleteText: { color: colors.dangerTextStrong, fontSize: 15, fontWeight: '700' },
-});
+}));

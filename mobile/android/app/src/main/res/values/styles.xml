@@ -5,8 +5,8 @@
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowBackground">@color/activityBackground</item>
-    <!-- The app is dark-only, but a DayNight parent resolves light on a phone
-         that is not in night mode and draws dark icons on the dark bars. -->
+    <!-- Light icons for the dark splash; once the app runs, expo-status-bar
+         in App.tsx switches the status bar to the chosen theme. -->
     <item name="android:windowLightStatusBar">false</item>
     <item name="android:windowLightNavigationBar">false</item>
   </style>

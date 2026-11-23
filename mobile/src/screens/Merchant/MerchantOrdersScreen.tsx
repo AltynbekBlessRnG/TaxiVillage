@@ -11,7 +11,7 @@ import { createFoodOrdersSocket } from '../../api/socket';
 import { loadAuth } from '../../storage/authStorage';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { showAlert } from '../../components/AppAlert';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MerchantOrders'>;
@@ -364,7 +364,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 12 },
@@ -433,4 +433,4 @@ const styles = StyleSheet.create({
   cancelText: { color: colors.dangerTextStrong, fontSize: 14, fontWeight: '700' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
-});
+}));

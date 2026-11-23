@@ -12,7 +12,7 @@ import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, RoundIcon } from '../Sheet/SheetParts';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { ridePayment } from '../../utils/ridePromo';
 
 interface DriverStatusSheetProps {
@@ -787,7 +787,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100 },
   workspace: {
     backgroundColor: colors.sheet,
@@ -1240,7 +1240,7 @@ const styles = StyleSheet.create({
   bottomPrimaryFullTextSuccess: {
     color: colors.onSuccess,
   },
-});
+}));
 
 function buildRideActions({
   rideStatus,

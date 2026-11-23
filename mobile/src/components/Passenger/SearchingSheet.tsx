@@ -11,7 +11,7 @@ import { TouchableOpacity } from '../Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 const { width } = Dimensions.get('window');
 
@@ -158,7 +158,7 @@ export const SearchingSheet: React.FC<Props> = ({
               accessibilityLabel={cancelLabel.replace(/\s+/g, ' ')}
             >
               <View style={styles.circleBtn}>
-                <Ionicons name="close" size={18} color={colors.white} style={styles.btnIcon} />
+                <Ionicons name="close" size={18} color={colors.text} style={styles.btnIcon} />
               </View>
               <Text style={styles.btnLabel}>{cancelLabel}</Text>
             </TouchableOpacity>
@@ -170,7 +170,7 @@ export const SearchingSheet: React.FC<Props> = ({
               accessibilityLabel="Детали заказа"
             >
               <View style={styles.circleBtn}>
-                <Ionicons name="menu" size={18} color={colors.white} style={styles.btnIcon} />
+                <Ionicons name="menu" size={18} color={colors.text} style={styles.btnIcon} />
               </View>
               <Text style={styles.btnLabel}>Детали</Text>
             </TouchableOpacity>
@@ -181,7 +181,7 @@ export const SearchingSheet: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fullOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 700,
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  title: { color: colors.white, fontSize: 18, fontWeight: '800', flex: 1 },
-  timer: { color: colors.white, fontSize: 14, fontWeight: '600', marginLeft: 12 },
+  title: { color: colors.text, fontSize: 18, fontWeight: '800', flex: 1 },
+  timer: { color: colors.text, fontSize: 14, fontWeight: '600', marginLeft: 12 },
   progressBarBg: {
     height: 3,
     backgroundColor: colors.surfaceRaised,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: colors.white,
+    backgroundColor: colors.text,
     width: '40%',
     position: 'absolute',
   },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  btnIcon: { color: colors.white, fontSize: 18 },
+  btnIcon: { color: colors.text, fontSize: 18 },
   btnLabel: {
     color: colors.textTertiary,
     fontSize: 12,
@@ -283,4 +283,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontWeight: '500',
   },
-});
+}));

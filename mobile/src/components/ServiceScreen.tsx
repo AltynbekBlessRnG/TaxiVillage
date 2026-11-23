@@ -11,7 +11,7 @@ import {
 import { TouchableOpacity } from './Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
@@ -266,7 +266,7 @@ export const ChipRow: React.FC<{ items: string[] }> = ({ items }) => (
   </View>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   loading: {
     flex: 1,
     alignItems: 'center',
@@ -439,4 +439,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-});
+}));

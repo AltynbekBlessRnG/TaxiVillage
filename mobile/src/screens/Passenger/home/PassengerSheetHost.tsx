@@ -14,7 +14,7 @@ import { ActiveOrderSheet } from '../../../components/Passenger/ActiveOrderSheet
 import type { PassengerCoordinates, PassengerScreenState, PassengerStop } from './usePassengerFlowStore';
 import type { RideQuote } from './useRideQuote';
 import { showAlert } from '../../../components/AppAlert';
-import { colors } from '../../../theme/colors';
+import { colors, themed } from '../../../theme/colors';
 
 interface Props {
   screenState: PassengerScreenState;
@@ -308,7 +308,7 @@ export const PassengerSheetHost: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   confirmMapPick: { position: 'absolute', bottom: 50, left: 20, right: 20, zIndex: 100 },
   zincMainBtn: {
     backgroundColor: colors.surfaceInverse,
@@ -387,4 +387,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-});
+}));

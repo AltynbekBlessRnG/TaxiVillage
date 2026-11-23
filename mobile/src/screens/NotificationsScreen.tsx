@@ -9,7 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { useNotificationsInbox } from '../hooks/useNotificationsInbox';
 import type { AppNotificationItem } from '../storage/notificationsInbox';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 type NotificationFilter = 'ALL' | 'CHAT' | 'ORDERS';
@@ -247,7 +247,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.4 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
@@ -301,4 +301,4 @@ const styles = StyleSheet.create({
   unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 8 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28, marginTop: 8 },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
-});
+}));

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from './Touchable';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 const legalBaseUrl = (
   process.env.EXPO_PUBLIC_LEGAL_BASE_URL || 'https://taxivillage-docs-xp2f.onrender.com'
@@ -50,7 +50,7 @@ export const LegalLinks: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.sheetBorder,
   },
   linkText: { color: colors.text, fontSize: 15, fontWeight: '600' },
-});
+}));

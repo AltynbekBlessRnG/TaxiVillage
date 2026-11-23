@@ -10,7 +10,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { apiClient } from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
@@ -139,7 +139,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     backgroundColor: colors.sheetCard,
     borderRadius: 24,
@@ -262,4 +262,4 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     textAlign: 'center',
   },
-});
+}));

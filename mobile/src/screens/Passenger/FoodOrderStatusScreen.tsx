@@ -14,7 +14,7 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { Avatar, RoundIcon, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { showAlert } from '../../components/AppAlert';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 
@@ -343,7 +343,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.sheetCard,
@@ -412,4 +412,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   repeatButtonText: { color: colors.textInverse, fontSize: 16, fontWeight: '900' },
-});
+}));

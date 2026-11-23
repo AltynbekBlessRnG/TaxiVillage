@@ -11,7 +11,7 @@ import {
 import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { StatusDot } from '../../components/StatusDot';
 import { formatPhoneInput } from '../../utils/phone';
 
@@ -120,7 +120,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   modalRoot: {
     flex: 1,
   },
@@ -200,4 +200,4 @@ const styles = StyleSheet.create({
   drawerText: { color: colors.textMuted, fontSize: 17, fontWeight: '500' },
   logoutItem: { marginTop: 16 },
   logoutText: { color: colors.dangerText },
-});
+}));

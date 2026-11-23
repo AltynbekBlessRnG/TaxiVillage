@@ -30,7 +30,7 @@ import {
 } from '../../constants/intercity';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { loadAuth } from '../../storage/authStorage';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
 
@@ -705,15 +705,15 @@ const TRIP_STEPS: ProgressStep[] = [
   { icon: 'car-outline', label: 'В пути' },
   { icon: 'flag-outline', label: 'Готово' },
 ];
-const STATUS_LOOK: Record<string, { label: string; color: string }> = {
+const STATUS_LOOK: Record<string, { label: string; color: string }> = themed(() => ({
   PLANNED: { label: 'Запланирован', color: colors.accent },
   BOARDING: { label: 'Посадка', color: colors.warning },
   IN_PROGRESS: { label: 'В пути', color: colors.success },
   COMPLETED: { label: 'Завершён', color: colors.sheetTextSecondary },
   CANCELED: { label: 'Отменён', color: colors.dangerText },
-};
+}));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.45 },
   row: { flexDirection: 'row', gap: 10, marginBottom: 12 },
@@ -876,4 +876,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sheetRaised,
   },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15, paddingVertical: 14 },
-});
+}));

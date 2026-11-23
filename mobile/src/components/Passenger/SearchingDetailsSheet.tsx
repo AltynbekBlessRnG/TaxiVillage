@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 interface Props {
   visible: boolean;
@@ -111,7 +111,7 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fullOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 760,
@@ -171,4 +171,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeBtnText: { color: colors.text, fontSize: 15, fontWeight: '800' },
-});
+}));

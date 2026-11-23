@@ -7,7 +7,7 @@ import {
 import { TouchableOpacity } from '../Touchable';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { callPhone } from '../../utils/phoneCall';
@@ -257,7 +257,7 @@ function courierHeadline(status: string, etaMinutes: number | null) {
   return 'Ищем курьера';
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fullOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 700,
@@ -469,4 +469,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
   },
-});
+}));

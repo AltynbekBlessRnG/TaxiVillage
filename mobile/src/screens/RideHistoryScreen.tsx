@@ -10,7 +10,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { apiClient } from '../api/client';
 import { loadAuth } from '../storage/authStorage';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideHistory'>;
 
@@ -24,7 +24,7 @@ interface Ride {
   createdAt: string;
 }
 
-const STATUS: Record<string, { label: string; color: string }> = {
+const STATUS: Record<string, { label: string; color: string }> = themed(() => ({
   SEARCHING_DRIVER: { label: 'Ищем водителя', color: colors.accent },
   DRIVER_ASSIGNED: { label: 'Водитель едет', color: colors.accent },
   ON_THE_WAY: { label: 'Водитель едет', color: colors.accent },
@@ -32,7 +32,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
   IN_PROGRESS: { label: 'В пути', color: colors.accent },
   COMPLETED: { label: 'Завершена', color: colors.successBright },
   CANCELED: { label: 'Отменена', color: colors.sheetTextSecondary },
-};
+}));
 const ACTIVE = ['SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'ON_THE_WAY', 'DRIVER_ARRIVED', 'IN_PROGRESS'];
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -148,7 +148,7 @@ export const RideHistoryScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     backgroundColor: colors.sheetCard,
     borderRadius: 24,
@@ -170,4 +170,4 @@ const styles = StyleSheet.create({
   price: { color: colors.text, fontSize: 19, fontWeight: '900' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
   emptyText: { color: colors.sheetTextSecondary, fontSize: 15 },
-});
+}));

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { colors, themed } from '../theme/colors';
 
 interface Props {
   visible: boolean;
@@ -28,7 +28,7 @@ export const ConnectionBanner: React.FC<Props> = ({ visible }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   banner: {
     position: 'absolute',
     top: 0,
@@ -47,4 +47,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
-});
+}));

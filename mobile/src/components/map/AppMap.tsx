@@ -11,8 +11,8 @@ import {
   type LngLatBounds,
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
-import { colors } from '../../theme/colors';
-import { mapStyle } from './mapStyle';
+import { colors, currentScheme, themed } from '../../theme/colors';
+import { mapStyleFor } from './mapStyle';
 
 /** The same region shape the screens used with react-native-maps. */
 export interface Region {
@@ -75,6 +75,8 @@ export const AppMap = forwardRef<AppMapRef, Props>(function AppMap(
   ref,
 ) {
   const cameraRef = useRef<CameraRef>(null);
+  // Built once per mount; a theme switch remounts the screens.
+  const mapStyle = useMemo(() => mapStyleFor(currentScheme()), []);
   // Like react-native-maps, the initial region applies once, on mount; the
   // screens recompute it on every render and later moves go through the ref.
   const initialBounds = useRef(regionBounds(initialRegion)).current;
@@ -231,7 +233,12 @@ export const MapRoute: React.FC<RouteProps> = ({ id, coordinates, color, width =
         id={`${id}-casing`}
         type="line"
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-        paint={{ 'line-color': colors.shadow, 'line-opacity': 0.55, 'line-width': width + 4 }}
+        paint={{
+          // A dark edge on the dark map, a white one on the light map.
+          'line-color': currentScheme() === 'light' ? colors.white : colors.shadow,
+          'line-opacity': currentScheme() === 'light' ? 0.95 : 0.55,
+          'line-width': width + 4,
+        }}
       />
       <Layer
         id={`${id}-line`}
@@ -243,7 +250,7 @@ export const MapRoute: React.FC<RouteProps> = ({ id, coordinates, color, width =
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   pin: {
     borderWidth: 3,
     borderColor: colors.white,
@@ -253,4 +260,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 4,
   },
-});
+}));

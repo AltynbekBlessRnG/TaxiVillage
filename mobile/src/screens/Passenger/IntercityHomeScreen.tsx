@@ -22,7 +22,7 @@ import {
   INTERCITY_CITIES,
   INTERCITY_TIME_OPTIONS,
 } from '../../constants/intercity';
-import { colors } from '../../theme/colors';
+import { colors, themed } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityHome'>;
 
@@ -406,7 +406,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   routeGroup: {
     backgroundColor: colors.sheetCard,
     borderRadius: 22,
@@ -608,4 +608,4 @@ const styles = StyleSheet.create({
     borderColor: colors.accentBorder,
     backgroundColor: colors.sheetCard,
   },
-});
+}));
