@@ -43,6 +43,7 @@ import { useNotificationsInbox } from '../../hooks/useNotificationsInbox';
 import { useMessagesSummary } from '../../hooks/useMessagesSummary';
 import { useSettledLocation } from '../../hooks/useSettledLocation';
 import { colors, currentScheme, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverHome'>;
 type SocketState = 'connected' | 'reconnecting' | 'disconnected';
@@ -127,7 +128,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     visible: false,
     title: '',
     message: '',
-    primaryLabel: 'Понятно',
+    primaryLabel: t("Понятно"),
   });
   const { unreadCount: unreadNotificationsCount } = useNotificationsInbox();
   const { unreadCount: unreadMessagesCount, refresh: refreshMessagesSummary } = useMessagesSummary({ autoRefresh: false });
@@ -339,11 +340,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     () =>
       new Promise<boolean>((resolve) => {
         openDriverModal({
-          title: 'Заказы со свёрнутым приложением',
+          title: t("Заказы со свёрнутым приложением"),
           message:
-            'Чтобы заказы приходили, когда приложение свёрнуто, Zhetysu Go нужен доступ к геопозиции «Всегда». Сейчас iOS спросит об этом. Отслеживание идёт только пока вы на линии — после перехода офлайн оно останавливается.\n\nМожно отказаться: вы останетесь на линии, но заказы будут приходить только с открытым приложением.',
-          primaryLabel: 'Разрешить',
-          secondaryLabel: 'Не сейчас',
+            t("Чтобы заказы приходили, когда приложение свёрнуто, Zhetysu Go нужен доступ к геопозиции «Всегда». Сейчас iOS спросит об этом. Отслеживание идёт только пока вы на линии — после перехода офлайн оно останавливается.\n\nМожно отказаться: вы останетесь на линии, но заказы будут приходить только с открытым приложением."),
+          primaryLabel: t("Разрешить"),
+          secondaryLabel: t("Не сейчас"),
           onPrimary: () => {
             closeDriverModal();
             resolve(true);
@@ -371,11 +372,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       // Refused before, so the system will not offer the dialog again and
       // Settings is the only way back.
       openDriverModal({
-        title: 'Доступ к геолокации',
+        title: t("Доступ к геолокации"),
         message:
-          'Разрешите доступ к геолокации, чтобы выйти на линию.\n\nНастройки → Zhetysu Go → Геопозиция → «При использовании».',
-        primaryLabel: 'Открыть настройки',
-        secondaryLabel: 'Позже',
+          t("Разрешите доступ к геолокации, чтобы выйти на линию.\n\nНастройки → Zhetysu Go → Геопозиция → «При использовании»."),
+        primaryLabel: t("Открыть настройки"),
+        secondaryLabel: t("Позже"),
         onPrimary: () => {
           closeDriverModal();
           Linking.openSettings().catch(() => {});
@@ -410,8 +411,8 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       openDriverModal({
         title,
         message,
-        primaryLabel: 'Открыть профиль',
-        secondaryLabel: 'Позже',
+        primaryLabel: t("Открыть профиль"),
+        secondaryLabel: t("Позже"),
         onPrimary: () => navigation.navigate('DriverProfile'),
       });
     },
@@ -483,7 +484,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           );
           setIsOnline(true);
         } catch (e: any) {
-          let errorMessage = e?.response?.data?.message || 'Не удалось выйти на линию';
+          let errorMessage = e?.response?.data?.message || t("Не удалось выйти на линию");
           if (e?.response?.status === 401) {
             errorMessage = 'Сессия устарела. Откройте приложение заново или войдите ещё раз.';
           }
@@ -505,22 +506,22 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           setIsOnline(false);
           if (errorMessage.toLowerCase().includes('баланс')) {
             openDriverModal({
-              title: 'Нужен баланс',
+              title: t("Нужен баланс"),
               message: errorMessage,
-              primaryLabel: 'Открыть баланс',
-              secondaryLabel: 'Позже',
+              primaryLabel: t("Открыть баланс"),
+              secondaryLabel: t("Позже"),
               onPrimary: () => navigation.navigate('DriverBalance'),
             });
           } else if (errorMessage.startsWith('Заполните автомобиль')) {
             openDriverModal({
-              title: 'Добавьте машину',
+              title: t("Добавьте машину"),
               message: errorMessage,
-              primaryLabel: 'Добавить машину',
-              secondaryLabel: 'Позже',
+              primaryLabel: t("Добавить машину"),
+              secondaryLabel: t("Позже"),
               onPrimary: () => navigation.navigate('DriverDocuments', { focus: 'car' }),
             });
           } else {
-            openProfileActionModal('Профиль не готов', errorMessage);
+            openProfileActionModal(t("Профиль не готов"), errorMessage);
           }
         }
         return;
@@ -572,9 +573,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       try {
         if (currentRideId || currentCourierOrder || currentIntercityTrip) {
           openDriverModal({
-            title: 'Активный заказ',
-            message: 'Сначала завершите текущий активный заказ или рейс.',
-            primaryLabel: 'Понятно',
+            title: t("Активный заказ"),
+            message: t("Сначала завершите текущий активный заказ или рейс."),
+            primaryLabel: t("Понятно"),
           });
           return;
         }
@@ -606,11 +607,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           switchingModeRef.current = false;
         }
       } catch (error: any) {
-        const message = error?.response?.data?.message || 'Не удалось переключить режим';
+        const message = error?.response?.data?.message || t("Не удалось переключить режим");
         openDriverModal({
-          title: 'Ошибка',
+          title: t("Ошибка"),
           message: Array.isArray(message) ? message.join(', ') : message,
-          primaryLabel: 'Понятно',
+          primaryLabel: t("Понятно"),
         });
       }
     },
@@ -628,9 +629,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     try {
       if (currentRideId || currentCourierOrder) {
         openDriverModal({
-          title: 'Активный заказ',
-          message: 'Сначала завершите текущую поездку или доставку.',
-          primaryLabel: 'Понятно',
+          title: t("Активный заказ"),
+          message: t("Сначала завершите текущую поездку или доставку."),
+          primaryLabel: t("Понятно"),
         });
         return;
       }
@@ -643,11 +644,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       await loadDriverShell(true);
       navigation.navigate('IntercityRequests');
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось открыть межгород';
+      const message = error?.response?.data?.message || t("Не удалось открыть межгород");
       openDriverModal({
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
-        primaryLabel: 'Понятно',
+        primaryLabel: t("Понятно"),
       });
     }
   }, [
@@ -668,9 +669,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     const canOpen = await Linking.canOpenURL(telUrl);
     if (!canOpen) {
       openDriverModal({
-        title: 'Не удалось позвонить',
-        message: 'Телефонное приложение недоступно на этом устройстве.',
-        primaryLabel: 'Понятно',
+        title: t("Не удалось позвонить"),
+        message: t("Телефонное приложение недоступно на этом устройстве."),
+        primaryLabel: t("Понятно"),
       });
       return;
     }
@@ -688,9 +689,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         setCurrentRide(rideRes.data ?? null);
       } catch {
         openDriverModal({
-          title: 'Ошибка',
-          message: 'Не удалось принять заказ',
-          primaryLabel: 'Понятно',
+          title: t("Ошибка"),
+          message: t("Не удалось принять заказ"),
+          primaryLabel: t("Понятно"),
         });
       }
     },
@@ -712,11 +713,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         await apiClient.post(`/courier-orders/${orderId}/accept`);
         await loadDriverShell(true);
       } catch (error: any) {
-        const message = error?.response?.data?.message || 'Не удалось принять доставку';
+        const message = error?.response?.data?.message || t("Не удалось принять доставку");
         openDriverModal({
-          title: 'Ошибка',
+          title: t("Ошибка"),
           message: Array.isArray(message) ? message.join(', ') : message,
-          primaryLabel: 'Понятно',
+          primaryLabel: t("Понятно"),
         });
       }
     },
@@ -734,11 +735,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         const rideRes = await apiClient.get(`/rides/${currentRideId}`).catch(() => ({ data: null }));
         setCurrentRide(rideRes.data ?? null);
       } catch (error: any) {
-        const message = error?.response?.data?.message || 'Не удалось обновить статус поездки';
+        const message = error?.response?.data?.message || t("Не удалось обновить статус поездки");
         openDriverModal({
-          title: 'Ошибка',
+          title: t("Ошибка"),
           message: Array.isArray(message) ? message.join(', ') : message,
-          primaryLabel: 'Понятно',
+          primaryLabel: t("Понятно"),
         });
       }
     },
@@ -756,11 +757,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       setCurrentRide(null);
       await loadDriverShell(true);
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось завершить поездку';
+      const message = error?.response?.data?.message || t("Не удалось завершить поездку");
       openDriverModal({
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
-        primaryLabel: 'Понятно',
+        primaryLabel: t("Понятно"),
       });
     }
   }, [currentRideId, loadDriverShell, openDriverModal]);
@@ -771,10 +772,10 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     openDriverModal({
-      title: 'Отменить заказ?',
-      message: 'Заказ будет снят, а пассажир увидит отмену.',
-      primaryLabel: 'Отменить заказ',
-      secondaryLabel: 'Назад',
+      title: t("Отменить заказ?"),
+      message: t("Заказ будет снят, а пассажир увидит отмену."),
+      primaryLabel: t("Отменить заказ"),
+      secondaryLabel: t("Назад"),
       primaryVariant: 'danger',
       onPrimary: async () => {
         try {
@@ -783,11 +784,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           setCurrentRide(null);
           await loadDriverShell(true);
         } catch (error: any) {
-          const message = error?.response?.data?.message || 'Не удалось отменить заказ';
+          const message = error?.response?.data?.message || t("Не удалось отменить заказ");
           openDriverModal({
-            title: 'Ошибка',
+            title: t("Ошибка"),
             message: Array.isArray(message) ? message.join(', ') : message,
-            primaryLabel: 'Понятно',
+            primaryLabel: t("Понятно"),
           });
         }
       },
@@ -807,11 +808,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         }
         await loadDriverShell(true);
       } catch (error: any) {
-        const message = error?.response?.data?.message || 'Не удалось обновить статус доставки';
+        const message = error?.response?.data?.message || t("Не удалось обновить статус доставки");
         openDriverModal({
-          title: 'Ошибка',
+          title: t("Ошибка"),
           message: Array.isArray(message) ? message.join(', ') : message,
-          primaryLabel: 'Понятно',
+          primaryLabel: t("Понятно"),
         });
       }
     },
@@ -882,9 +883,9 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
             if (incomingOffer?.id === ride.id) {
               setIncomingOffer(null);
               openDriverModal({
-                title: 'Заказ отменен',
-                message: 'Пассажир отменил заказ.',
-                primaryLabel: 'Понятно',
+                title: t("Заказ отменен"),
+                message: t("Пассажир отменил заказ."),
+                primaryLabel: t("Понятно"),
               });
             }
             setCurrentRideId(null);
@@ -1336,8 +1337,8 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         accessibilityRole="button"
         accessibilityLabel={
           unreadNotificationsCount > 0
-            ? `Меню, непрочитанных уведомлений: ${unreadNotificationsCount}`
-            : 'Меню'
+            ? t("Меню, непрочитанных уведомлений: {0}", [unreadNotificationsCount])
+            : t("Меню")
         }
       >
         <Ionicons name="menu" size={24} color={colors.text} style={styles.iconText} />
@@ -1352,7 +1353,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
 
       <View style={[styles.statusPill, { top: topInset + 8 }]} pointerEvents="none">
         <View style={[styles.statusDot, isOnline && styles.statusDotOnline]} />
-        <Text style={styles.statusPillText}>{isOnline ? 'На линии' : 'Офлайн'}</Text>
+        <Text style={styles.statusPillText}>{isOnline ? t("На линии") : t("Офлайн")}</Text>
       </View>
 
       <TouchableOpacity
@@ -1362,7 +1363,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         ]}
         onPress={recenterMap}
         accessibilityRole="button"
-        accessibilityLabel="Показать моё местоположение"
+        accessibilityLabel={t("Показать моё местоположение")}
       >
         <View style={styles.recenterOuter}>
           <View style={styles.recenterInner} />
@@ -1409,7 +1410,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
             openDriverModal({
               title,
               message,
-              primaryLabel: 'Понятно',
+              primaryLabel: t("Понятно"),
             })
           }
         />

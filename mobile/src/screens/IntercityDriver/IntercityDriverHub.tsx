@@ -16,15 +16,16 @@ import { FadeInScreen } from '../../components/FadeInScreen';
 import { Avatar, PickupLine, RouteLine, SeatIcons } from '../../components/Sheet/SheetParts';
 import { formatIntercityDateTime, splitIntercityDeparture } from '../../constants/intercity';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 export type HubTab = 'requests' | 'trips';
 
 const TRIP_STATUS: Record<string, { label: string; color: string }> = themed(() => ({
-  PLANNED: { label: 'Запланирован', color: colors.accent },
-  BOARDING: { label: 'Посадка', color: colors.warning },
-  IN_PROGRESS: { label: 'В пути', color: colors.success },
-  COMPLETED: { label: 'Завершён', color: colors.sheetTextSecondary },
-  CANCELED: { label: 'Отменён', color: colors.sheetTextSecondary },
+  PLANNED: { label: t("Запланирован"), color: colors.accent },
+  BOARDING: { label: t("Посадка"), color: colors.warning },
+  IN_PROGRESS: { label: t("В пути"), color: colors.success },
+  COMPLETED: { label: t("Завершён"), color: colors.sheetTextSecondary },
+  CANCELED: { label: t("Отменён"), color: colors.sheetTextSecondary },
 }));
 
 const ACTIVE_ORDER = ['CONFIRMED', 'DRIVER_EN_ROUTE', 'BOARDING', 'IN_PROGRESS'];
@@ -36,7 +37,7 @@ const errorText = (error: any, fallback: string) => {
 
 const whenLabel = (iso?: string, whenFull?: boolean) => {
   const { time, day } = splitIntercityDeparture(iso);
-  return whenFull ? `${day}, как заполнится` : `${day}, ${time}`;
+  return whenFull ? t("{0}, как заполнится", [day]) : `${day}, ${time}`;
 };
 
 /** Seats taken in a trip: active bookings plus the ones filled outside the app. */
@@ -73,7 +74,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
       setTrips(Array.isArray(myTrips.data) ? myTrips.data : []);
       setCurrentTripId(current.data?.id ?? null);
     } catch (error: any) {
-      setModal({ title: 'Межгород', message: errorText(error, 'Не удалось загрузить заявки пассажиров') });
+      setModal({ title: t("Межгород"), message: errorText(error, t("Не удалось загрузить заявки пассажиров")) });
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
       await loadData();
       navigation.navigate('IntercityDriverOrder', { orderId });
     } catch (error: any) {
-      setModal({ title: 'Не получилось', message: errorText(error, 'Не удалось взять заявку') });
+      setModal({ title: t("Не получилось"), message: errorText(error, t("Не удалось взять заявку")) });
     } finally {
       setBusyId(null);
     }
@@ -137,12 +138,12 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
     try {
       await apiClient.post(`/intercity-trips/${tripId}/invite-order`, { orderId });
       setModal({
-        title: 'Приглашение отправлено',
-        message: 'Пассажир увидит приглашение в ваш рейс и сможет согласиться или отказаться.',
+        title: t("Приглашение отправлено"),
+        message: t("Пассажир увидит приглашение в ваш рейс и сможет согласиться или отказаться."),
       });
       await loadData();
     } catch (error: any) {
-      setModal({ title: 'Не получилось', message: errorText(error, 'Не удалось отправить приглашение') });
+      setModal({ title: t("Не получилось"), message: errorText(error, t("Не удалось отправить приглашение")) });
     } finally {
       setBusyId(null);
     }
@@ -151,8 +152,8 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
   const inviteLater = (order: any) => {
     if (plannedTrips.length === 0) {
       setModal({
-        title: 'Сначала создайте рейс',
-        message: 'Пассажира можно позвать только в свой рейс. Создайте его кнопкой внизу.',
+        title: t("Сначала создайте рейс"),
+        message: t("Пассажира можно позвать только в свой рейс. Создайте его кнопкой внизу."),
       });
       return;
     }
@@ -165,7 +166,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
         asSheet
         loading={loading}
         accentColor={colors.accent}
-        title="Межгород"
+        title={t("Межгород")}
         footer={
           <TouchableOpacity
             style={styles.whiteButton}
@@ -173,7 +174,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
             accessibilityRole="button"
           >
             <Ionicons name="add" size={22} color={colors.textInverse} />
-            <Text style={styles.whiteButtonText}>Создать рейс</Text>
+            <Text style={styles.whiteButtonText}>{t("Создать рейс")}</Text>
           </TouchableOpacity>
         }
       >
@@ -205,7 +206,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
                 accessibilityRole="button"
               >
                 <View style={styles.cardTop}>
-                  <Text style={[styles.status, { color: colors.accent }]}>● Ваша заявка</Text>
+                  <Text style={[styles.status, { color: colors.accent }]}>{t("● Ваша заявка")}</Text>
                   <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
                 </View>
                 <RouteLine from={activeOrder.fromCity} to={activeOrder.toCity} />
@@ -215,11 +216,11 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
             {requests.length === 0 ? (
               <View style={[styles.card, styles.empty]}>
                 <MaterialCommunityIcons name="account-search-outline" size={32} color={colors.sheetTextSecondary} />
-                <Text style={styles.emptyText}>Новых заявок пока нет</Text>
+                <Text style={styles.emptyText}>{t("Новых заявок пока нет")}</Text>
               </View>
             ) : (
               requests.map((order) => {
-                const name = order.passenger?.fullName || order.passenger?.user?.phone || 'Пассажир';
+                const name = order.passenger?.fullName || order.passenger?.user?.phone || t("Пассажир");
                 const busy = busyId === order.id;
                 return (
                   <View key={order.id} style={styles.card}>
@@ -256,7 +257,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
                         onPress={() => inviteLater(order)}
                         accessibilityRole="button"
                       >
-                        <Text style={styles.ghostText}>Позвать в рейс</Text>
+                        <Text style={styles.ghostText}>{t("Позвать в рейс")}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[styles.accentButton, styles.flex]}
@@ -266,7 +267,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
                         }}
                         accessibilityRole="button"
                       >
-                        <Text style={styles.accentText}>{busy ? 'Минуту…' : 'Взять'}</Text>
+                        <Text style={styles.accentText}>{busy ? t("Минуту…") : t("Взять")}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -277,7 +278,7 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
         ) : orderedTrips.length === 0 ? (
           <View style={[styles.card, styles.empty]}>
             <MaterialCommunityIcons name="road-variant" size={32} color={colors.sheetTextSecondary} />
-            <Text style={styles.emptyText}>Рейсов пока нет. Создайте первый кнопкой внизу.</Text>
+            <Text style={styles.emptyText}>{t("Рейсов пока нет. Создайте первый кнопкой внизу.")}</Text>
           </View>
         ) : (
           orderedTrips.map((trip) => {
@@ -299,11 +300,11 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
                 <View style={styles.tripBottom}>
                   <View>
                     <SeatIcons free={free} total={capacity} />
-                    <Text style={styles.freeText}>Свободно {free} из {capacity}</Text>
+                    <Text style={styles.freeText}>{t("Свободно {0} из {1}", [free, capacity])}</Text>
                   </View>
                   <Text style={styles.tripPrice}>
                     {Math.round(Number(trip.pricePerSeat || 0))} ₸
-                    <Text style={styles.perSeat}> за место</Text>
+                    <Text style={styles.perSeat}> {" "}{t("за место")}</Text>
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -315,12 +316,12 @@ export const IntercityDriverHub: React.FC<{ initialTab: HubTab }> = ({ initialTa
           visible={Boolean(modal)}
           title={modal?.title || ''}
           message={modal?.message || ''}
-          primaryLabel="Понятно"
+          primaryLabel={t("Понятно")}
           onPrimary={() => setModal(null)}
         />
         <OptionPickerModal
           visible={Boolean(inviteFor)}
-          title="В какой рейс позвать?"
+          title={t("В какой рейс позвать?")}
           options={plannedTrips.map((trip) => ({
             value: trip.id,
             label: `${trip.fromCity} → ${trip.toCity} • ${formatIntercityDateTime(trip.departureAt)}`,

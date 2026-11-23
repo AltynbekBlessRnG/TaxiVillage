@@ -16,6 +16,7 @@ import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveAddressForPoint } from '../../api/places';
 import { usePassengerFlowStore } from './home/usePassengerFlowStore';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodCheckout'>;
 type PaymentMethod = 'CASH' | 'KASPI_TRANSFER';
@@ -88,8 +89,8 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
       setDiscountAmount(0);
       const message = error?.response?.data?.message;
       showError(
-        'Промокод не применён',
-        Array.isArray(message) ? message.join(', ') : message || 'Проверьте код.',
+        t("Промокод не применён"),
+        Array.isArray(message) ? message.join(', ') : message || t("Проверьте код."),
       );
     }
   };
@@ -98,8 +99,8 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted') {
       showError(
-        'Геолокация не разрешена',
-        'Можно продолжить и ввести адрес и ориентир вручную.',
+        t("Геолокация не разрешена"),
+        t("Можно продолжить и ввести адрес и ориентир вручную."),
       );
       return;
     }
@@ -121,7 +122,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const submitOrder = async () => {
     if (!address.trim()) {
-      showError('Нужен адрес', 'Укажите адрес доставки перед отправкой заказа.');
+      showError(t("Нужен адрес"), t("Укажите адрес доставки перед отправкой заказа."));
       return;
     }
     setLoading(true);
@@ -144,16 +145,16 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         { headers: { 'Idempotency-Key': idempotencyKey.current } },
       );
       if (!response.data?.id) {
-        throw new Error('Backend не вернул id заказа');
+        throw new Error(t("Backend не вернул id заказа"));
       }
       navigation.replace('FoodOrderStatus', { orderId: response.data.id });
     } catch (error: any) {
       const message = error?.response?.data?.message || error?.message;
       showError(
-        'Не удалось создать заказ',
+        t("Не удалось создать заказ"),
         Array.isArray(message)
           ? message.join(', ')
-          : message || 'Проверьте соединение и попробуйте снова.',
+          : message || t("Проверьте соединение и попробуйте снова."),
       );
     } finally {
       setLoading(false);
@@ -164,7 +165,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      title="Оформление"
+      title={t("Оформление")}
       onBack={() => navigation.goBack()}
       footer={
         <TouchableOpacity
@@ -175,9 +176,9 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
             submitOrder().catch(() => null);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Заказать за ${Math.round(finalTotal)} тенге`}
+          accessibilityLabel={t("Заказать за {0} тенге", [Math.round(finalTotal)])}
         >
-          <Text style={styles.orderText}>{loading ? 'Отправляем…' : 'Заказать'}</Text>
+          <Text style={styles.orderText}>{loading ? t("Отправляем…") : t("Заказать")}</Text>
           {!loading ? <Text style={styles.orderText}>{Math.round(finalTotal)} ₸</Text> : null}
         </TouchableOpacity>
       }
@@ -186,7 +187,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.addressCard}>
         <Ionicons name="location-outline" size={22} color={colors.foodText} />
         <View style={styles.flex}>
-          <Text style={styles.label}>Куда привезти</Text>
+          <Text style={styles.label}>{t("Куда привезти")}</Text>
           <TextInput
             value={address}
             onChangeText={(value) => {
@@ -194,9 +195,9 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
               setDeliveryCoords(null);
             }}
             style={[styles.addressInput, !address && styles.addressInputEmpty]}
-            placeholder="Улица, дом, ориентир"
+            placeholder={t("Улица, дом, ориентир")}
             placeholderTextColor={colors.textTertiary}
-            accessibilityLabel="Адрес доставки"
+            accessibilityLabel={t("Адрес доставки")}
           />
         </View>
         <TouchableOpacity
@@ -205,7 +206,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
             locateMe().catch(() => null);
           }}
           accessibilityRole="button"
-          accessibilityLabel={deliveryCoords ? 'Геопозиция выбрана' : 'Использовать мою геопозицию'}
+          accessibilityLabel={deliveryCoords ? t("Геопозиция выбрана") : t("Использовать мою геопозицию")}
         >
           <Ionicons
             name={deliveryCoords ? 'navigate' : 'locate-outline'}
@@ -219,12 +220,12 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         value={comment}
         onChangeText={setComment}
         style={styles.input}
-        placeholder="Комментарий: подъезд, ориентир"
+        placeholder={t("Комментарий: подъезд, ориентир")}
         placeholderTextColor={colors.textTertiary}
         multiline
       />
 
-      <Text style={styles.section}>Оплата</Text>
+      <Text style={styles.section}>{t("Оплата")}</Text>
       <View style={styles.choiceRow}>
         {([
           ['CASH', 'Наличными', 'cash-outline'],
@@ -245,7 +246,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
           );
         })}
       </View>
-      <Text style={styles.hint}>Платите курьеру или заведению, приложение деньги не списывает.</Text>
+      <Text style={styles.hint}>{t("Платите курьеру или заведению, приложение деньги не списывает.")}</Text>
 
       <View style={styles.promoRow}>
         <TextInput
@@ -255,7 +256,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
             setDiscountAmount(0);
           }}
           style={[styles.input, styles.promoInput]}
-          placeholder="Промокод"
+          placeholder={t("Промокод")}
           placeholderTextColor={colors.textTertiary}
           autoCapitalize="characters"
         />
@@ -266,17 +267,17 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
           }}
           accessibilityRole="button"
         >
-          <Text style={styles.promoButtonText}>Применить</Text>
+          <Text style={styles.promoButtonText}>{t("Применить")}</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.totalCard}>
         <Text style={styles.totalBreakdown}>
-          Блюда {Math.round(subtotal)} ₸ + доставка {Math.round(deliveryFee)} ₸
-          {discountAmount > 0 ? ` − скидка ${Math.round(discountAmount)} ₸` : ''}
+          {t("Блюда")}{" "}{Math.round(subtotal)} {" "}{t("₸ + доставка")}{" "}{Math.round(deliveryFee)} ₸
+          {discountAmount > 0 ? t(" − скидка {0} ₸", [Math.round(discountAmount)]) : ''}
         </Text>
         <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Итого</Text>
+          <Text style={styles.totalLabel}>{t("Итого")}</Text>
           <Text style={styles.totalValue}>{Math.round(finalTotal)} ₸</Text>
         </View>
       </View>
@@ -285,7 +286,7 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>

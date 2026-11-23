@@ -20,6 +20,7 @@ import { loadRecentAddresses, saveRecentAddress, type RecentAddress } from '../.
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 interface GooglePlacePrediction {
   place_id: string;
@@ -36,11 +37,11 @@ interface GooglePlacePrediction {
   localPlace?: { lat: number; lng: number };
 }
 
-const PLACE_KIND_LABELS: Record<string, string> = {
-  POI: 'Место в Ушарале',
-  STREET: 'Улица',
-  AREA: 'Местность',
-};
+const PLACE_KIND_LABELS: Record<string, string> = themed(() => ({
+  POI: t("Место в Ушарале"),
+  STREET: t("Улица"),
+  AREA: t("Местность"),
+}));
 
 interface Props {
   visible: boolean;
@@ -79,8 +80,8 @@ export const SearchSheet: React.FC<Props> = ({
   onAddressSelect,
   onDestinationReady,
   onCustomLandmarkSelect,
-  fromPlaceholder = 'Откуда?',
-  toPlaceholder = 'Куда?',
+  fromPlaceholder = t("Откуда?"),
+  toPlaceholder = t("Куда?"),
   title,
 }) => {
   const [searchResults, setSearchResults] = useState<GooglePlacePrediction[]>([]);
@@ -326,7 +327,7 @@ export const SearchSheet: React.FC<Props> = ({
 
   const handleToSubmit = () => {
     if (isStopSelectionMode && stopAddress.trim()) {
-      showAlert('Выберите адрес', 'Выберите адрес из подсказок Google или укажите точку на карте.');
+      showAlert(t("Выберите адрес"), t("Выберите адрес из подсказок Google или укажите точку на карте."));
       return;
     }
     onSubmit();
@@ -341,9 +342,9 @@ export const SearchSheet: React.FC<Props> = ({
       <TouchableOpacity style={styles.currentLocationButton} onPress={() => void handleUseCurrentLocation()}>
         <View style={styles.currentLocationTitleRow}>
           <Ionicons name="locate" size={16} color={colors.text} />
-          <Text style={styles.currentLocationTitle}>Текущее местоположение</Text>
+          <Text style={styles.currentLocationTitle}>{t("Текущее местоположение")}</Text>
         </View>
-        <Text style={styles.currentLocationSubtitle}>Определить адрес по вашей геопозиции</Text>
+        <Text style={styles.currentLocationSubtitle}>{t("Определить адрес по вашей геопозиции")}</Text>
       </TouchableOpacity>
     );
   };
@@ -363,7 +364,7 @@ export const SearchSheet: React.FC<Props> = ({
   const renderRecentItem = ({ item }: { item: RecentAddress }) => (
     <TouchableOpacity style={styles.suggestionItem} onPress={() => void handleRecentAddressSelect(item)}>
       <Text style={styles.suggestionText}>{item.address}</Text>
-      <Text style={styles.suggestionSubText}>Недавний адрес</Text>
+      <Text style={styles.suggestionSubText}>{t("Недавний адрес")}</Text>
     </TouchableOpacity>
   );
 
@@ -375,7 +376,7 @@ export const SearchSheet: React.FC<Props> = ({
 
     return (
       <TouchableOpacity style={styles.landmarkButton} onPress={handleUseAsLandmark}>
-        <Text style={styles.landmarkTitle}>Использовать как ориентир</Text>
+        <Text style={styles.landmarkTitle}>{t("Использовать как ориентир")}</Text>
         <Text style={styles.landmarkValue} numberOfLines={2}>
           {normalized}
         </Text>
@@ -414,12 +415,12 @@ export const SearchSheet: React.FC<Props> = ({
                 onPress={onClose}
                 hitSlop={12}
                 accessibilityRole="button"
-                accessibilityLabel="Закрыть"
+                accessibilityLabel={t("Закрыть")}
               >
                 <Ionicons name="close" size={24} color={colors.textTertiary} style={styles.closeBtn} />
               </TouchableOpacity>
               <Text style={styles.sheetTitle}>
-                {title ?? (mode === 'stop' ? 'Добавить заезд' : 'Маршрут')}
+                {title ?? (mode === 'stop' ? t("Добавить заезд") : t("Маршрут"))}
               </Text>
               <View style={{ width: 20 }} />
             </View>
@@ -450,7 +451,7 @@ export const SearchSheet: React.FC<Props> = ({
                       blurOnSubmit={false}
                     />
                     <TouchableOpacity hitSlop={3} style={styles.mapPickButton} onPress={() => onMapPick('from')}>
-                      <Text style={styles.mapPickButtonText}>Карта</Text>
+                      <Text style={styles.mapPickButtonText}>{t("Карта")}</Text>
                     </TouchableOpacity>
                   </View>
                   <View style={styles.divider} />
@@ -461,7 +462,7 @@ export const SearchSheet: React.FC<Props> = ({
                 <BottomSheetTextInput
                   ref={toInputRef}
                   style={[styles.inputField, styles.inputFieldFlex]}
-                  placeholder={mode === 'stop' ? 'Адрес заезда...' : toPlaceholder}
+                  placeholder={mode === 'stop' ? t("Адрес заезда...") : toPlaceholder}
                   placeholderTextColor={colors.textTertiary}
                   value={mode === 'stop' ? stopAddress : toInputValue}
                   onChangeText={(text) => {
@@ -481,7 +482,7 @@ export const SearchSheet: React.FC<Props> = ({
                   onSubmitEditing={handleToSubmit}
                 />
                 <TouchableOpacity hitSlop={3} style={styles.mapPickButton} onPress={() => onMapPick(mode === 'stop' ? 'stop' : 'to')}>
-                  <Text style={styles.mapPickButtonText}>Карта</Text>
+                  <Text style={styles.mapPickButtonText}>{t("Карта")}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -491,7 +492,7 @@ export const SearchSheet: React.FC<Props> = ({
                 {loading ? (
                   <View style={styles.loadingContainer}>
                     <ActivityIndicator color={colors.info} size="small" />
-                    <Text style={styles.loadingText}>Поиск адресов...</Text>
+                    <Text style={styles.loadingText}>{t("Поиск адресов...")}</Text>
                   </View>
                 ) : shouldShowRecent ? (
                   <FlatList
@@ -502,7 +503,7 @@ export const SearchSheet: React.FC<Props> = ({
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
                     ListHeaderComponent={renderCurrentLocationButton}
-                    ListEmptyComponent={<Text style={styles.noResultsText}>Недавних адресов пока нет</Text>}
+                    ListEmptyComponent={<Text style={styles.noResultsText}>{t("Недавних адресов пока нет")}</Text>}
                   />
                 ) : (
                   <FlatList
@@ -516,7 +517,7 @@ export const SearchSheet: React.FC<Props> = ({
                     ListEmptyComponent={
                       searchQuery.length >= 3 ? (
                         <View>
-                          <Text style={styles.noResultsText}>Адреса не найдены</Text>
+                          <Text style={styles.noResultsText}>{t("Адреса не найдены")}</Text>
                           {renderLandmarkFallback()}
                         </View>
                       ) : null

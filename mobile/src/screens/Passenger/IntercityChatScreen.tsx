@@ -27,6 +27,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { showChatSafetyActions } from '../../utils/chatSafety';
 import { useAndroidKeyboardInset } from '../../hooks/useAndroidKeyboardInset';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityChat'>;
 
@@ -128,8 +129,8 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
         socket.onError((error: any) => {
           setModal({
             visible: true,
-            title: 'Ошибка',
-            message: error.message || 'Произошла ошибка',
+            title: t("Ошибка"),
+            message: error.message || t("Произошла ошибка"),
           });
         });
 
@@ -139,8 +140,8 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
       } catch {
         setModal({
           visible: true,
-          title: 'Ошибка',
-          message: 'Не удалось загрузить чат межгорода',
+          title: t("Ошибка"),
+          message: t("Не удалось загрузить чат межгорода"),
         });
       }
     };
@@ -163,8 +164,8 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
     } catch {
       setModal({
         visible: true,
-        title: 'Ошибка',
-        message: 'Не удалось загрузить предыдущие сообщения',
+        title: t("Ошибка"),
+        message: t("Не удалось загрузить предыдущие сообщения"),
       });
     } finally {
       setLoadingMore(false);
@@ -192,8 +193,8 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
     } catch {
       setModal({
         visible: true,
-        title: 'Ошибка',
-        message: 'Не удалось отправить сообщение',
+        title: t("Ошибка"),
+        message: t("Не удалось отправить сообщение"),
       });
     } finally {
       setLoading(false);
@@ -205,7 +206,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!isOwnMessage && blockedUserIds.has(item.senderId)) {
       return null;
     }
-    const senderName = item.senderName || 'Участник';
+    const senderName = item.senderName || t("Участник");
     const avatarUri = resolveApiAssetUrl(item.senderAvatarUrl);
     const initials =
       senderName
@@ -248,7 +249,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
                       setBlockedUserIds((current) => new Set([...current, userId])),
                   })
           }
-          accessibilityHint={isOwnMessage ? undefined : 'Удерживайте, чтобы пожаловаться или заблокировать'}
+          accessibilityHint={isOwnMessage ? undefined : t("Удерживайте, чтобы пожаловаться или заблокировать")}
           style={[styles.messageContent, isOwnMessage && styles.ownBubble]}
         >
           <Text style={styles.messageText}>{item.content}</Text>
@@ -271,12 +272,12 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Назад"
+          accessibilityLabel={t("Назад")}
         >
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </TouchableOpacity>
         <Avatar name={null} size={40} />
-        <Text style={styles.headerTitle} numberOfLines={1}>{title || 'Чат межгорода'}</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>{title || t("Чат межгорода")}</Text>
       </View>
       </SafeAreaView>
 
@@ -296,7 +297,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
               disabled={loadingMore}
             >
               <Text style={styles.loadMoreButtonText}>
-                {loadingMore ? 'Загружаем...' : 'Показать предыдущие'}
+                {loadingMore ? t("Загружаем...") : t("Показать предыдущие")}
               </Text>
             </TouchableOpacity>
           ) : null
@@ -308,7 +309,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.textInput}
           value={newMessage}
           onChangeText={setNewMessage}
-          placeholder="Сообщение"
+          placeholder={t("Сообщение")}
           placeholderTextColor={colors.textTertiary}
           multiline
           maxLength={500}
@@ -319,7 +320,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onPress={sendMessage}
           disabled={!newMessage.trim() || loading}
           accessibilityRole="button"
-          accessibilityLabel="Отправить"
+          accessibilityLabel={t("Отправить")}
         >
           {loading ? (
             <ActivityIndicator size="small" color={colors.onAccent} />
@@ -333,7 +334,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </KeyboardAvoidingView>

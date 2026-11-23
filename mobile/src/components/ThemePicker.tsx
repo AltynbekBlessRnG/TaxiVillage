@@ -2,21 +2,22 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from './Touchable';
-import { colors, themed, type ThemePreference } from '../theme/colors';
+import { colors, themed, type ThemePreference, themedList } from '../theme/colors';
 import { setThemePreference, useThemePreference } from '../theme/themePreference';
+import { t } from '../i18n';
 
-const OPTIONS: Array<{ value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { value: 'system', label: 'Как в телефоне', icon: 'phone-portrait-outline' },
-  { value: 'light', label: 'Светлая', icon: 'sunny-outline' },
-  { value: 'dark', label: 'Тёмная', icon: 'moon-outline' },
-];
+const OPTIONS: Array<{ value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }> = themedList(() => ([
+  { value: 'system', label: t("Как в телефоне"), icon: 'phone-portrait-outline' },
+  { value: 'light', label: t("Светлая"), icon: 'sunny-outline' },
+  { value: 'dark', label: t("Тёмная"), icon: 'moon-outline' },
+]));
 
 /** Light, dark, or whatever the phone uses; applies at once. */
 export const ThemePicker: React.FC = () => {
   const preference = useThemePreference();
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Тема</Text>
+      <Text style={styles.title}>{t("Тема")}</Text>
       <View style={styles.row} accessibilityRole="radiogroup">
         {OPTIONS.map((option) => {
           const selected = preference === option.value;
@@ -29,10 +30,10 @@ export const ThemePicker: React.FC = () => {
               }}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`Тема: ${option.label}`}
+              accessibilityLabel={t("Тема: {0}", [option.label])}
             >
               <Ionicons name={option.icon} size={20} color={selected ? colors.onAccent : colors.textSecondary} />
-              <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
+              <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={2}>
                 {option.label}
               </Text>
             </TouchableOpacity>
@@ -61,7 +62,7 @@ const styles = themed(() =>
       paddingHorizontal: 4,
     },
     optionSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-    label: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+    label: { color: colors.textMuted, fontSize: 13, fontWeight: '700', textAlign: 'center' },
     labelSelected: { color: colors.onAccent, fontWeight: '800' },
   }),
 );

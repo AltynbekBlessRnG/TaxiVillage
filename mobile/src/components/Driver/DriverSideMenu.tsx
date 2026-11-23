@@ -17,6 +17,7 @@ import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
+import { t } from '../../i18n';
 
 const { width } = Dimensions.get('window');
 // Most of a phone, but not a wall of menu on a tablet or an unfolded phone.
@@ -65,21 +66,21 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
       badge?: number;
     }> => [
       {
-        label: 'Уведомления',
+        label: t("Уведомления"),
         icon: 'notifications-outline',
         onPress: () => onNavigate('Notifications'),
         badge: unreadNotificationsCount,
       },
       {
-        label: 'Сообщения',
+        label: t("Сообщения"),
         icon: 'chatbubble-ellipses-outline',
         onPress: () => onNavigate('Messages'),
         badge: unreadMessagesCount,
       },
-      { label: 'Мой профиль', icon: 'person-outline', onPress: () => onNavigate('DriverProfile') },
-      { label: 'Баланс', icon: 'wallet-outline', onPress: () => onNavigate('DriverBalance') },
-      { label: 'История поездок', icon: 'time-outline', onPress: () => onNavigate('RideHistory') },
-      { label: 'Грузовые заказы', icon: 'cube-outline', onPress: () => onNavigate('CargoDriver') },
+      { label: t("Мой профиль"), icon: 'person-outline', onPress: () => onNavigate('DriverProfile') },
+      { label: t("Баланс"), icon: 'wallet-outline', onPress: () => onNavigate('DriverBalance') },
+      { label: t("История поездок"), icon: 'time-outline', onPress: () => onNavigate('RideHistory') },
+      { label: t("Грузовые заказы"), icon: 'cube-outline', onPress: () => onNavigate('CargoDriver') },
     ],
     [onNavigate, unreadMessagesCount, unreadNotificationsCount],
   );
@@ -120,7 +121,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
           style={{ flex: 1 }}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Закрыть меню"
+          accessibilityLabel={t("Закрыть меню")}
         />
       </Animated.View>
 
@@ -136,14 +137,14 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
               )}
             </View>
             <View style={styles.headerTextWrap}>
-              <Text style={styles.name}>{profile?.fullName || profile?.phone || 'Водитель'}</Text>
+              <Text style={styles.name}>{profile?.fullName || profile?.phone || t("Водитель")}</Text>
               {profile?.phone ? <Text style={styles.phone}>{formatPhoneInput(profile.phone)}</Text> : null}
             </View>
           </View>
           
           <View style={styles.statsRow}>
             <Text style={styles.statValue}>
-              {Math.round(Number(profile?.balance ?? 0))} ₸ <Text style={styles.statLabel}>баланс</Text>
+              {Math.round(Number(profile?.balance ?? 0))} ₸ <Text style={styles.statLabel}>{t("баланс")}</Text>
             </Text>
             <Text style={styles.statValueYellow}>{(profile?.rating ?? 5).toFixed(1)} ★</Text>
           </View>
@@ -176,7 +177,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
           >
             <View style={styles.menuItemRow}>
               <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.menuItemIcon} />
-              <Text style={[styles.menuItemText, styles.logoutText]}>Выйти</Text>
+              <Text style={[styles.menuItemText, styles.logoutText]}>{t("Выйти")}</Text>
             </View>
           </TouchableOpacity>
         </View>

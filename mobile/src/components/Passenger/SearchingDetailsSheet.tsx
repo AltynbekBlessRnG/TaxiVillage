@@ -7,6 +7,7 @@ import {
 import { TouchableOpacity } from '../Touchable';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 interface Props {
   visible: boolean;
@@ -59,13 +60,13 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
         style={styles.sheetShadow}
       >
         <BottomSheetView style={styles.content}>
-          <Text style={styles.title}>Детали заказа</Text>
+          <Text style={styles.title}>{t("Детали заказа")}</Text>
 
           <View style={styles.routeCard}>
             <View style={styles.routeRow}>
               <View style={styles.dotBlue} />
               <View style={styles.routeTextWrap}>
-                <Text style={styles.routeLabel}>Откуда</Text>
+                <Text style={styles.routeLabel}>{t("Откуда")}</Text>
                 <Text style={styles.routeText} numberOfLines={2}>
                   {comment ? `${fromAddress}, ${comment}` : fromAddress}
                 </Text>
@@ -76,7 +77,7 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
               <View key={`${stop.address}-${index}`} style={styles.routeRow}>
                 <View style={styles.dotStop} />
                 <View style={styles.routeTextWrap}>
-                  <Text style={styles.routeLabel}>{`Заезд ${index + 1}`}</Text>
+                  <Text style={styles.routeLabel}>{t("Заезд {0}", [index + 1])}</Text>
                   <Text style={styles.routeText} numberOfLines={1}>
                     {stop.address}
                   </Text>
@@ -87,7 +88,7 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
             <View style={styles.routeRow}>
               <View style={styles.dotRed} />
               <View style={styles.routeTextWrap}>
-                <Text style={styles.routeLabel}>Куда</Text>
+                <Text style={styles.routeLabel}>{t("Куда")}</Text>
                 <Text style={styles.routeText} numberOfLines={2}>
                   {toAddress}
                 </Text>
@@ -97,13 +98,13 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
             <View style={styles.routeDivider} />
 
             <View style={styles.priceRow}>
-              <Text style={styles.priceLabel}>Предложенная цена</Text>
+              <Text style={styles.priceLabel}>{t("Предложенная цена")}</Text>
               <Text style={styles.priceValue}>{price || '0'} ₸</Text>
             </View>
           </View>
 
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeBtnText}>Закрыть</Text>
+            <Text style={styles.closeBtnText}>{t("Закрыть")}</Text>
           </TouchableOpacity>
         </BottomSheetView>
       </BottomSheet>

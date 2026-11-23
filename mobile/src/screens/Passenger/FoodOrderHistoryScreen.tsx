@@ -13,22 +13,23 @@ import { apiClient } from '../../api/client';
 import { Ionicons } from '@expo/vector-icons';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodOrderHistory'>;
 
-const statusLabels: Record<string, string> = {
-  PLACED: 'Оформлен',
-  ACCEPTED: 'Принят',
-  PREPARING: 'Готовится',
-  READY_FOR_PICKUP: 'Готов',
-  SEARCHING_DRIVER: 'Ищем водителя',
-  DRIVER_ASSIGNED: 'Водитель назначен',
-  AT_MERCHANT: 'Водитель в заведении',
-  ON_DELIVERY: 'В пути',
-  DELIVERED: 'Доставлен',
-  CANCELED: 'Отменён',
-};
+const statusLabels: Record<string, string> = themed(() => ({
+  PLACED: t("Оформлен"),
+  ACCEPTED: t("Принят"),
+  PREPARING: t("Готовится"),
+  READY_FOR_PICKUP: t("Готов"),
+  SEARCHING_DRIVER: t("Ищем водителя"),
+  DRIVER_ASSIGNED: t("Водитель назначен"),
+  AT_MERCHANT: t("Водитель в заведении"),
+  ON_DELIVERY: t("В пути"),
+  DELIVERED: t("Доставлен"),
+  CANCELED: t("Отменён"),
+}));
 
 export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -56,7 +57,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      title="Мои заказы"
+      title={t("Мои заказы")}
       onBack={() => navigation.goBack()}
     >
       {loading && orders.length === 0 ? (
@@ -67,7 +68,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
       {!loading && orders.length === 0 ? (
         <View style={styles.emptyBlock}>
           <Ionicons name="receipt-outline" size={40} color={colors.sheetTextSecondary} />
-          <Text style={styles.empty}>Заказов еды пока нет.</Text>
+          <Text style={styles.empty}>{t("Заказов еды пока нет.")}</Text>
         </View>
       ) : null}
       {orders.map((order) => {
@@ -80,7 +81,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
             activeOpacity={0.9}
             onPress={() => navigation.navigate('FoodOrderStatus', { orderId: order.id })}
             accessibilityRole="button"
-            accessibilityLabel={`${dishes || order.merchant?.name}, ${statusLabels[order.status] || ''}, ${Math.round(Number(order.totalPrice || 0))} тенге`}
+            accessibilityLabel={t("{0}, {1}, {2} тенге", [dishes || order.merchant?.name, statusLabels[order.status] || '', Math.round(Number(order.totalPrice || 0))])}
           >
             <FoodCoverArt
               seed={items[0]?.menuItemId || order.id}
@@ -91,7 +92,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
               imageStyle={styles.thumbInner}
             />
             <View style={styles.flex}>
-              <Text style={styles.name} numberOfLines={1}>{dishes || order.merchant?.name || 'Заказ'}</Text>
+              <Text style={styles.name} numberOfLines={1}>{dishes || order.merchant?.name || t("Заказ")}</Text>
               <View style={styles.statusRow}>
                 <View style={[styles.dot, { backgroundColor: statusColor(order.status) }]} />
                 <Text style={styles.status}>{statusLabels[order.status] || order.status}</Text>
@@ -106,7 +107,7 @@ export const FoodOrderHistoryScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS = themedList(() => ([t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")]));
 
 /** "сегодня", "вчера" or "12 ноя". */
 const dayLabel = (iso?: string) => {
@@ -118,10 +119,10 @@ const dayLabel = (iso?: string) => {
   startOfToday.setHours(0, 0, 0, 0);
   const diffDays = Math.floor((startOfToday.getTime() - date.getTime()) / 86400000) + 1;
   if (date >= startOfToday) {
-    return 'сегодня';
+    return t("сегодня");
   }
   if (diffDays === 1) {
-    return 'вчера';
+    return t("вчера");
   }
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 };

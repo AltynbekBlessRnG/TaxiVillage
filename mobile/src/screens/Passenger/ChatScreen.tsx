@@ -22,6 +22,7 @@ import { showChatSafetyActions } from '../../utils/chatSafety';
 import { showAlert } from '../../components/AppAlert';
 import { useAndroidKeyboardInset } from '../../hooks/useAndroidKeyboardInset';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatScreen'>;
 
@@ -119,14 +120,14 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         });
 
         socket.onError((error: any) => {
-          showAlert('Ошибка', error.message || 'Произошла ошибка');
+          showAlert(t("Ошибка"), error.message || t("Произошла ошибка"));
         });
 
         await loadMessages();
         scrollToBottom(false);
         await markRead();
       } catch {
-        showAlert('Ошибка', 'Не удалось загрузить чат');
+        showAlert(t("Ошибка"), t("Не удалось загрузить чат"));
       }
     };
 
@@ -148,7 +149,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     try {
       await loadMessages(nextCursor);
     } catch {
-      showAlert('Ошибка', 'Не удалось загрузить предыдущие сообщения');
+      showAlert(t("Ошибка"), t("Не удалось загрузить предыдущие сообщения"));
     } finally {
       setLoadingMore(false);
     }
@@ -174,7 +175,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
       scrollToBottom();
       await markRead();
     } catch {
-      showAlert('Ошибка', 'Не удалось отправить сообщение');
+      showAlert(t("Ошибка"), t("Не удалось отправить сообщение"));
     } finally {
       setLoading(false);
     }
@@ -186,7 +187,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     const mine = message.senderId === currentUserId.current;
     return (mine ? message.receiverName : message.senderName) || null;
   }, null);
-  const fallbackName = otherRoleRef.current === 'DRIVER' ? 'Водитель' : 'Пассажир';
+  const fallbackName = otherRoleRef.current === 'DRIVER' ? t("Водитель") : t("Пассажир");
 
   const renderMessage = ({ item }: { item: Message }) => {
     const isOwnMessage = item.senderId === currentUserId.current;
@@ -210,7 +211,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
                       setBlockedUserIds((current) => new Set([...current, userId])),
                   })
           }
-          accessibilityHint={isOwnMessage ? undefined : 'Удерживайте, чтобы пожаловаться или заблокировать'}
+          accessibilityHint={isOwnMessage ? undefined : t("Удерживайте, чтобы пожаловаться или заблокировать")}
           style={[styles.messageContent, isOwnMessage && styles.ownBubble]}
         >
           <Text style={[styles.messageText, isOwnMessage && styles.ownMessageText]}>{item.content}</Text>
@@ -230,7 +231,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Назад"
+          accessibilityLabel={t("Назад")}
         >
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </TouchableOpacity>
@@ -249,10 +250,9 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         onContentSizeChange={() => scrollToBottom(false)}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>Сообщений пока нет</Text>
+            <Text style={styles.emptyTitle}>{t("Сообщений пока нет")}</Text>
             <Text style={styles.emptyText}>
-              Напишите, если не видите друг друга: «я у ворот», «белая машина у магазина».
-            </Text>
+              {t("Напишите, если не видите друг друга: «я у ворот», «белая машина у магазина».")}</Text>
           </View>
         }
         ListHeaderComponent={
@@ -263,7 +263,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
               disabled={loadingMore}
             >
               <Text style={styles.loadMoreButtonText}>
-                {loadingMore ? 'Загружаем...' : 'Показать предыдущие'}
+                {loadingMore ? t("Загружаем...") : t("Показать предыдущие")}
               </Text>
             </TouchableOpacity>
           ) : null
@@ -273,19 +273,19 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Keep the field above Android's gesture bar and the iPhone home line. */}
       <View style={[styles.inputContainer, { paddingBottom: 12 + insets.bottom + androidKeyboard }]}>
         {blockedUserIds.size > 0 ? (
-          <Text style={styles.blockedNotice}>Заблокированные сообщения скрыты</Text>
+          <Text style={styles.blockedNotice}>{t("Заблокированные сообщения скрыты")}</Text>
         ) : null}
         <TextInput
           style={styles.textInput}
           value={newMessage}
           onChangeText={setNewMessage}
-          placeholder="Сообщение"
+          placeholder={t("Сообщение")}
           placeholderTextColor={colors.textTertiary}
           multiline
           maxLength={500}
           editable={!loading}
         />
-        <TouchableOpacity style={[styles.sendButton, !newMessage.trim() && styles.sendButtonDisabled]} onPress={sendMessage} disabled={!newMessage.trim() || loading} accessibilityRole="button" accessibilityLabel="Отправить">
+        <TouchableOpacity style={[styles.sendButton, !newMessage.trim() && styles.sendButtonDisabled]} onPress={sendMessage} disabled={!newMessage.trim() || loading} accessibilityRole="button" accessibilityLabel={t("Отправить")}>
           {loading ? (
             <ActivityIndicator size="small" color={colors.onAccent} />
           ) : (

@@ -14,6 +14,7 @@ import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors, themed } from '../../theme/colors';
 import { alertNewOffer, alertOfferEnding, stopOfferAlert } from '../../utils/offerAlert';
 import { ridePayment, type RidePromoState } from '../../utils/ridePromo';
+import { t } from '../../i18n';
 
 /** The second reminder, while there is still time to read and tap. */
 const HURRY_AT_SECONDS = 8;
@@ -151,7 +152,7 @@ export const RideOfferSheet: React.FC<Props> = ({
       <View style={[styles.workspace, { paddingBottom: insets.bottom + 20 }]}>
         <View style={styles.handleLine} />
         <View style={styles.header}>
-          <Text style={styles.newOrderText}>Новый заказ</Text>
+          <Text style={styles.newOrderText}>{t("Новый заказ")}</Text>
           <Animated.Text
             style={[
               styles.priceText,
@@ -171,9 +172,7 @@ export const RideOfferSheet: React.FC<Props> = ({
         {payment.isFree ? (
           <View style={styles.promoRow}>
             <Ionicons name="gift" size={16} color={colors.successText} />
-            <Text style={styles.promoText}>
-              Для клиента бесплатно до {payment.discount} ₸. Эти деньги вам переведёт Zhetysu Go
-            </Text>
+            <Text style={styles.promoText}>{t("Для клиента бесплатно до {0} ₸. Эти деньги вам переведёт Zhetysu Go", [payment.discount])}</Text>
           </View>
         ) : null}
 
@@ -189,15 +188,14 @@ export const RideOfferSheet: React.FC<Props> = ({
               ]}
             />
           </View>
-          <Text style={[styles.timerText, urgent && styles.timerTextUrgent]}>{secondsLeft} с</Text>
+          <Text style={[styles.timerText, urgent && styles.timerTextUrgent]}>{t("{0} с", [secondsLeft])}</Text>
         </View>
 
         {offer.pickupDistanceKm !== undefined ? (
           <View style={styles.pickupRow}>
-            <Text style={styles.pickupLabel}>До подачи</Text>
+            <Text style={styles.pickupLabel}>{t("До подачи")}</Text>
             <Text style={styles.pickupValue}>
-              {offer.pickupDistanceKm} км
-              {offer.pickupEtaMinutes ? ` · ${offer.pickupEtaMinutes} мин` : ''}
+              {offer.pickupDistanceKm} {" "}{t("км")}{offer.pickupEtaMinutes ? t(" · {0} мин", [offer.pickupEtaMinutes]) : ''}
             </Text>
           </View>
         ) : null}
@@ -205,7 +203,7 @@ export const RideOfferSheet: React.FC<Props> = ({
         {offer.hasRoute === false && (
           <View style={styles.warningBox}>
             <Ionicons name="warning" size={16} color={colors.warning} />
-            <Text style={styles.warningText}>Точки нет на карте. Ориентируйтесь по тексту.</Text>
+            <Text style={styles.warningText}>{t("Точки нет на карте. Ориентируйтесь по тексту.")}</Text>
           </View>
         )}
 
@@ -218,7 +216,7 @@ export const RideOfferSheet: React.FC<Props> = ({
               </Text>
               {offer.pickupLocationPrecision === 'LANDMARK_TEXT' ? (
                 <View style={styles.precisionBadge}>
-                  <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                  <Text style={styles.precisionBadgeText}>{t("Ориентир")}</Text>
                 </View>
               ) : null}
             </View>
@@ -227,9 +225,7 @@ export const RideOfferSheet: React.FC<Props> = ({
           {offer.stops?.map((stop, idx) => (
             <View key={idx} style={styles.routePoint}>
               <View style={[styles.dot, { backgroundColor: colors.foodStrong }]} />
-              <Text style={[styles.addressText, styles.addressFlex]} numberOfLines={2}>
-                Заезд: {stop.address}
-              </Text>
+              <Text style={[styles.addressText, styles.addressFlex]} numberOfLines={2}>{t("Заезд: {0}", [stop.address])}</Text>
             </View>
           ))}
 
@@ -241,7 +237,7 @@ export const RideOfferSheet: React.FC<Props> = ({
               </Text>
               {offer.dropoffLocationPrecision === 'LANDMARK_TEXT' ? (
                 <View style={styles.precisionBadge}>
-                  <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                  <Text style={styles.precisionBadgeText}>{t("Ориентир")}</Text>
                 </View>
               ) : null}
             </View>
@@ -257,13 +253,13 @@ export const RideOfferSheet: React.FC<Props> = ({
 
         <View style={styles.buttonsRow}>
           <TouchableOpacity style={styles.rejectBtn} onPress={() => onReject(offer.id)}>
-            <Text style={styles.rejectBtnText}>Пропустить</Text>
+            <Text style={styles.rejectBtnText}>{t("Пропустить")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.acceptBtn, { backgroundColor: accentColor }]}
             onPress={() => onAccept(offer.id)}
           >
-            <Text style={styles.acceptBtnText}>Принять</Text>
+            <Text style={styles.acceptBtnText}>{t("Принять")}</Text>
           </TouchableOpacity>
         </View>
       </View>

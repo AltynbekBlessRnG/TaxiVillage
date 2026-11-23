@@ -8,6 +8,7 @@ import { BASE_URL } from '../../api/instance';
 import { loadAuth } from '../../storage/authStorage';
 import { TouchableOpacity } from '../Touchable';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 export type HalykPayoutResult = {
   state: 'PAID' | 'FAILED' | 'PENDING' | 'NOT_STARTED';
@@ -85,19 +86,18 @@ export const HalykPayoutSheet: React.FC<Props> = ({ visible, onDone }) => {
     <Modal visible={visible} animationType="slide" onRequestClose={() => finish().catch(() => null)}>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Вывод на карту</Text>
+          <Text style={styles.title}>{t("Вывод на карту")}</Text>
           <TouchableOpacity
             style={styles.close}
             onPress={() => finish().catch(() => null)}
             accessibilityRole="button"
-            accessibilityLabel="Закрыть"
+            accessibilityLabel={t("Закрыть")}
           >
             <Ionicons name="close" size={22} color={colors.text} />
           </TouchableOpacity>
         </View>
         <Text style={styles.note}>
-          Номер карты вводится на защищённой странице Halyk Bank. Zhetysu Go его не видит.
-        </Text>
+          {t("Номер карты вводится на защищённой странице Halyk Bank. Zhetysu Go его не видит.")}</Text>
         {source && !checking ? (
           <WebView
             source={source}
@@ -116,7 +116,7 @@ export const HalykPayoutSheet: React.FC<Props> = ({ visible, onDone }) => {
         ) : (
           <View style={styles.center}>
             <ActivityIndicator color={colors.accent} />
-            {checking ? <Text style={styles.note}>Проверяем выплату…</Text> : null}
+            {checking ? <Text style={styles.note}>{t("Проверяем выплату…")}</Text> : null}
           </View>
         )}
       </View>

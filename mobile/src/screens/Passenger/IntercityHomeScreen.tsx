@@ -23,6 +23,7 @@ import {
   INTERCITY_TIME_OPTIONS,
 } from '../../constants/intercity';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityHome'>;
 
@@ -55,7 +56,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
   });
 
   const selectedDateLabel =
-    dateOptions.find((option) => option.value === date)?.label || 'Выберите дату';
+    dateOptions.find((option) => option.value === date)?.label || t("Выберите дату");
 
   const loadCurrentIntercity = useCallback(async () => {
     try {
@@ -82,8 +83,8 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         const routeText = `${invite?.trip?.fromCity || '-'} -> ${invite?.trip?.toCity || '-'}`;
         void saveNotificationToInbox({
           id: `intercity-trip-invite:${invite.id}`,
-          title: 'Приглашение в рейс',
-          body: `${invite?.trip?.driver?.fullName || 'Водитель'} приглашает: ${routeText}`,
+          title: t("Приглашение в рейс"),
+          body: t("{0} приглашает: {1}", [invite?.trip?.driver?.fullName || 'Водитель', routeText]),
           data: { type: 'INTERCITY_TRIP_INVITE', orderId: currentOrder.id, inviteId: invite.id },
           source: 'local',
         });
@@ -103,10 +104,10 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const validateRoute = () => {
     if (!fromCity || !toCity) {
-      throw new Error('Выберите маршрут');
+      throw new Error(t("Выберите маршрут"));
     }
     if (fromCity === toCity) {
-      throw new Error('Города отправления и прибытия должны отличаться');
+      throw new Error(t("Города отправления и прибытия должны отличаться"));
     }
   };
 
@@ -127,8 +128,8 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
     } catch (error: any) {
       setModal({
         visible: true,
-        title: 'Межгород',
-        message: error?.message || 'Проверьте форму',
+        title: t("Межгород"),
+        message: error?.message || t("Проверьте форму"),
       });
     }
   };
@@ -138,10 +139,10 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
     try {
       validateRoute();
       if (!(Number(price) > 0)) {
-        throw new Error('Напишите, сколько готовы заплатить за место');
+        throw new Error(t("Напишите, сколько готовы заплатить за место"));
       }
       if (!pickup.address.trim()) {
-        throw new Error('Напишите, откуда вас забрать: улицу и дом или ориентир');
+        throw new Error(t("Напишите, откуда вас забрать: улицу и дом или ориентир"));
       }
       const departureAt = composeIntercityDepartureAt(date, time);
       const response = await apiClient.post('/intercity-orders', {
@@ -158,10 +159,10 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       });
       navigation.navigate('IntercityOrderStatus', { orderId: response.data.id });
     } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || 'Не удалось создать заявку';
+      const message = error?.response?.data?.message || error?.message || t("Не удалось создать заявку");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -172,15 +173,15 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ServiceScreen
       accentColor={colors.accent}
-      title="Межгород"
+      title={t("Межгород")}
       subtitle=""
-      backLabel="К такси"
+      backLabel={t("К такси")}
       onBack={() => navigation.goBack()}
       // Pinned: both actions used to sit under the whole form, a scroll away.
       footer={
         <View style={styles.actionsRow}>
           <TouchableOpacity style={[styles.ctaButton, styles.ctaGhost]} activeOpacity={0.9} onPress={openOffers}>
-            <Text style={styles.ctaGhostText}>Показать рейсы</Text>
+            <Text style={styles.ctaGhostText}>{t("Показать рейсы")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.ctaButton, styles.ctaPrimary, loading && styles.ctaPrimaryDisabled]}
@@ -191,7 +192,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
               }
             }}
           >
-            <Text style={styles.ctaPrimaryText}>{loading ? 'Создаем...' : 'Оставить заявку'}</Text>
+            <Text style={styles.ctaPrimaryText}>{loading ? t("Создаем...") : t("Оставить заявку")}</Text>
           </TouchableOpacity>
         </View>
       }
@@ -206,7 +207,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         >
           <Ionicons name="hourglass-outline" size={22} color={colors.accentText} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Моя заявка</Text>
+            <Text style={styles.fieldLabel}>{t("Моя заявка")}</Text>
             <Text style={styles.fieldValueSmall} numberOfLines={1}>
               {`${activeOrder.fromCity} → ${activeOrder.toCity}`}
             </Text>
@@ -224,7 +225,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         >
           <Ionicons name="car-outline" size={22} color={colors.accentText} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Моя поездка</Text>
+            <Text style={styles.fieldLabel}>{t("Моя поездка")}</Text>
             <Text style={styles.fieldValueSmall} numberOfLines={1}>
               {`${activeBooking.trip?.fromCity || '-'} → ${activeBooking.trip?.toCity || '-'}`}
             </Text>
@@ -240,11 +241,11 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           activeOpacity={0.9}
           onPress={() => setPicker('from')}
           accessibilityRole="button"
-          accessibilityLabel={`Откуда: ${fromCity}`}
+          accessibilityLabel={t("Откуда: {0}", [fromCity])}
         >
           <View style={styles.dotFrom} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Откуда</Text>
+            <Text style={styles.fieldLabel}>{t("Откуда")}</Text>
             <Text style={styles.fieldValue}>{fromCity}</Text>
           </View>
         </TouchableOpacity>
@@ -254,11 +255,11 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           activeOpacity={0.9}
           onPress={() => setPicker('to')}
           accessibilityRole="button"
-          accessibilityLabel={`Куда: ${toCity}`}
+          accessibilityLabel={t("Куда: {0}", [toCity])}
         >
           <View style={styles.dotTo} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Куда</Text>
+            <Text style={styles.fieldLabel}>{t("Куда")}</Text>
             <Text style={styles.fieldValue}>{toCity}</Text>
           </View>
         </TouchableOpacity>
@@ -266,7 +267,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
           style={styles.swapButton}
           activeOpacity={0.9}
           accessibilityRole="button"
-          accessibilityLabel="Поменять города местами"
+          accessibilityLabel={t("Поменять города местами")}
           onPress={() => {
             setFromCity(toCity);
             setToCity(fromCity);
@@ -277,11 +278,11 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       <AddressField
-        label="Откуда забрать"
+        label={t("Откуда забрать")}
         value={pickup}
         onChange={setPickup}
         onLocateDenied={() =>
-          setModal({ visible: true, title: 'Геолокация не разрешена', message: 'Напишите адрес или ориентир вручную.' })
+          setModal({ visible: true, title: t("Геолокация не разрешена"), message: t("Напишите адрес или ориентир вручную.") })
         }
       />
 
@@ -289,20 +290,20 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('date')}>
           <Ionicons name="calendar-outline" size={20} color={colors.sheetTextSecondary} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Дата</Text>
+            <Text style={styles.fieldLabel}>{t("Дата")}</Text>
             <Text style={styles.fieldValueSmall} numberOfLines={1}>{selectedDateLabel}</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.selectField, styles.halfField]} activeOpacity={0.9} onPress={() => setPicker('time')}>
           <Ionicons name="time-outline" size={20} color={colors.sheetTextSecondary} />
           <View style={styles.routeText}>
-            <Text style={styles.fieldLabel}>Время</Text>
+            <Text style={styles.fieldLabel}>{t("Время")}</Text>
             <Text style={styles.fieldValueSmall}>{time}</Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionLabel}>Сколько мест</Text>
+      <Text style={styles.sectionLabel}>{t("Сколько мест")}</Text>
       <View style={styles.choiceRow}>
         {seatOptions.map((option) => {
           const active = seats === option;
@@ -313,7 +314,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
               activeOpacity={0.9}
               onPress={() => setSeats(option)}
               accessibilityRole="button"
-              accessibilityLabel={`Мест: ${option}`}
+              accessibilityLabel={t("Мест: {0}", [option])}
               accessibilityState={{ selected: active }}
             >
               <Text style={[styles.choiceText, styles.seatText, active && styles.choiceTextActive]}>{option}</Text>
@@ -322,7 +323,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         })}
       </View>
 
-      <Text style={styles.sectionLabel}>Багаж</Text>
+      <Text style={styles.sectionLabel}>{t("Багаж")}</Text>
       <View style={styles.choiceRow}>
         {baggageOptions.map((option) => {
           const active = baggage === option;
@@ -335,22 +336,22 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
             >
-              <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{option}</Text>
+              <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{t(option)}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <Text style={styles.sectionLabel}>Ваша цена за место</Text>
+      <Text style={styles.sectionLabel}>{t("Ваша цена за место")}</Text>
       <View style={styles.priceField}>
         <TextInput
           style={styles.priceInput}
           value={price}
           onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
-          placeholder="Например, 10000"
+          placeholder={t("Например, 10000")}
           placeholderTextColor={colors.textTertiary}
-          accessibilityLabel="Ваша цена за место в тенге"
+          accessibilityLabel={t("Ваша цена за место в тенге")}
         />
         <Text style={styles.priceUnit}>₸</Text>
       </View>
@@ -358,14 +359,14 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         style={[styles.input, styles.commentInput]}
         value={comment}
         onChangeText={setComment}
-        placeholder="Комментарий водителю"
+        placeholder={t("Комментарий водителю")}
         placeholderTextColor={colors.textTertiary}
         multiline
       />
 
       <OptionPickerModal
         visible={picker === 'from'}
-        title="Выберите город отправления"
+        title={t("Выберите город отправления")}
         options={INTERCITY_CITIES.map((city) => ({ value: city, label: city }))}
         selectedValue={fromCity}
         onSelect={setFromCity}
@@ -373,7 +374,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       />
       <OptionPickerModal
         visible={picker === 'to'}
-        title="Выберите город прибытия"
+        title={t("Выберите город прибытия")}
         options={INTERCITY_CITIES.map((city) => ({ value: city, label: city }))}
         selectedValue={toCity}
         onSelect={setToCity}
@@ -381,7 +382,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       />
       <OptionPickerModal
         visible={picker === 'date'}
-        title="Выберите дату"
+        title={t("Выберите дату")}
         options={dateOptions}
         selectedValue={date}
         onSelect={setDate}
@@ -389,7 +390,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
       />
       <OptionPickerModal
         visible={picker === 'time'}
-        title="Выберите время"
+        title={t("Выберите время")}
         options={INTERCITY_TIME_OPTIONS.map((option) => ({ value: option, label: option }))}
         selectedValue={time}
         onSelect={setTime}
@@ -399,7 +400,7 @@ export const IntercityHomeScreen: React.FC<Props> = ({ navigation }) => {
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>

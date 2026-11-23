@@ -19,6 +19,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
 
@@ -70,9 +71,9 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
       .then((response) => setMerchant(response.data))
       .catch(() =>
         openModal({
-          title: 'Ошибка',
-          message: 'Не удалось загрузить меню',
-          primaryLabel: 'Понятно',
+          title: t("Ошибка"),
+          message: t("Не удалось загрузить меню"),
+          primaryLabel: t("Понятно"),
         }),
       )
       .finally(() => setLoading(false));
@@ -195,10 +196,10 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      eyebrow="Меню"
+      eyebrow={t("Меню")}
       title={restaurantName}
       subtitle=""
-      backLabel="К заведениям"
+      backLabel={t("К заведениям")}
       onBack={() => navigation.goBack()}
       // One scroll for the whole menu: a scroll view of its own inside the
       // sheet's hid its position from the sheet, so a pull up the list could
@@ -213,7 +214,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           activeOpacity={0.9}
           accessibilityRole="button"
           accessibilityLabel={
-            totalItems > 0 ? `Корзина: ${totalItems}, ${Math.round(totalPrice)} тенге` : 'Корзина пуста'
+            totalItems > 0 ? t("Корзина: {0}, {1} тенге", [totalItems, Math.round(totalPrice)]) : t("Корзина пуста")
           }
           onPress={() =>
             totalItems > 0
@@ -224,19 +225,19 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                   items: cart,
                 })
               : openModal({
-                  title: 'Корзина пуста',
-                  message: 'Сначала добавьте хотя бы одно блюдо.',
-                  primaryLabel: 'Понятно',
+                  title: t("Корзина пуста"),
+                  message: t("Сначала добавьте хотя бы одно блюдо."),
+                  primaryLabel: t("Понятно"),
                 })
           }
         >
           {totalItems > 0 ? (
             <>
-              <Text style={styles.cartText}>Корзина · {totalItems}</Text>
+              <Text style={styles.cartText}>{t("Корзина · {0}", [totalItems])}</Text>
               <Text style={styles.cartText}>{Math.round(totalPrice)} ₸</Text>
             </>
           ) : (
-            <Text style={[styles.cartText, styles.cartTextEmpty]}>Корзина пуста</Text>
+            <Text style={[styles.cartText, styles.cartTextEmpty]}>{t("Корзина пуста")}</Text>
           )}
         </TouchableOpacity>
       }
@@ -253,10 +254,10 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.heroMeta}>
             <View style={styles.heroMetaItem}>
               <Ionicons name="time-outline" size={15} color={colors.text} />
-              <Text style={styles.heroMetaText}>{merchant?.etaMinutes || 35} мин</Text>
+              <Text style={styles.heroMetaText}>{merchant?.etaMinutes || 35} {" "}{t("мин")}</Text>
             </View>
             {Number(merchant?.minOrder) > 0 ? (
-              <Text style={styles.heroMetaText}>от {Math.round(Number(merchant.minOrder))} ₸</Text>
+              <Text style={styles.heroMetaText}>{t("от {0} ₸", [Math.round(Number(merchant.minOrder))])}</Text>
             ) : null}
             {merchant?.cuisine ? <Text style={styles.heroMetaText} numberOfLines={1}>{merchant.cuisine}</Text> : null}
           </View>
@@ -266,7 +267,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
         {merchant?.whatsAppPhone ? (
         <View style={styles.contactRow}>
           <View style={styles.contactInfo}>
-            <Text style={styles.contactLabel}>Резервная связь с заведением</Text>
+            <Text style={styles.contactLabel}>{t("Резервная связь с заведением")}</Text>
             <Text style={styles.contactValue}>{merchant.whatsAppPhone}</Text>
           </View>
           {merchant?.whatsAppPhone ? (
@@ -284,10 +285,10 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
 
                 if (!opened) {
                   openModal({
-                    title: 'WhatsApp недоступен',
-                    message: `Напишите ресторану вручную: ${merchant.whatsAppPhone}`,
-                    primaryLabel: 'Позвонить',
-                    secondaryLabel: 'Позже',
+                    title: t("WhatsApp недоступен"),
+                    message: t("Напишите ресторану вручную: {0}", [merchant.whatsAppPhone]),
+                    primaryLabel: t("Позвонить"),
+                    secondaryLabel: t("Позже"),
                     onPrimary: () => {
                       closeModal();
                       Linking.openURL(`tel:${merchant.whatsAppPhone}`).catch(() => null);
@@ -297,7 +298,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                 }
               }}
             >
-              <Text style={styles.contactButtonText}>Написать в WhatsApp</Text>
+              <Text style={styles.contactButtonText}>{t("Написать в WhatsApp")}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -332,10 +333,9 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {categories.length === 0 ? (
           <View style={styles.emptyBlock}>
-            <Text style={styles.emptyTitle}>Меню пока пустое</Text>
+            <Text style={styles.emptyTitle}>{t("Меню пока пустое")}</Text>
             <Text style={styles.emptyText}>
-              У этого заведения еще нет опубликованных категорий и блюд.
-            </Text>
+              {t("У этого заведения еще нет опубликованных категорий и блюд.")}</Text>
           </View>
         ) : null}
 
@@ -372,7 +372,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                   <View style={styles.menuBody}>
                     <Text style={styles.menuName}>{item.name}</Text>
                     <Text style={styles.menuDescription} numberOfLines={1}>
-                      {item.description || 'Без описания'}
+                      {item.description || t("Без описания")}
                     </Text>
                     <View style={styles.menuBottomRow}>
                     <Text style={styles.menuPrice}>{Math.round(Number(item.price))} ₸</Text>
@@ -383,7 +383,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                             style={[styles.quantityButton, styles.quantityButtonGhost]}
                             onPress={() => removeFromCart(item.id)}
                             accessibilityRole="button"
-                            accessibilityLabel={`Убрать одну порцию: ${item.name}`}
+                            accessibilityLabel={t("Убрать одну порцию: {0}", [item.name])}
                           >
                             <Ionicons name="remove" size={20} color={colors.text} />
                           </TouchableOpacity>
@@ -398,8 +398,8 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
                           accessibilityRole="button"
                           accessibilityLabel={
                             qty > 0
-                              ? `Добавить ещё: ${item.name}, в корзине ${qty}`
-                              : `Добавить в корзину: ${item.name}`
+                              ? t("Добавить ещё: {0}, в корзине {1}", [item.name, qty])
+                              : t("Добавить в корзину: {0}", [item.name])
                           }
                         >
                           <Ionicons name="add" size={20} color={colors.onFood} />

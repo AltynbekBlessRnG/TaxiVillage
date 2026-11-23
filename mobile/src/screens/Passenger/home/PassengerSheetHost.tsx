@@ -15,6 +15,7 @@ import type { PassengerCoordinates, PassengerScreenState, PassengerStop } from '
 import type { RideQuote } from './useRideQuote';
 import { showAlert } from '../../../components/AppAlert';
 import { colors, themed } from '../../../theme/colors';
+import { t } from '../../../i18n';
 
 interface Props {
   screenState: PassengerScreenState;
@@ -126,14 +127,14 @@ export const PassengerSheetHost: React.FC<Props> = ({
   const isSearchingRide =
     activeRide?.status === 'SEARCHING_DRIVER' || activeCourierOrder?.status === 'SEARCHING_COURIER';
   const cancelTitle = useMemo(
-    () => (activeService === 'Курьер' ? 'Отменить доставку?' : 'Отменить поездку?'),
+    () => (activeService === 'Курьер' ? t("Отменить доставку?") : t("Отменить поездку?")),
     [activeService],
   );
   const cancelDescription = useMemo(
     () =>
       activeService === 'Курьер'
-        ? 'Мы прекратим поиск курьера для этого заказа.'
-        : 'Мы прекратим поиск водителя для этого заказа.',
+        ? t("Мы прекратим поиск курьера для этого заказа.")
+        : t("Мы прекратим поиск водителя для этого заказа."),
     [activeService],
   );
 
@@ -172,15 +173,15 @@ export const PassengerSheetHost: React.FC<Props> = ({
         onAddressSelect={onAddressSelect}
         onCustomLandmarkSelect={onCustomLandmarkSelect}
         onDestinationReady={onDestinationReady}
-        fromPlaceholder={activeService === 'Курьер' ? 'Откуда забрать?' : 'Откуда?'}
-        toPlaceholder={activeService === 'Курьер' ? 'Куда доставить?' : 'Куда?'}
-        title={searchMode === 'stop' ? 'Добавить заезд' : activeService === 'Курьер' ? 'Доставка' : 'Маршрут'}
+        fromPlaceholder={activeService === 'Курьер' ? t("Откуда забрать?") : t("Откуда?")}
+        toPlaceholder={activeService === 'Курьер' ? t("Куда доставить?") : t("Куда?")}
+        title={searchMode === 'stop' ? t("Добавить заезд") : activeService === 'Курьер' ? t("Доставка") : t("Маршрут")}
       />
 
       {screenState === 'MAP_PICK' ? (
         <View style={styles.confirmMapPick}>
           <TouchableOpacity style={styles.zincMainBtn} onPress={() => void onMapPickConfirm()}>
-            <Text style={styles.zincMainBtnText}>Готово</Text>
+            <Text style={styles.zincMainBtnText}>{t("Готово")}</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -206,7 +207,7 @@ export const PassengerSheetHost: React.FC<Props> = ({
           stops={stops}
           onAddStop={() => {
             if (!toAddress || !toCoord) {
-              showAlert('Сначала укажите адрес', 'Сначала выберите, куда едем, а потом добавляйте заезд.');
+              showAlert(t("Сначала укажите адрес"), t("Сначала выберите, куда едем, а потом добавляйте заезд."));
               return;
             }
             onRequestAddStop();
@@ -229,7 +230,7 @@ export const PassengerSheetHost: React.FC<Props> = ({
               <SearchingSheet
                 onCancel={() => setCancelConfirmVisible(true)}
                 onShowDetails={onShowSearchingDetails}
-                title={activeService === 'Курьер' ? 'Ищем курьера...' : 'Ищем водителя'}
+                title={activeService === 'Курьер' ? t("Ищем курьера...") : t("Ищем водителя")}
                 currentPrice={
                   activeService === 'Курьер' ? null : Number(activeRide?.estimatedPrice) || null
                 }
@@ -259,7 +260,7 @@ export const PassengerSheetHost: React.FC<Props> = ({
           <SearchingSheet
             onCancel={() => setCancelConfirmVisible(true)}
             onShowDetails={onShowSearchingDetails}
-            title={activeService === 'Курьер' ? 'Ищем курьера...' : 'Ищем водителя'}
+            title={activeService === 'Курьер' ? t("Ищем курьера...") : t("Ищем водителя")}
           />
         )
       ) : null}
@@ -283,10 +284,10 @@ export const PassengerSheetHost: React.FC<Props> = ({
             <Text style={styles.modalBody}>{cancelDescription}</Text>
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.modalSecondary} onPress={() => setCancelConfirmVisible(false)}>
-                <Text style={styles.modalSecondaryText}>Назад</Text>
+                <Text style={styles.modalSecondaryText}>{t("Назад")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalDanger} onPress={() => void handleConfirmCancel()}>
-                <Text style={styles.modalDangerText}>Отменить</Text>
+                <Text style={styles.modalDangerText}>{t("Отменить")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -296,10 +297,10 @@ export const PassengerSheetHost: React.FC<Props> = ({
       <Modal visible={!!errorMessage} transparent animationType="fade" onRequestClose={() => setErrorMessage(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Ошибка</Text>
+            <Text style={styles.modalTitle}>{t("Ошибка")}</Text>
             <Text style={styles.modalBody}>{errorMessage}</Text>
             <TouchableOpacity style={styles.modalPrimary} onPress={() => setErrorMessage(null)}>
-              <Text style={styles.modalPrimaryText}>Понятно</Text>
+              <Text style={styles.modalPrimaryText}>{t("Понятно")}</Text>
             </TouchableOpacity>
           </View>
         </View>

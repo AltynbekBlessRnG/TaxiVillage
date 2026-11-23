@@ -12,6 +12,7 @@ import { ServiceScreen } from '../../components/ServiceScreen';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { colors, themed } from '../../theme/colors';
 import { apiClient } from '../../api/client';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
 
@@ -52,7 +53,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      title="Корзина"
+      title={t("Корзина")}
       onBack={() => navigation.goBack()}
       footer={
         <TouchableOpacity
@@ -72,7 +73,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         >
           <Text style={[styles.checkoutText, empty && styles.checkoutTextOff]}>
-            {empty ? 'Корзина пуста' : 'Оформить заказ'}
+            {empty ? t("Корзина пуста") : t("Оформить заказ")}
           </Text>
         </TouchableOpacity>
       }
@@ -80,7 +81,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       {empty ? (
         <View style={styles.empty}>
           <Ionicons name="bag-outline" size={40} color={colors.sheetTextSecondary} />
-          <Text style={styles.emptyText}>Вы убрали все блюда. Вернитесь в меню, чтобы выбрать.</Text>
+          <Text style={styles.emptyText}>{t("Вы убрали все блюда. Вернитесь в меню, чтобы выбрать.")}</Text>
         </View>
       ) : (
         <>
@@ -105,7 +106,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                     style={[styles.stepperButton, styles.stepperButtonGhost]}
                     onPress={() => updateQty(item.menuItemId, -1)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Убрать одну порцию: ${item.name}`}
+                    accessibilityLabel={t("Убрать одну порцию: {0}", [item.name])}
                   >
                     <Ionicons name="remove" size={20} color={colors.text} />
                   </TouchableOpacity>
@@ -115,7 +116,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                     style={styles.stepperButton}
                     onPress={() => updateQty(item.menuItemId, 1)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Добавить ещё одну порцию: ${item.name}`}
+                    accessibilityLabel={t("Добавить ещё одну порцию: {0}", [item.name])}
                   >
                     <Ionicons name="add" size={20} color={colors.onFood} />
                   </TouchableOpacity>
@@ -126,10 +127,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={[styles.card, styles.totalCard]}>
             <Text style={styles.totalBreakdown}>
-              Блюда {subtotal} ₸ + доставка {delivery === null ? '…' : `${delivery} ₸`}
+              {t("Блюда")}{" "}{subtotal} {" "}{t("₸ + доставка")}{" "}{delivery === null ? '…' : `${delivery} ₸`}
             </Text>
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Итого</Text>
+              <Text style={styles.totalLabel}>{t("Итого")}</Text>
               <Text style={styles.totalValue}>{total} ₸</Text>
             </View>
           </View>

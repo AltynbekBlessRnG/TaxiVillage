@@ -25,6 +25,7 @@ import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MenuEditor'>;
 
@@ -77,7 +78,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const createCategory = async () => {
     if (!categoryName.trim()) {
-      showAlert('Нужна категория', 'Укажите название категории меню.');
+      showAlert(t("Нужна категория"), t("Укажите название категории меню."));
       return;
     }
 
@@ -89,7 +90,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       setCategorySheet(null);
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось создать категорию');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось создать категорию"));
     } finally {
       setCreatingCategory(false);
     }
@@ -107,7 +108,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const saveCategory = async () => {
     if (!editingCategoryId || !editingCategoryName.trim()) {
-      showAlert('Нужна категория', 'Укажите новое название категории.');
+      showAlert(t("Нужна категория"), t("Укажите новое название категории."));
       return;
     }
 
@@ -120,7 +121,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       setCategorySheet(null);
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось обновить категорию');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось обновить категорию"));
     } finally {
       setSavingCategoryId(null);
     }
@@ -138,7 +139,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       }
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось удалить категорию');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось удалить категорию"));
     } finally {
       setDeletingCategoryId(null);
     }
@@ -150,7 +151,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       await apiClient.post(`/merchants/menu/categories/${categoryId}/reorder`, { direction });
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось изменить порядок категории');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось изменить порядок категории"));
     } finally {
       setReorderingCategoryId(null);
     }
@@ -160,7 +161,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== 'granted') {
-        showAlert('Нужен доступ', 'Разрешите доступ к галерее, чтобы загрузить фото блюда.');
+        showAlert(t("Нужен доступ"), t("Разрешите доступ к галерее, чтобы загрузить фото блюда."));
         return;
       }
 
@@ -189,7 +190,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
       setItemImageUrl(response.data.url);
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось загрузить фото блюда');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось загрузить фото блюда"));
     } finally {
       setUploadingImage(false);
     }
@@ -197,12 +198,12 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const createItem = async () => {
     if (!selectedCategoryId) {
-      showAlert('Сначала категория', 'Выберите категорию, в которую нужно добавить блюдо.');
+      showAlert(t("Сначала категория"), t("Выберите категорию, в которую нужно добавить блюдо."));
       return;
     }
 
     if (!itemName.trim() || !itemPrice.trim()) {
-      showAlert('Не хватает данных', 'Укажите название и цену блюда.');
+      showAlert(t("Не хватает данных"), t("Укажите название и цену блюда."));
       return;
     }
 
@@ -233,7 +234,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       setDishOpen(false);
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось сохранить блюдо');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось сохранить блюдо"));
     } finally {
       setCreatingItem(false);
     }
@@ -265,7 +266,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       }
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось удалить блюдо');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось удалить блюдо"));
     } finally {
       setDeletingItemId(null);
     }
@@ -277,7 +278,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       await apiClient.post(`/merchants/menu/items/${itemId}/reorder`, { direction });
       await loadProfile();
     } catch (error: any) {
-      showAlert('Ошибка', error?.response?.data?.message || 'Не удалось изменить порядок блюда');
+      showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось изменить порядок блюда"));
     } finally {
       setReorderingItemId(null);
     }
@@ -296,16 +297,16 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const confirmDeleteCategory = (category: any) =>
-    showAlert('Удалить категорию?', `«${category.name}» и все блюда в ней исчезнут из меню.`, [
-      { text: 'Назад', style: 'cancel' },
-      { text: 'Удалить', style: 'destructive', onPress: () => void deleteCategory(category.id) },
+    showAlert(t("Удалить категорию?"), t("«{0}» и все блюда в ней исчезнут из меню.", [category.name]), [
+      { text: t("Назад"), style: 'cancel' },
+      { text: t("Удалить"), style: 'destructive', onPress: () => void deleteCategory(category.id) },
     ]);
 
   const confirmDeleteItem = (itemId: string, name: string) =>
-    showAlert('Удалить блюдо?', `«${name}» пропадёт из меню.`, [
-      { text: 'Назад', style: 'cancel' },
+    showAlert(t("Удалить блюдо?"), t("«{0}» пропадёт из меню.", [name]), [
+      { text: t("Назад"), style: 'cancel' },
       {
-        text: 'Удалить',
+        text: t("Удалить"),
         style: 'destructive',
         onPress: () => {
           setDishOpen(false);
@@ -321,13 +322,13 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
     <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
-      title="Меню"
+      title={t("Меню")}
       loading={loading && !merchant}
       onBack={() => navigation.goBack()}
       footer={
         <TouchableOpacity style={styles.foodButton} onPress={openNewDish} accessibilityRole="button">
           <Ionicons name="add" size={22} color={colors.onFood} />
-          <Text style={styles.foodButtonText}>{selectedCategoryId ? 'Добавить блюдо' : 'Добавить категорию'}</Text>
+          <Text style={styles.foodButtonText}>{selectedCategoryId ? t("Добавить блюдо") : t("Добавить категорию")}</Text>
         </TouchableOpacity>
       }
     >
@@ -355,7 +356,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
             setCategorySheet('new');
           }}
           accessibilityRole="button"
-          accessibilityLabel="Новая категория"
+          accessibilityLabel={t("Новая категория")}
         >
           <Ionicons name="add" size={20} color={colors.text} />
         </TouchableOpacity>
@@ -371,7 +372,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
               setCategorySheet('edit');
             }}
             accessibilityRole="button"
-            accessibilityLabel="Переименовать категорию"
+            accessibilityLabel={t("Переименовать категорию")}
           >
             <Ionicons name="pencil-outline" size={18} color={colors.text} />
           </TouchableOpacity>
@@ -380,7 +381,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => confirmDeleteCategory(selectedCategory)}
             disabled={deletingCategoryId === selectedCategory.id}
             accessibilityRole="button"
-            accessibilityLabel="Удалить категорию"
+            accessibilityLabel={t("Удалить категорию")}
           >
             <Ionicons name="trash-outline" size={18} color={colors.dangerTextStrong} />
           </TouchableOpacity>
@@ -390,12 +391,12 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       {categories.length === 0 ? (
         <View style={[styles.card, styles.empty]}>
           <Ionicons name="grid-outline" size={30} color={colors.sheetTextSecondary} />
-          <Text style={styles.emptyText}>Начните с категории: «Горячее», «Напитки»…</Text>
+          <Text style={styles.emptyText}>{t("Начните с категории: «Горячее», «Напитки»…")}</Text>
         </View>
       ) : items.length === 0 ? (
         <View style={[styles.card, styles.empty]}>
           <Ionicons name="restaurant-outline" size={30} color={colors.sheetTextSecondary} />
-          <Text style={styles.emptyText}>В этой категории пока нет блюд</Text>
+          <Text style={styles.emptyText}>{t("В этой категории пока нет блюд")}</Text>
         </View>
       ) : (
         <View style={[styles.card, styles.list]}>
@@ -410,7 +411,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                   setDishOpen(true);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Изменить: ${item.name}`}
+                accessibilityLabel={t("Изменить: {0}", [item.name])}
               >
                 {uri ? (
                   <Image source={{ uri }} style={styles.thumb} />
@@ -436,18 +437,18 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
       {/* A dish, new or existing, in its own sheet. */}
       <Modal visible={dishOpen} transparent animationType="slide" onRequestClose={() => setDishOpen(false)}>
         <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Pressable style={styles.dim} onPress={() => setDishOpen(false)} accessibilityLabel="Закрыть" />
+          <Pressable style={styles.dim} onPress={() => setDishOpen(false)} accessibilityLabel={t("Закрыть")} />
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.grabber} />
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle} numberOfLines={1}>
-                {editingItem ? editingItem.name : 'Новое блюдо'}
+                {editingItem ? editingItem.name : t("Новое блюдо")}
               </Text>
               <TouchableOpacity
                 style={styles.round}
                 onPress={() => setDishOpen(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Закрыть"
+                accessibilityLabel={t("Закрыть")}
               >
                 <Ionicons name="close" size={20} color={colors.text} />
               </TouchableOpacity>
@@ -472,29 +473,29 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                   ) : (
                     <Ionicons name="camera-outline" size={18} color={colors.text} />
                   )}
-                  <Text style={styles.chipText}>{dishImage ? 'Сменить фото' : 'Добавить фото'}</Text>
+                  <Text style={styles.chipText}>{dishImage ? t("Сменить фото") : t("Добавить фото")}</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.label}>Название</Text>
+              <Text style={styles.label}>{t("Название")}</Text>
               <TextInput
                 style={styles.input}
                 value={itemName}
                 onChangeText={setItemName}
-                placeholder="Например, плов"
+                placeholder={t("Например, плов")}
                 placeholderTextColor={colors.textTertiary}
               />
-              <Text style={styles.label}>Описание</Text>
+              <Text style={styles.label}>{t("Описание")}</Text>
               <TextInput
                 style={[styles.input, styles.multiline]}
                 value={itemDescription}
                 onChangeText={setItemDescription}
-                placeholder="Что внутри, вес, порция"
+                placeholder={t("Что внутри, вес, порция")}
                 placeholderTextColor={colors.textTertiary}
                 multiline
               />
               <View style={styles.grid}>
                 <View style={styles.flex}>
-                  <Text style={styles.label}>Цена, ₸</Text>
+                  <Text style={styles.label}>{t("Цена, ₸")}</Text>
                   <TextInput
                     style={styles.input}
                     value={itemPrice}
@@ -505,7 +506,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                   />
                 </View>
                 <View style={styles.flex}>
-                  <Text style={styles.label}>Категория</Text>
+                  <Text style={styles.label}>{t("Категория")}</Text>
                   <View style={[styles.input, styles.inputStatic]}>
                     <Text style={styles.inputText} numberOfLines={1}>{selectedCategory?.name || '—'}</Text>
                   </View>
@@ -514,13 +515,13 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
               {editingItem ? (
                 <>
                   <View style={styles.orderRow}>
-                    <Text style={styles.orderLabel}>Место в меню</Text>
+                    <Text style={styles.orderLabel}>{t("Место в меню")}</Text>
                     <TouchableOpacity
                       style={styles.square}
                       onPress={() => void reorderItem(editingItem.id, 'up')}
                       disabled={reorderingItemId === editingItem.id}
                       accessibilityRole="button"
-                      accessibilityLabel="Выше"
+                      accessibilityLabel={t("Выше")}
                     >
                       <Ionicons name="arrow-up" size={18} color={colors.text} />
                     </TouchableOpacity>
@@ -529,7 +530,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                       onPress={() => void reorderItem(editingItem.id, 'down')}
                       disabled={reorderingItemId === editingItem.id}
                       accessibilityRole="button"
-                      accessibilityLabel="Ниже"
+                      accessibilityLabel={t("Ниже")}
                     >
                       <Ionicons name="arrow-down" size={18} color={colors.text} />
                     </TouchableOpacity>
@@ -540,7 +541,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                     disabled={deletingItemId === editingItem.id}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.deleteText}>Удалить блюдо</Text>
+                    <Text style={styles.deleteText}>{t("Удалить блюдо")}</Text>
                   </TouchableOpacity>
                 </>
               ) : null}
@@ -552,7 +553,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                 disabled={creatingItem}
                 accessibilityRole="button"
               >
-                <Text style={styles.foodButtonText}>{creatingItem ? 'Сохраняем…' : 'Сохранить блюдо'}</Text>
+                <Text style={styles.foodButtonText}>{creatingItem ? t("Сохраняем…") : t("Сохранить блюдо")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -567,39 +568,39 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         onRequestClose={() => setCategorySheet(null)}
       >
         <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Pressable style={styles.dim} onPress={() => setCategorySheet(null)} accessibilityLabel="Закрыть" />
+          <Pressable style={styles.dim} onPress={() => setCategorySheet(null)} accessibilityLabel={t("Закрыть")} />
           <View style={[styles.sheet, styles.sheetShort, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.grabber} />
             <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>{categorySheet === 'edit' ? 'Категория' : 'Новая категория'}</Text>
+              <Text style={styles.sheetTitle}>{categorySheet === 'edit' ? t("Категория") : t("Новая категория")}</Text>
               <TouchableOpacity
                 style={styles.round}
                 onPress={() => setCategorySheet(null)}
                 accessibilityRole="button"
-                accessibilityLabel="Закрыть"
+                accessibilityLabel={t("Закрыть")}
               >
                 <Ionicons name="close" size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <View style={styles.sheetBody}>
-              <Text style={styles.label}>Название</Text>
+              <Text style={styles.label}>{t("Название")}</Text>
               <TextInput
                 style={styles.input}
                 value={categorySheet === 'edit' ? editingCategoryName : categoryName}
                 onChangeText={categorySheet === 'edit' ? setEditingCategoryName : setCategoryName}
-                placeholder="Например, Горячее"
+                placeholder={t("Например, Горячее")}
                 placeholderTextColor={colors.textTertiary}
                 autoFocus
               />
               {categorySheet === 'edit' && editingCategoryId ? (
                 <View style={styles.orderRow}>
-                  <Text style={styles.orderLabel}>Место в меню</Text>
+                  <Text style={styles.orderLabel}>{t("Место в меню")}</Text>
                   <TouchableOpacity
                     style={styles.square}
                     onPress={() => void reorderCategory(editingCategoryId, 'up')}
                     disabled={reorderingCategoryId === editingCategoryId}
                     accessibilityRole="button"
-                    accessibilityLabel="Левее"
+                    accessibilityLabel={t("Левее")}
                   >
                     <Ionicons name="arrow-back" size={18} color={colors.text} />
                   </TouchableOpacity>
@@ -608,7 +609,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                     onPress={() => void reorderCategory(editingCategoryId, 'down')}
                     disabled={reorderingCategoryId === editingCategoryId}
                     accessibilityRole="button"
-                    accessibilityLabel="Правее"
+                    accessibilityLabel={t("Правее")}
                   >
                     <Ionicons name="arrow-forward" size={18} color={colors.text} />
                   </TouchableOpacity>
@@ -625,7 +626,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
               >
                 <Text style={styles.foodButtonText}>
-                  {creatingCategory || savingCategoryId !== null ? 'Сохраняем…' : 'Сохранить'}
+                  {creatingCategory || savingCategoryId !== null ? t("Сохраняем…") : t("Сохранить")}
                 </Text>
               </TouchableOpacity>
             </View>

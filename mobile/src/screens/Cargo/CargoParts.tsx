@@ -5,11 +5,12 @@ import { RouteLine } from '../../components/Sheet/SheetParts';
 import { colors } from '../../theme/colors';
 import { CARGO_VEHICLE_LABELS, cargoWhen, loadersLabel, tenge, type CargoOrder } from '../../api/cargo';
 import { cargoStyles as s } from './cargoStyles';
+import { t } from '../../i18n';
 
 /** Route, what to carry, and the terms, the same on every cargo screen. */
 export const CargoSummary: React.FC<{ order: CargoOrder; priceLabel?: string; price?: string | null }> = ({
   order,
-  priceLabel = 'Цена клиента',
+  priceLabel = t("Цена клиента"),
   price,
 }) => (
   <>

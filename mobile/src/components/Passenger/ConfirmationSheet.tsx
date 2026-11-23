@@ -19,6 +19,7 @@ import BottomSheet, {
 import type { RideQuote } from '../../screens/Passenger/home/useRideQuote';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 /** Steps the passenger can nudge the price by, in tenge. */
 const PRICE_STEP = 100;
@@ -134,32 +135,32 @@ export const ConfirmationSheet: React.FC<Props> = ({
       const toPay = Math.max(0, offered - discount);
       return {
         free: true,
-        title: toPay === 0 ? 'Эта поездка бесплатная' : `Скидка ${discount} ₸`,
+        title: toPay === 0 ? t("Эта поездка бесплатная") : t("Скидка {0} ₸", [discount]),
         body:
           toPay === 0
-            ? `Водителю платить не нужно. Бесплатных осталось: ${promo.freeLeft} из ${promo.maxFree}`
-            : `Водителю к оплате ${toPay} ₸. Бесплатно до ${promo.cap} ₸`,
+            ? t("Водителю платить не нужно. Бесплатных осталось: {0} из {1}", [promo.freeLeft, promo.maxFree])
+            : t("Водителю к оплате {0} ₸. Бесплатно до {1} ₸", [toPay, promo.cap]),
       };
     }
     if (promo.routeTooShort) {
       return {
         free: false,
-        title: 'Короткая поездка не бесплатная',
-        body: 'Бесплатной может быть поездка от 500 м. Бесплатная останется на следующую',
+        title: t("Короткая поездка не бесплатная"),
+        body: t("Бесплатной может быть поездка от 500 м. Бесплатная останется на следующую"),
       };
     }
     if (promo.budgetExhausted) {
       return {
         free: false,
-        title: 'Бесплатные поездки на эту неделю закончились',
-        body: 'Ваша бесплатная поездка не сгорит, пока идёт акция',
+        title: t("Бесплатные поездки на эту неделю закончились"),
+        body: t("Ваша бесплатная поездка не сгорит, пока идёт акция"),
       };
     }
     if (promo.freeLeft > 0) {
       return {
         free: false,
-        title: 'Следующая поездка будет бесплатной',
-        body: `Доедьте до конца, и следующая бесплатно до ${promo.cap} ₸`,
+        title: t("Следующая поездка будет бесплатной"),
+        body: t("Доедьте до конца, и следующая бесплатно до {0} ₸", [promo.cap]),
       };
     }
     return null;
@@ -171,9 +172,9 @@ export const ConfirmationSheet: React.FC<Props> = ({
   };
 
   const handleStopPress = (index: number, address: string) => {
-    showAlert('Удалить заезд?', address, [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Удалить', style: 'destructive', onPress: () => onRemoveStop?.(index) },
+    showAlert(t("Удалить заезд?"), address, [
+      { text: t("Отмена"), style: 'cancel' },
+      { text: t("Удалить"), style: 'destructive', onPress: () => onRemoveStop?.(index) },
     ]);
   };
 
@@ -197,13 +198,13 @@ export const ConfirmationSheet: React.FC<Props> = ({
               <View style={styles.routeRow}>
                 <View style={styles.dotBlueSmall} />
                 <TouchableOpacity style={styles.addressContainer} onPress={onEditAddress}>
-                  <Text style={styles.routeLabel}>Откуда</Text>
+                  <Text style={styles.routeLabel}>{t("Откуда")}</Text>
                   <Text style={styles.addressText} numberOfLines={1}>
-                    {fromAddress}
+                    {t(fromAddress)}
                   </Text>
                   {fromLocationPrecision === 'LANDMARK_TEXT' ? (
                     <View style={styles.precisionBadge}>
-                      <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                      <Text style={styles.precisionBadgeText}>{t("Ориентир")}</Text>
                     </View>
                   ) : null}
                   {comment ? (
@@ -220,7 +221,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                     setCommentModalVisible(true);
                   }}
                 >
-                  <Text style={styles.sideActionText}>Комментарий</Text>
+                  <Text style={styles.sideActionText}>{t("Комментарий")}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -237,7 +238,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                     serviceType === 'taxi'
                       ? stops.map((stop, index) => ({
                           name: `removeStop${index}`,
-                          label: `Убрать заезд: ${stop.address}`,
+                          label: t("Убрать заезд: {0}", [stop.address]),
                         }))
                       : undefined
                   }
@@ -249,21 +250,19 @@ export const ConfirmationSheet: React.FC<Props> = ({
                     }
                   }}
                 >
-                  <Text style={styles.routeLabel}>Куда</Text>
+                  <Text style={styles.routeLabel}>{t("Куда")}</Text>
                   <Text style={styles.addressText} numberOfLines={1}>
-                    {toAddress || (serviceType === 'courier' ? 'Куда доставить?' : 'Куда едем?')}
+                    {toAddress || (serviceType === 'courier' ? t("Куда доставить?") : t("Куда едем?"))}
                   </Text>
                   {toLocationPrecision === 'LANDMARK_TEXT' ? (
                     <View style={styles.precisionBadge}>
-                      <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                      <Text style={styles.precisionBadgeText}>{t("Ориентир")}</Text>
                     </View>
                   ) : null}
                   {serviceType === 'taxi' &&
                     stops.map((stop, index) => (
                       <View key={`${stop.address}-${index}`} style={styles.stopRow}>
-                        <Text style={styles.stopsText} numberOfLines={1}>
-                          Заезд: {stop.address}
-                        </Text>
+                        <Text style={styles.stopsText} numberOfLines={1}>{t("Заезд: {0}", [stop.address])}</Text>
                         <TouchableOpacity
                           style={styles.stopRemoveBtn}
                           onPress={() => handleStopPress(index, stop.address)}
@@ -282,7 +281,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                     onPress={onAddStop}
                     disabled={isAddStopDisabled}
                     accessibilityRole="button"
-                    accessibilityLabel="Добавить заезд"
+                    accessibilityLabel={t("Добавить заезд")}
                     accessibilityState={{ disabled: isAddStopDisabled }}
                   >
                     <Ionicons name="add" size={20} color={colors.text} style={styles.plusText} />
@@ -295,7 +294,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
               <View style={styles.courierFields}>
                 <BottomSheetTextInput
                   style={styles.courierInput}
-                  placeholder="Что доставить?"
+                  placeholder={t("Что доставить?")}
                   placeholderTextColor={colors.textTertiary}
                   value={itemDescription}
                   onChangeText={(text) => setItemDescription?.(text)}
@@ -303,14 +302,14 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 <View style={styles.courierRow}>
                   <BottomSheetTextInput
                     style={[styles.courierInput, styles.courierInputHalf]}
-                    placeholder="Вес"
+                    placeholder={t("Вес")}
                     placeholderTextColor={colors.textTertiary}
                     value={packageWeight}
                     onChangeText={(text) => setPackageWeight?.(text)}
                   />
                   <BottomSheetTextInput
                     style={[styles.courierInput, styles.courierInputHalf]}
-                    placeholder="Размер"
+                    placeholder={t("Размер")}
                     placeholderTextColor={colors.textTertiary}
                     value={packageSize}
                     onChangeText={(text) => setPackageSize?.(text)}
@@ -324,7 +323,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 <Text style={styles.currencyIcon}>₸</Text>
                 <BottomSheetTextInput
                   style={styles.priceInput}
-                  placeholder={serviceType === 'courier' ? 'Цена доставки' : 'Ваша цена'}
+                  placeholder={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
                   placeholderTextColor={colors.textTertiary}
                   keyboardType="numeric"
                   value={price}
@@ -337,7 +336,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                       style={styles.stepperBtn}
                       onPress={() => adjustPrice(-PRICE_STEP)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Уменьшить цену на ${PRICE_STEP} тенге`}
+                      accessibilityLabel={t("Уменьшить цену на {0} тенге", [PRICE_STEP])}
                     >
                       <Ionicons name="remove" size={19} color={colors.text} style={styles.stepperText} />
                     </TouchableOpacity>
@@ -346,7 +345,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                       style={styles.stepperBtn}
                       onPress={() => adjustPrice(PRICE_STEP)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Увеличить цену на ${PRICE_STEP} тенге`}
+                      accessibilityLabel={t("Увеличить цену на {0} тенге", [PRICE_STEP])}
                     >
                       <Ionicons name="add" size={19} color={colors.text} style={styles.stepperText} />
                     </TouchableOpacity>
@@ -357,8 +356,8 @@ export const ConfirmationSheet: React.FC<Props> = ({
               {rideQuote ? (
                 <Text style={styles.priceHint}>
                   {rideQuote.isRoughEstimate
-                    ? `Примерно ${rideQuote.suggestedPrice} ₸`
-                    : `Обычная цена ${rideQuote.suggestedPrice} ₸ · ${rideQuote.distanceKm} км`}
+                    ? t("Примерно {0} ₸", [rideQuote.suggestedPrice])
+                    : t("Обычная цена {0} ₸ · {1} км", [rideQuote.suggestedPrice, rideQuote.distanceKm])}
                 </Text>
               ) : null}
             </View>
@@ -388,7 +387,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 <ActivityIndicator color={colors.textInverse} />
               ) : (
                 <Text style={styles.finalBtnText}>
-                  {serviceType === 'courier' ? 'Подтвердить доставку' : 'Подтвердить поездку'}
+                  {serviceType === 'courier' ? t("Подтвердить доставку") : t("Подтвердить поездку")}
                 </Text>
               )}
             </TouchableOpacity>
@@ -402,10 +401,10 @@ export const ConfirmationSheet: React.FC<Props> = ({
           style={styles.modalOverlay}
         >
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Комментарий водителю</Text>
+            <Text style={styles.modalTitle}>{t("Комментарий водителю")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Например: черный забор, подъезд 3"
+              placeholder={t("Например: черный забор, подъезд 3")}
               placeholderTextColor={colors.textTertiary}
               value={tempComment}
               onChangeText={setTempComment}
@@ -414,10 +413,10 @@ export const ConfirmationSheet: React.FC<Props> = ({
             />
             <View style={styles.modalButtons}>
               <TouchableOpacity style={styles.modalBtnCancel} onPress={() => setCommentModalVisible(false)}>
-                <Text style={styles.modalBtnCancelText}>Отмена</Text>
+                <Text style={styles.modalBtnCancelText}>{t("Отмена")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalBtnSave} onPress={handleSaveComment}>
-                <Text style={styles.modalBtnSaveText}>Сохранить</Text>
+                <Text style={styles.modalBtnSaveText}>{t("Сохранить")}</Text>
               </TouchableOpacity>
             </View>
           </View>

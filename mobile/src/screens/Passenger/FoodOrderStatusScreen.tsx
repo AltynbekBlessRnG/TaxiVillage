@@ -14,36 +14,37 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { Avatar, RoundIcon, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { showAlert } from '../../components/AppAlert';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodOrderStatus'>;
 
-const statusLabels: Record<string, string> = {
-  PLACED: 'Заказ оформлен',
-  ACCEPTED: 'Заведение приняло заказ',
-  PREPARING: 'Готовится',
-  READY_FOR_PICKUP: 'Готов к выдаче',
-  SEARCHING_DRIVER: 'Ищем водителя',
-  DRIVER_ASSIGNED: 'Водитель едет в заведение',
-  AT_MERCHANT: 'Водитель забирает заказ',
-  ON_DELIVERY: 'Курьер в пути',
-  DELIVERED: 'Доставлено',
-  CANCELED: 'Отменено',
-};
+const statusLabels: Record<string, string> = themed(() => ({
+  PLACED: t("Заказ оформлен"),
+  ACCEPTED: t("Заведение приняло заказ"),
+  PREPARING: t("Готовится"),
+  READY_FOR_PICKUP: t("Готов к выдаче"),
+  SEARCHING_DRIVER: t("Ищем водителя"),
+  DRIVER_ASSIGNED: t("Водитель едет в заведение"),
+  AT_MERCHANT: t("Водитель забирает заказ"),
+  ON_DELIVERY: t("Курьер в пути"),
+  DELIVERED: t("Доставлено"),
+  CANCELED: t("Отменено"),
+}));
 
 /**
  * Four steps the eater cares about, not the eight the kitchen and the
  * dispatcher go through: everything between "accepted" and "on the way"
  * is cooking, whoever is fetching the bag.
  */
-const FOOD_STEPS: ProgressStep[] = [
-  { icon: 'checkmark', label: 'Принят' },
-  { icon: 'flame-outline', label: 'Готовится' },
-  { icon: 'bicycle-outline', label: 'В пути' },
-  { icon: 'home-outline', label: 'У вас' },
-];
+const FOOD_STEPS: ProgressStep[] = themedList(() => ([
+  { icon: 'checkmark', label: t("Принят") },
+  { icon: 'flame-outline', label: t("Готовится") },
+  { icon: 'bicycle-outline', label: t("В пути") },
+  { icon: 'home-outline', label: t("У вас") },
+]));
 
 const stepOf = (status?: string) => {
   switch (status) {
@@ -61,7 +62,7 @@ const stepOf = (status?: string) => {
 
 function statusLabel(order: any) {
   if (order?.ownCourier && order?.status === 'ON_DELIVERY') {
-    return 'Курьер заведения везёт заказ';
+    return t("Курьер заведения везёт заказ");
   }
   return statusLabels[order?.status];
 }
@@ -79,22 +80,22 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
   }, [route.params.orderId]);
 
   const cancelOrder = () => {
-    showAlert('Отменить заказ?', 'Отмена доступна до принятия заведением.', [
-      { text: 'Оставить', style: 'cancel' },
+    showAlert(t("Отменить заказ?"), t("Отмена доступна до принятия заведением."), [
+      { text: t("Оставить"), style: 'cancel' },
       {
-        text: 'Отменить',
+        text: t("Отменить"),
         style: 'destructive',
         onPress: () => {
           setActionLoading(true);
           apiClient
             .post(`/food-orders/${order.id}/cancel`, {
-              reason: 'Отменено клиентом',
+              reason: t("Отменено клиентом"),
             })
             .then((response) => setOrder(response.data))
             .catch((error: any) =>
               showAlert(
-                'Не удалось отменить',
-                error?.response?.data?.message || 'Попробуйте ещё раз.',
+                t("Не удалось отменить"),
+                error?.response?.data?.message || t("Попробуйте ещё раз."),
               ),
             )
             .finally(() => setActionLoading(false));
@@ -114,8 +115,8 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
       );
       navigation.replace('FoodOrderStatus', { orderId: response.data.id });
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось повторить заказ';
-      showAlert('Заказ не создан', Array.isArray(message) ? message.join(', ') : message);
+      const message = error?.response?.data?.message || t("Не удалось повторить заказ");
+      showAlert(t("Заказ не создан"), Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setActionLoading(false);
     }
@@ -169,7 +170,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
   if (loading) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.food} title="Мой заказ" />
+        <ServiceScreen asSheet loading accentColor={colors.food} title={t("Мой заказ")} />
       </FadeInScreen>
     );
   }
@@ -200,7 +201,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
     <ServiceScreen
       asSheet
       accentColor={colors.food}
-      title="Мой заказ"
+      title={t("Мой заказ")}
       onBack={leave}
       footer={
         order?.status === 'PLACED' ? (
@@ -211,7 +212,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
             onPress={cancelOrder}
             accessibilityRole="button"
           >
-            <Text style={styles.ghostButtonText}>{actionLoading ? 'Отменяем…' : 'Отменить заказ'}</Text>
+            <Text style={styles.ghostButtonText}>{actionLoading ? t("Отменяем…") : t("Отменить заказ")}</Text>
           </TouchableOpacity>
         ) : ['DELIVERED', 'CANCELED'].includes(order?.status) ? (
           <TouchableOpacity
@@ -221,14 +222,14 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
             onPress={repeatOrder}
             accessibilityRole="button"
           >
-            <Text style={styles.repeatButtonText}>{actionLoading ? 'Создаём…' : 'Повторить заказ'}</Text>
+            <Text style={styles.repeatButtonText}>{actionLoading ? t("Создаём…") : t("Повторить заказ")}</Text>
           </TouchableOpacity>
         ) : undefined
       }
     >
       <View style={styles.card}>
         <Text style={[styles.statusTitle, canceled && styles.statusTitleCanceled]}>
-          {statusLabel(order) || 'Статус обновляется'}
+          {statusLabel(order) || t("Статус обновляется")}
         </Text>
         <Text style={styles.statusSub}>
           {[order?.merchant?.name, !canceled && step < 3 && eta ? `около ${eta} мин` : null]
@@ -250,12 +251,12 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
             <Avatar name={order.driver.fullName} size={48} />
             <View style={styles.flex}>
               <Text style={styles.personName} numberOfLines={1}>
-                {order.driver.fullName || driverPhone || 'Водитель'}
+                {order.driver.fullName || driverPhone || t("Водитель")}
               </Text>
               <Text style={styles.personSub} numberOfLines={1}>
                 {order.driver.car
                   ? `${order.driver.car.make} ${order.driver.car.model} · ${order.driver.car.plateNumber}`
-                  : 'Автомобиль не указан'}
+                  : t("Автомобиль не указан")}
               </Text>
               <VerifiedBadge verified={order.driver.documentsVerified} />
             </View>
@@ -263,7 +264,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
               <TouchableOpacity
                 onPress={() => Linking.openURL(`tel:${driverPhone}`).catch(() => null)}
                 accessibilityRole="button"
-                accessibilityLabel={`Позвонить водителю ${driverPhone}`}
+                accessibilityLabel={t("Позвонить водителю {0}", [driverPhone])}
               >
                 <RoundIcon name="call-outline" accent />
               </TouchableOpacity>
@@ -297,14 +298,14 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
         <View style={[styles.card, styles.row]}>
           <Ionicons name="bicycle-outline" size={22} color={colors.foodText} />
           <View style={styles.flex}>
-            <Text style={styles.label}>Везёт курьер заведения</Text>
-            <Text style={styles.value}>{order.merchantPhoneSnapshot || 'Телефон не указан'}</Text>
+            <Text style={styles.label}>{t("Везёт курьер заведения")}</Text>
+            <Text style={styles.value}>{order.merchantPhoneSnapshot || t("Телефон не указан")}</Text>
           </View>
           {order.merchantPhoneSnapshot ? (
             <TouchableOpacity
               onPress={() => Linking.openURL(`tel:${order.merchantPhoneSnapshot}`).catch(() => null)}
               accessibilityRole="button"
-              accessibilityLabel={`Позвонить в заведение ${order.merchantPhoneSnapshot}`}
+              accessibilityLabel={t("Позвонить в заведение {0}", [order.merchantPhoneSnapshot])}
             >
               <RoundIcon name="call-outline" accent />
             </TouchableOpacity>
@@ -315,7 +316,7 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
       <View style={[styles.card, styles.row]}>
         <Ionicons name="location-outline" size={22} color={colors.foodText} />
         <View style={styles.flex}>
-          <Text style={styles.label}>Куда</Text>
+          <Text style={styles.label}>{t("Куда")}</Text>
           <Text style={styles.value}>{order?.deliveryAddress || '—'}</Text>
         </View>
       </View>
@@ -330,10 +331,10 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
           imageStyle={styles.thumbInner}
         />
         <View style={styles.flex}>
-          <Text style={styles.value} numberOfLines={2}>{dishes || 'Блюда'}</Text>
+          <Text style={styles.value} numberOfLines={2}>{dishes || t("Блюда")}</Text>
           <Text style={styles.personSub}>
-            {order?.paymentMethod === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными'}
-            {Number(order?.discountAmount || 0) > 0 ? ` · скидка ${Math.round(Number(order.discountAmount))} ₸` : ''}
+            {order?.paymentMethod === 'KASPI_TRANSFER' ? t("Перевод Kaspi") : t("Наличными")}
+            {Number(order?.discountAmount || 0) > 0 ? t(" · скидка {0} ₸", [Math.round(Number(order.discountAmount))]) : ''}
           </Text>
         </View>
         <Text style={styles.sum}>{Math.round(Number(order?.totalPrice || 0))} ₸</Text>

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../../theme/colors';
 import { StatusDot } from '../../components/StatusDot';
 import { formatPhoneInput } from '../../utils/phone';
+import { t } from '../../i18n';
 
 type Props = {
   visible: boolean;
@@ -72,7 +73,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
             style={styles.closeButton}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Закрыть меню"
+            accessibilityLabel={t("Закрыть меню")}
           >
             <Ionicons name="close" size={15} color={colors.textMuted} style={styles.closeButtonText} />
           </TouchableOpacity>
@@ -87,10 +88,10 @@ export const MerchantSideDrawer: React.FC<Props> = ({
                 .toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.drName}>{name || 'Заведение'}</Text>
+          <Text style={styles.drName}>{name || t("Заведение")}</Text>
           {phone ? <Text style={styles.drPhone}>{phone ? formatPhoneInput(phone) : ''}</Text> : null}
           <View style={styles.statusPill}>
-            <StatusDot label={isOpen ? 'Открыто' : 'Закрыто'} tone={isOpen ? 'ok' : 'off'} />
+            <StatusDot label={isOpen ? t("Открыто") : t("Закрыто")} tone={isOpen ? 'ok' : 'off'} />
           </View>
         </View>
 
@@ -111,7 +112,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
           ))}
           <TouchableOpacity style={[styles.drawerItem, styles.logoutItem]} onPress={onLogout} accessibilityRole="button">
             <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.drawerIcon} />
-            <Text style={[styles.drawerText, styles.logoutText]}>Выйти</Text>
+            <Text style={[styles.drawerText, styles.logoutText]}>{t("Выйти")}</Text>
           </TouchableOpacity>
         </View>
       </Animated.View>

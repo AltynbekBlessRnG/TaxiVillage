@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { reverseGeocodeWithGoogle } from '../utils/googleMaps';
+import { t } from '../i18n';
 
 export type PlaceKind = 'POI' | 'STREET' | 'AREA';
 
@@ -88,5 +89,5 @@ export async function resolveAddressForPoint(lat: number, lng: number): Promise<
     return geocoded;
   }
 
-  return 'Точка на карте';
+  return t("Точка на карте");
 }

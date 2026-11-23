@@ -21,6 +21,7 @@ import { apiClient, logout } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
 import { ThemePicker } from '../../components/ThemePicker';
+import { LanguagePicker } from '../../components/LanguagePicker';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { MerchantSideDrawer } from './MerchantSideDrawer';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
@@ -29,6 +30,7 @@ import { colors, themed } from '../../theme/colors';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MerchantDashboard'>;
 
@@ -134,9 +136,9 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== 'granted') {
         openModal({
-          title: 'Нужен доступ',
-          message: 'Разрешите доступ к галерее, чтобы загрузить фото заведения.',
-          primaryLabel: 'Понятно',
+          title: t("Нужен доступ"),
+          message: t("Разрешите доступ к галерее, чтобы загрузить фото заведения."),
+          primaryLabel: t("Понятно"),
         });
         return;
       }
@@ -167,9 +169,9 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       setCoverImageUrl(response.data.url);
     } catch (error: any) {
       openModal({
-        title: 'Ошибка',
-        message: error?.response?.data?.message || 'Не удалось загрузить фото заведения',
-        primaryLabel: 'Понятно',
+        title: t("Ошибка"),
+        message: error?.response?.data?.message || t("Не удалось загрузить фото заведения"),
+        primaryLabel: t("Понятно"),
       });
     } finally {
       setUploadingCover(false);
@@ -179,9 +181,9 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
   const saveProfile = async () => {
     if (!name.trim()) {
       openModal({
-        title: 'Нужно название',
-        message: 'Укажите название заведения.',
-        primaryLabel: 'Понятно',
+        title: t("Нужно название"),
+        message: t("Укажите название заведения."),
+        primaryLabel: t("Понятно"),
       });
       return;
     }
@@ -216,16 +218,16 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       });
       await loadProfile();
       openModal({
-        title: 'Готово',
-        message: 'Карточка заведения обновлена',
-        primaryLabel: 'Отлично',
+        title: t("Готово"),
+        message: t("Карточка заведения обновлена"),
+        primaryLabel: t("Отлично"),
       });
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось сохранить профиль';
+      const message = error?.response?.data?.message || t("Не удалось сохранить профиль");
       openModal({
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
-        primaryLabel: 'Понятно',
+        primaryLabel: t("Понятно"),
       });
     } finally {
       setSaving(false);
@@ -239,10 +241,10 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
 
   const handleDeleteAccount = () => {
     openModal({
-      title: 'Удалить аккаунт?',
-      message: 'Аккаунт заведения будет отключен, витрина закроется, а вход станет недоступен.',
-      primaryLabel: deletingAccount ? 'Удаляем...' : 'Удалить',
-      secondaryLabel: 'Отмена',
+      title: t("Удалить аккаунт?"),
+      message: t("Аккаунт заведения будет отключен, витрина закроется, а вход станет недоступен."),
+      primaryLabel: deletingAccount ? t("Удаляем...") : t("Удалить"),
+      secondaryLabel: t("Отмена"),
       onPrimary: async () => {
         try {
           setDeletingAccount(true);
@@ -253,11 +255,11 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
             routes: [{ name: 'Login' }],
           });
         } catch (error: any) {
-          const message = error?.response?.data?.message || 'Не удалось удалить аккаунт';
+          const message = error?.response?.data?.message || t("Не удалось удалить аккаунт");
           openModal({
-            title: 'Ошибка',
+            title: t("Ошибка"),
             message: Array.isArray(message) ? message.join(', ') : message,
-            primaryLabel: 'Понятно',
+            primaryLabel: t("Понятно"),
           });
         } finally {
           setDeletingAccount(false);
@@ -270,9 +272,9 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
   const handleOpenPreview = () => {
     if (!profile?.id) {
       openModal({
-        title: 'Пока недоступно',
-        message: 'Сначала сохрани карточку заведения.',
-        primaryLabel: 'Понятно',
+        title: t("Пока недоступно"),
+        message: t("Сначала сохрани карточку заведения."),
+        primaryLabel: t("Понятно"),
       });
       return;
     }
@@ -291,11 +293,11 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       await apiClient.patch('/merchants/profile/me', { isOpen: next });
     } catch (error: any) {
       setIsOpen(!next);
-      const message = error?.response?.data?.message || 'Не удалось переключить';
+      const message = error?.response?.data?.message || t("Не удалось переключить");
       openModal({
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
-        primaryLabel: 'Понятно',
+        primaryLabel: t("Понятно"),
       });
     }
   };
@@ -365,7 +367,7 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       <FadeInScreen>
         <ServiceScreen
           accentColor={colors.food}
-          title="Настройки"
+          title={t("Настройки")}
           loading={loading && !profile}
           onBack={() => navigation.goBack()}
           footer={
@@ -375,7 +377,7 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
               onPress={() => saveProfile().catch(() => null)}
               accessibilityRole="button"
             >
-              <Text style={styles.foodButtonText}>{saving ? 'Сохраняем…' : 'Сохранить'}</Text>
+              <Text style={styles.foodButtonText}>{saving ? t("Сохраняем…") : t("Сохранить")}</Text>
             </TouchableOpacity>
           }
         >
@@ -386,44 +388,44 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
               onPress={() => pickAndUploadCover().catch(() => null)}
               disabled={uploadingCover}
               accessibilityRole="button"
-              accessibilityLabel="Сменить обложку"
+              accessibilityLabel={t("Сменить обложку")}
             >
               {uploadingCover ? (
                 <ActivityIndicator size="small" color={colors.text} />
               ) : (
                 <Ionicons name="camera-outline" size={18} color={colors.text} />
               )}
-              <Text style={styles.coverButtonText}>Обложка</Text>
+              <Text style={styles.coverButtonText}>{t("Обложка")}</Text>
             </TouchableOpacity>,
           )}
-          {field('Название', name, setName, { placeholder: 'Как видят клиенты' })}
-          {field('Кухня', cuisine, setCuisine, { placeholder: 'Домашняя кухня' })}
-          {field('Описание', description, setDescription, { placeholder: 'Пара слов о заведении', multiline: true })}
-          {field('Адрес', address, setAddress, { placeholder: 'Улица, дом' })}
+          {field(t("Название"), name, setName, { placeholder: t("Как видят клиенты") })}
+          {field(t("Кухня"), cuisine, setCuisine, { placeholder: t("Домашняя кухня") })}
+          {field(t("Описание"), description, setDescription, { placeholder: t("Пара слов о заведении"), multiline: true })}
+          {field(t("Адрес"), address, setAddress, { placeholder: t("Улица, дом") })}
           <View style={styles.grid}>
-            {field('Телефон', contactPhone, setContactPhone, { phone: true })}
-            {field('WhatsApp', whatsAppPhone, setWhatsAppPhone, { placeholder: 'необязательно', phone: true })}
+            {field(t("Телефон"), contactPhone, setContactPhone, { phone: true })}
+            {field('WhatsApp', whatsAppPhone, setWhatsAppPhone, { placeholder: t("необязательно"), phone: true })}
           </View>
           <View style={styles.grid}>
-            {field('Открыто с', openTime, setOpenTime, { placeholder: '09:00' })}
-            {field('До', closeTime, setCloseTime, { placeholder: '23:00' })}
+            {field(t("Открыто с"), openTime, setOpenTime, { placeholder: '09:00' })}
+            {field(t("До"), closeTime, setCloseTime, { placeholder: '23:00' })}
           </View>
           <View style={styles.grid}>
-            {field('Готовим, мин', etaMinutes, setEtaMinutes, { placeholder: '30', numeric: true })}
-            {field('Мин. заказ, ₸', minOrder, setMinOrder, { placeholder: 'нет', numeric: true })}
+            {field(t("Готовим, мин"), etaMinutes, setEtaMinutes, { placeholder: '30', numeric: true })}
+            {field(t("Мин. заказ, ₸"), minOrder, setMinOrder, { placeholder: t("нет"), numeric: true })}
           </View>
           <View style={styles.grid}>
-            {field('Доставка, ₸', deliveryFee, setDeliveryFee, { placeholder: '700', numeric: true })}
-            {field('Радиус, км', deliveryRadiusKm, setDeliveryRadiusKm, { placeholder: '8', numeric: true })}
+            {field(t("Доставка, ₸"), deliveryFee, setDeliveryFee, { placeholder: '700', numeric: true })}
+            {field(t("Радиус, км"), deliveryRadiusKm, setDeliveryRadiusKm, { placeholder: '8', numeric: true })}
           </View>
-          <Text style={styles.note}>Заказы приходят в раздел «Заказы» и push-уведомлениями.</Text>
+          <Text style={styles.note}>{t("Заказы приходят в раздел «Заказы» и push-уведомлениями.")}</Text>
           <TouchableOpacity
             style={styles.delete}
             onPress={handleDeleteAccount}
             disabled={deletingAccount}
             accessibilityRole="button"
           >
-            <Text style={styles.deleteText}>{deletingAccount ? 'Удаляем аккаунт…' : 'Удалить аккаунт'}</Text>
+            <Text style={styles.deleteText}>{deletingAccount ? t("Удаляем аккаунт…") : t("Удалить аккаунт")}</Text>
           </TouchableOpacity>
           {modalView}
         </ServiceScreen>
@@ -432,9 +434,9 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
   }
 
   const tiles: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }[] = [
-    { icon: 'receipt-outline', title: 'Заказы', sub: 'новые и в работе', onPress: () => navigation.navigate('MerchantOrders') },
-    { icon: 'grid-outline', title: 'Меню', sub: 'категории и блюда', onPress: () => navigation.navigate('MenuEditor') },
-    { icon: 'eye-outline', title: 'Витрина', sub: 'как видят', onPress: handleOpenPreview },
+    { icon: 'receipt-outline', title: t("Заказы"), sub: t("новые и в работе"), onPress: () => navigation.navigate('MerchantOrders') },
+    { icon: 'grid-outline', title: t("Меню"), sub: t("категории и блюда"), onPress: () => navigation.navigate('MenuEditor') },
+    { icon: 'eye-outline', title: t("Витрина"), sub: t("как видят"), onPress: handleOpenPreview },
   ];
   const completed = profile?.completedOrderCount || 0;
   const categories = profile?.menuCategories?.length || 0;
@@ -447,19 +449,19 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
           style={styles.burgerBtn}
           onPress={() => setIsMenuOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="Меню"
+          accessibilityLabel={t("Меню")}
         >
           <Ionicons name="menu" size={22} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.topTitle} numberOfLines={1}>{name.trim() || profile?.name || 'Заведение'}</Text>
+        <Text style={styles.topTitle} numberOfLines={1}>{name.trim() || profile?.name || t("Заведение")}</Text>
         <View style={[styles.openPill, !isOpen && styles.closedPill]}>
-          <Text style={[styles.openText, !isOpen && styles.closedText]}>{isOpen ? 'Открыт' : 'Закрыт'}</Text>
+          <Text style={[styles.openText, !isOpen && styles.closedText]}>{isOpen ? t("Открыт") : t("Закрыт")}</Text>
           <Switch
             value={isOpen}
             onValueChange={(next) => {
               toggleOpen(next).catch(() => null);
             }}
-            accessibilityLabel="Заведение открыто"
+            accessibilityLabel={t("Заведение открыто")}
             trackColor={{ false: colors.dangerBorder, true: colors.success }}
             thumbColor={colors.white}
           />
@@ -475,10 +477,10 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
           {cover(
             150,
             <View style={styles.coverMeta}>
-              <Text style={styles.coverMetaText}>{cuisine.trim() || 'Кухня'}</Text>
+              <Text style={styles.coverMetaText}>{cuisine.trim() || t("Кухня")}</Text>
               <View style={styles.coverEta}>
                 <Ionicons name="time-outline" size={15} color={colors.text} />
-                <Text style={styles.coverMetaText}>{etaMinutes.trim() || profile?.etaMinutes || 35} мин</Text>
+                <Text style={styles.coverMetaText}>{etaMinutes.trim() || profile?.etaMinutes || 35} {" "}{t("мин")}</Text>
               </View>
             </View>,
           )}
@@ -498,17 +500,17 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
           <View style={[styles.card, styles.stats]}>
             <View style={styles.stat}>
               <Text style={styles.statValue}>{completed}</Text>
-              <Text style={styles.statLabel}>выполнено</Text>
+              <Text style={styles.statLabel}>{t("выполнено")}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.stat}>
               <Text style={styles.statValue}>{categories}</Text>
-              <Text style={styles.statLabel}>{plural(categories, ['категория', 'категории', 'категорий'])}</Text>
+              <Text style={styles.statLabel}>{plural(categories, [t("категория"), t("категории"), t("категорий")])}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.stat}>
               <Text style={styles.statValue}>{Math.round(Number(profile?.deliveryFee ?? deliveryFee) || 0)} ₸</Text>
-              <Text style={styles.statLabel}>доставка</Text>
+              <Text style={styles.statLabel}>{t("доставка")}</Text>
             </View>
           </View>
 
@@ -519,11 +521,13 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
           >
             <Ionicons name="settings-outline" size={22} color={colors.sheetTextSecondary} />
             <View style={styles.flex}>
-              <Text style={styles.rowTitle}>Настройки заведения</Text>
-              <Text style={styles.rowSub}>Адрес, часы, доставка, обложка</Text>
+              <Text style={styles.rowTitle}>{t("Настройки заведения")}</Text>
+              <Text style={styles.rowSub}>{t("Адрес, часы, доставка, обложка")}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
           </TouchableOpacity>
+
+          <LanguagePicker />
 
           <ThemePicker />
 

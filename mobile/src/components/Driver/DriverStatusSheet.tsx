@@ -14,6 +14,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, RoundIcon } from '../Sheet/SheetParts';
 import { colors, themed } from '../../theme/colors';
 import { ridePayment } from '../../utils/ridePromo';
+import { t } from '../../i18n';
 
 interface DriverStatusSheetProps {
   isOnline: boolean;
@@ -322,13 +323,13 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
       || courierStatus === 'DELIVERING';
     const stepLabel = currentRide
       ? rideStatus === 'DRIVER_ARRIVED'
-        ? 'Ждёте клиента'
+        ? t("Ждёте клиента")
         : carrying
-          ? 'Везёте клиента'
-          : 'Едете к клиенту'
+          ? t("Везёте клиента")
+          : t("Едете к клиенту")
       : carrying
-        ? 'Везёте посылку'
-        : 'Заберите посылку';
+        ? t("Везёте посылку")
+        : t("Заберите посылку");
     const headlineAddress = currentRide
       ? (carrying ? currentRide?.toAddress : currentRide?.fromAddress) || '—'
       : (carrying ? currentCourierOrder?.dropoffAddress : currentCourierOrder?.pickupAddress) || '—';
@@ -344,26 +345,26 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
     const routePoints: Array<{ label: string; address: string; color: string; landmark?: boolean }> = currentRide
       ? [
           {
-            label: 'Откуда',
+            label: t("Откуда"),
             address: currentRide?.fromAddress || '—',
             color: colors.info,
             landmark: currentRide?.pickupLocationPrecision === 'LANDMARK_TEXT',
           },
           ...(currentRide?.stops ?? []).map((stop: any, index: number) => ({
-            label: `Заезд ${index + 1}`,
+            label: t("Заезд {0}", [index + 1]),
             address: stop.address,
             color: colors.foodStrong,
           })),
           {
-            label: 'Куда',
+            label: t("Куда"),
             address: currentRide?.toAddress || '—',
             color: colors.danger,
             landmark: currentRide?.dropoffLocationPrecision === 'LANDMARK_TEXT',
           },
         ]
       : [
-          { label: 'Забрать', address: currentCourierOrder?.pickupAddress || '—', color: colors.info },
-          { label: 'Отвезти', address: currentCourierOrder?.dropoffAddress || '—', color: colors.danger },
+          { label: t("Забрать"), address: currentCourierOrder?.pickupAddress || '—', color: colors.info },
+          { label: t("Отвезти"), address: currentCourierOrder?.dropoffAddress || '—', color: colors.danger },
         ];
 
     const activeShift = activeProgress.interpolate({
@@ -395,9 +396,9 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
             style={styles.grabArea}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel="Заказ"
-            accessibilityHint="Проведите вверх, чтобы увидеть маршрут, вниз — чтобы свернуть"
-            accessibilityValue={{ text: isActiveExpanded ? 'Развёрнут' : 'Свёрнут' }}
+            accessibilityLabel={t("Заказ")}
+            accessibilityHint={t("Проведите вверх, чтобы увидеть маршрут, вниз — чтобы свернуть")}
+            accessibilityValue={{ text: isActiveExpanded ? t("Развёрнут") : t("Свёрнут") }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={(event) => settleActive(event.nativeEvent.actionName === 'increment')}
           >
@@ -422,10 +423,8 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
             <View style={styles.promoBanner} accessible>
               <Ionicons name="gift" size={18} color={colors.successText} />
               <Text style={styles.promoBannerText}>
-                Возьмите с клиента {ridePromo.toPay} ₸
-                <Text style={styles.promoBannerSub}>
-                  {'\n'}Бесплатная поездка: {ridePromo.discount} ₸ вам переведёт Zhetysu Go
-                </Text>
+                {t("Возьмите с клиента")}{" "}{ridePromo.toPay} ₸
+                <Text style={styles.promoBannerSub}>{t("Бесплатная поездка: {0} ₸ вам переведёт Zhetysu Go", [ridePromo.discount])}</Text>
               </Text>
             </View>
           ) : null}
@@ -473,7 +472,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                     <Text style={styles.activeRouteAddress}>{point.address}</Text>
                     {point.landmark ? (
                       <View style={styles.precisionBadge}>
-                        <Text style={styles.precisionBadgeText}>Ориентир</Text>
+                        <Text style={styles.precisionBadgeText}>{t("Ориентир")}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -489,10 +488,10 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <Avatar name={currentRide?.passenger?.fullName} size={44} />
                 <View style={styles.personText}>
                   <Text style={styles.personName} numberOfLines={1}>
-                    {currentRide?.passenger?.fullName || 'Пассажир'}
+                    {currentRide?.passenger?.fullName || t("Пассажир")}
                   </Text>
                   <Text style={styles.personSub} numberOfLines={1}>
-                    {currentRide?.paymentMethod === 'CARD' ? 'Переводом' : 'Наличными'}
+                    {currentRide?.paymentMethod === 'CARD' ? t("Переводом") : t("Наличными")}
                   </Text>
                 </View>
                 {iconActions.map((action) => (
@@ -553,9 +552,9 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
           style={styles.grabArea}
           accessible
           accessibilityRole="adjustable"
-          accessibilityLabel="Панель водителя"
-          accessibilityHint="Проведите вверх, чтобы развернуть, вниз — чтобы свернуть"
-          accessibilityValue={{ text: isSheetExpanded ? 'Развёрнута' : 'Свёрнута' }}
+          accessibilityLabel={t("Панель водителя")}
+          accessibilityHint={t("Проведите вверх, чтобы развернуть, вниз — чтобы свернуть")}
+          accessibilityValue={{ text: isSheetExpanded ? t("Развёрнута") : t("Свёрнута") }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(event) => settle(event.nativeEvent.actionName === 'increment')}
         >
@@ -581,8 +580,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 profile?.driverMode === 'TAXI' && styles.modeTabTextActive,
               ]}
             >
-              Такси
-            </Text>
+              {t("Такси")}</Text>
           </Pressable>
           {profile?.supportsCourier ? (
             <Pressable
@@ -603,8 +601,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                   profile?.driverMode === 'COURIER' && styles.modeTabTextActive,
                 ]}
               >
-                Курьер
-              </Text>
+                {t("Курьер")}</Text>
             </Pressable>
           ) : null}
           {profile?.supportsIntercity ? (
@@ -625,8 +622,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                   profile?.driverMode === 'INTERCITY' && styles.modeTabTextActive,
                 ]}
               >
-                Межгород
-              </Text>
+                {t("Межгород")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -644,10 +640,10 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               style={styles.sectionLink}
               onPress={onOpenFoodDeliveries}
               accessibilityRole="button"
-              accessibilityLabel="Доставка еды"
+              accessibilityLabel={t("Доставка еды")}
             >
               <Ionicons name="restaurant-outline" size={22} color={colors.foodText} />
-              <Text style={[styles.sectionLinkText, styles.flexText]}>Доставка еды</Text>
+              <Text style={[styles.sectionLinkText, styles.flexText]}>{t("Доставка еды")}</Text>
               <Ionicons name="chevron-forward" size={22} color={colors.textTertiary} style={styles.sectionLinkChevron} />
             </TouchableOpacity>
               <View style={styles.infoCardCompact}>
@@ -657,11 +653,9 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                   activeOpacity={0.85}
                 >
                   <View style={styles.infoHeader}>
-                    <Text style={styles.infoTitle}>7 дней</Text>
+                    <Text style={styles.infoTitle}>{t("7 дней")}</Text>
                     {!isStatsExpanded ? (
-                      <Text style={styles.infoSummary}>
-                        Сегодня {Math.round(Number(metrics?.todayEarnings ?? 0))} ₸
-                      </Text>
+                      <Text style={styles.infoSummary}>{t("Сегодня {0} ₸", [Math.round(Number(metrics?.todayEarnings ?? 0))])}</Text>
                     ) : null}
                   </View>
                   <Text style={styles.infoChevron}>{isStatsExpanded ? '⌃' : '⌄'}</Text>
@@ -692,7 +686,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
 
               <View style={styles.metricsCard}>
                 <View style={styles.metricBox}>
-                  <Text style={styles.metricLabel}>Баланс</Text>
+                  <Text style={styles.metricLabel}>{t("Баланс")}</Text>
                   <Text style={styles.metricValueWhite}>
                     {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0))} ₸
                   </Text>
@@ -701,7 +695,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <View style={styles.verticalDivider} />
 
                 <View style={styles.metricBox}>
-                  <Text style={styles.metricLabel}>Завершено</Text>
+                  <Text style={styles.metricLabel}>{t("Завершено")}</Text>
                   <Text style={styles.metricValueWhite}>
                     {(metrics?.completedTaxiRides ?? 0) + (metrics?.completedCourierDeliveries ?? 0)}
                   </Text>
@@ -710,7 +704,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <View style={styles.verticalDivider} />
 
                 <View style={styles.metricBox}>
-                  <Text style={styles.metricLabel}>Рейтинг</Text>
+                  <Text style={styles.metricLabel}>{t("Рейтинг")}</Text>
                   <Text style={styles.metricValueYellow}>
                     {Number(metrics?.rating ?? profile?.rating ?? 5).toFixed(1)} ★
                   </Text>
@@ -725,7 +719,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
           >
               <View style={styles.summaryRow}>
                 <TouchableOpacity style={styles.summaryCell} onPress={onOpenToday}>
-                  <Text style={styles.summaryLabel}>Сегодня</Text>
+                  <Text style={styles.summaryLabel}>{t("Сегодня")}</Text>
                   <Text style={styles.summaryValue}>
                     {Math.round(Number(metrics?.todayEarnings ?? 0))} ₸
                   </Text>
@@ -734,7 +728,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <View style={styles.summaryDividerVertical} />
 
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryLabel}>Баланс</Text>
+                  <Text style={styles.summaryLabel}>{t("Баланс")}</Text>
                   <Text style={styles.summaryValue}>
                     {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0))} ₸
                   </Text>
@@ -743,7 +737,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <View style={styles.summaryDividerVertical} />
 
                 <View style={styles.summaryCell}>
-                  <Text style={styles.summaryLabel}>Рейтинг</Text>
+                  <Text style={styles.summaryLabel}>{t("Рейтинг")}</Text>
                   <Text style={[styles.summaryValue, styles.summaryRating]}>
                     {Number(metrics?.rating ?? profile?.rating ?? 5).toFixed(1)} ★
                   </Text>
@@ -778,7 +772,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
             activeOpacity={0.9}
           >
             <Text style={[styles.goButtonText, isOnline && styles.goButtonTextOnline]}>
-              {isOnline ? 'Завершить смену' : needsCar ? 'Добавить машину' : 'Выйти на линию'}
+              {isOnline ? t("Завершить смену") : needsCar ? t("Добавить машину") : t("Выйти на линию")}
             </Text>
           </TouchableOpacity>
         </Animated.View>
@@ -1271,20 +1265,20 @@ function buildRideActions({
 
   if (rideStatus === 'ON_THE_WAY' || rideStatus === 'DRIVER_ASSIGNED') {
     actions.push({
-      label: 'На месте',
+      label: t("На месте"),
       icon: 'paper-plane-outline',
       tone: 'primary',
       placement: 'primary',
       onPress: () => {
         onRideStatusChange?.('DRIVER_ARRIVED');
-        onShowDriverNotice?.('Вы на месте', 'Клиент получил уведомление, что вы подъехали.');
+        onShowDriverNotice?.(t("Вы на месте"), t("Клиент получил уведомление, что вы подъехали."));
       },
     });
   }
 
   if (rideStatus === 'DRIVER_ARRIVED') {
     actions.push({
-      label: 'В путь',
+      label: t("В путь"),
       icon: 'paper-plane-outline',
       tone: 'primary',
       placement: 'primary',
@@ -1294,7 +1288,7 @@ function buildRideActions({
 
   if (rideStatus === 'IN_PROGRESS') {
     actions.push({
-      label: 'Завершить',
+      label: t("Завершить"),
       icon: 'checkmark-outline',
       tone: 'success',
       placement: 'primary',
@@ -1304,7 +1298,7 @@ function buildRideActions({
 
   if (hasPassengerPhone) {
     actions.push({
-      label: 'Позвонить',
+      label: t("Позвонить"),
       icon: 'call-outline',
       tone: 'default',
       placement: 'icon',
@@ -1313,7 +1307,7 @@ function buildRideActions({
   }
 
   actions.push({
-    label: 'Написать',
+    label: t("Написать"),
     icon: 'chatbubble-ellipses-outline',
     tone: 'default',
     placement: 'icon',
@@ -1326,7 +1320,7 @@ function buildRideActions({
     rideStatus === 'DRIVER_ARRIVED'
   ) {
     actions.push({
-      label: 'Отменить заказ',
+      label: t("Отменить заказ"),
       icon: 'close-outline',
       tone: 'danger',
       placement: 'cancel',
@@ -1354,7 +1348,7 @@ function buildCourierActions({
 
   if (courierStatus === 'TO_PICKUP') {
     actions.push({
-      label: 'На месте',
+      label: t("На месте"),
       icon: 'paper-plane-outline',
       tone: 'primary',
       placement: 'primary',
@@ -1364,7 +1358,7 @@ function buildCourierActions({
 
   if (courierStatus === 'COURIER_ARRIVED' || courierStatus === 'PICKED_UP') {
     actions.push({
-      label: 'К получателю',
+      label: t("К получателю"),
       icon: 'paper-plane-outline',
       tone: 'primary',
       placement: 'primary',
@@ -1374,7 +1368,7 @@ function buildCourierActions({
 
   if (courierStatus === 'TO_RECIPIENT' || courierStatus === 'DELIVERING') {
     actions.push({
-      label: 'Доставлено',
+      label: t("Доставлено"),
       icon: 'checkmark-outline',
       tone: 'success',
       placement: 'primary',

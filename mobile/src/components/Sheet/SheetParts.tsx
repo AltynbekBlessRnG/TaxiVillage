@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 /** "Айбек Сериков" → "АС"; a phone number or nothing → a person icon. */
 export const initialsOf = (name?: string | null) => {
@@ -88,7 +89,7 @@ export const StepProgress: React.FC<{ steps: ProgressStep[]; current: number; co
   <View
     style={styles.progress}
     accessibilityRole="progressbar"
-    accessibilityLabel={steps[current] ? `Сейчас: ${steps[current].label}` : undefined}
+    accessibilityLabel={steps[current] ? t("Сейчас: {0}", [steps[current].label]) : undefined}
   >
     {steps.map((step, index) => {
       const done = index <= current;
@@ -268,9 +269,9 @@ export const PickupLine: React.FC<{
   <View style={styles.pickup}>
     <Ionicons name="location" size={20} color={colors.info} />
     <View style={styles.pickupText}>
-      <Text style={styles.pickupLabel}>Забрать</Text>
+      <Text style={styles.pickupLabel}>{t("Забрать")}</Text>
       <Text style={[styles.pickupAddress, !address && styles.pickupMissing]} numberOfLines={2}>
-        {address || 'Адрес не указан — уточните по телефону'}
+        {address || t("Адрес не указан — уточните по телефону")}
       </Text>
     </View>
     {withRoute && (address || (lat != null && lng != null)) ? (
@@ -278,10 +279,10 @@ export const PickupLine: React.FC<{
         style={styles.routeButton}
         onPress={() => openRoute({ lat, lng, address, city })}
         accessibilityRole="button"
-        accessibilityLabel={`Маршрут до ${address || 'пассажира'}`}
+        accessibilityLabel={t("Маршрут до {0}", [address || 'пассажира'])}
       >
         <Ionicons name="navigate-outline" size={16} color={colors.text} />
-        <Text style={styles.routeButtonText}>Маршрут</Text>
+        <Text style={styles.routeButtonText}>{t("Маршрут")}</Text>
       </TouchableOpacity>
     ) : null}
   </View>

@@ -9,7 +9,8 @@ import { TouchableOpacity } from '../components/Touchable';
 import { ServiceScreen } from '../components/ServiceScreen';
 import { FadeInScreen } from '../components/FadeInScreen';
 import { Avatar } from '../components/Sheet/SheetParts';
-import { colors, themed } from '../theme/colors';
+import { colors, themed, themedList } from '../theme/colors';
+import { t } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Messages'>;
 type MessagesSummary = ReturnType<typeof useMessagesSummary>;
@@ -17,7 +18,7 @@ type Thread =
   | (MessagesSummary['rideThreads'][number] & { kind: 'ride' })
   | (MessagesSummary['intercityThreads'][number] & { kind: 'intercity' });
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS = themedList(() => ([t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")]));
 
 /** "17:19" today, "вчера", or "12 ноя". */
 const when = (value: string) => {
@@ -35,7 +36,7 @@ const when = (value: string) => {
     return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   }
   if (days === 1) {
-    return 'вчера';
+    return t("вчера");
   }
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 };
@@ -69,11 +70,11 @@ export const MessagesScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <FadeInScreen>
-      <ServiceScreen asSheet loading={loading && threads.length === 0} accentColor={colors.accent} title="Сообщения">
+      <ServiceScreen asSheet loading={loading && threads.length === 0} accentColor={colors.accent} title={t("Сообщения")}>
         {threads.length === 0 ? (
           <View style={[styles.card, styles.empty]}>
             <Ionicons name="chatbubbles-outline" size={30} color={colors.sheetTextSecondary} />
-            <Text style={styles.emptyText}>Сообщений пока нет</Text>
+            <Text style={styles.emptyText}>{t("Сообщений пока нет")}</Text>
           </View>
         ) : (
           <View style={styles.card}>
@@ -85,7 +86,7 @@ export const MessagesScreen: React.FC<Props> = ({ navigation }) => {
                   style={[styles.row, index > 0 && styles.divider]}
                   onPress={() => open(item)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.title}${unread ? `, новых: ${item.unreadCount}` : ''}`}
+                  accessibilityLabel={t("{0}{1}", [item.title, unread ? `, новых: ${item.unreadCount}` : ''])}
                 >
                   <View>
                     <Avatar name={item.title} size={48} />

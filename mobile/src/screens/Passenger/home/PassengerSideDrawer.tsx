@@ -17,6 +17,7 @@ import { colors, themed } from '../../../theme/colors';
 import { formatPhoneInput } from '../../../utils/phone';
 import { apiClient } from '../../../api/client';
 import type { RidePromoStatus } from './useRideQuote';
+import { t } from '../../../i18n';
 
 const { width } = Dimensions.get('window');
 // Most of a phone, but not a wall of menu on a tablet or an unfolded phone.
@@ -81,11 +82,11 @@ export const PassengerSideDrawer: React.FC<Props> = ({
     unread: number;
     onPress: () => void;
   }> = [
-    { label: 'Личный кабинет', icon: 'person-outline', unread: 0, onPress: onOpenProfile },
-    { label: 'Уведомления', icon: 'notifications-outline', unread: unreadNotificationsCount, onPress: onOpenNotifications },
-    { label: 'Сообщения', icon: 'chatbubble-outline', unread: unreadMessagesCount, onPress: onOpenMessages },
-    { label: 'История заказов', icon: 'time-outline', unread: 0, onPress: onOpenRideHistory },
-    { label: 'Мои адреса', icon: 'location-outline', unread: 0, onPress: onOpenFavoriteAddresses },
+    { label: t("Личный кабинет"), icon: 'person-outline', unread: 0, onPress: onOpenProfile },
+    { label: t("Уведомления"), icon: 'notifications-outline', unread: unreadNotificationsCount, onPress: onOpenNotifications },
+    { label: t("Сообщения"), icon: 'chatbubble-outline', unread: unreadMessagesCount, onPress: onOpenMessages },
+    { label: t("История заказов"), icon: 'time-outline', unread: 0, onPress: onOpenRideHistory },
+    { label: t("Мои адреса"), icon: 'location-outline', unread: 0, onPress: onOpenFavoriteAddresses },
   ];
 
   return (
@@ -96,7 +97,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
           style={styles.flexFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Закрыть меню"
+          accessibilityLabel={t("Закрыть меню")}
         />
       </Animated.View>
     ) : null}
@@ -125,7 +126,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
             )}
           </View>
           <View style={styles.headerTextWrap}>
-            <Text style={styles.drName}>{fullName || phone || 'Профиль'}</Text>
+            <Text style={styles.drName}>{fullName || phone || t("Профиль")}</Text>
             {phone ? <Text style={styles.drPhone}>{formatPhoneInput(phone)}</Text> : null}
           </View>
         </View>
@@ -136,18 +137,16 @@ export const PassengerSideDrawer: React.FC<Props> = ({
           <View style={styles.promoCard} accessible>
             <View style={styles.promoHead}>
               <Ionicons name="gift" size={18} color={colors.successText} />
-              <Text style={styles.promoTitle}>Каждая 2-я поездка бесплатно</Text>
+              <Text style={styles.promoTitle}>{t("Каждая 2-я поездка бесплатно")}</Text>
             </View>
             <Text style={styles.promoLine}>
               {promo.freeLeft === 0
-                ? 'Вы использовали все бесплатные поездки'
+                ? t("Вы использовали все бесплатные поездки")
                 : promo.nextFree
-                  ? `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸`
-                  : 'Следующая платная, а после неё бесплатная'}
+                  ? t("Следующая поездка бесплатно, до {0} ₸", [Math.round(promo.cap)])
+                  : t("Следующая платная, а после неё бесплатная")}
             </Text>
-            <Text style={styles.promoCount}>
-              Бесплатных осталось: {promo.freeLeft} из {promo.maxFree}
-            </Text>
+            <Text style={styles.promoCount}>{t("Бесплатных осталось: {0} из {1}", [promo.freeLeft, promo.maxFree])}</Text>
           </View>
         ) : null}
         {items.map((item) => (
@@ -167,7 +166,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
         <TouchableOpacity style={[styles.drawerItem, styles.logoutItem]} onPress={() => void onLogout()}>
           <View style={styles.drawerItemRow}>
             <Ionicons name="log-out-outline" size={22} color={colors.dangerTextStrong} style={styles.drawerIcon} />
-            <Text style={[styles.drawerText, styles.logoutText]}>Выйти</Text>
+            <Text style={[styles.drawerText, styles.logoutText]}>{t("Выйти")}</Text>
           </View>
         </TouchableOpacity>
       </ScrollView>

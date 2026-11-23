@@ -12,6 +12,7 @@ import { OptionPickerModal } from '../../components/OptionPickerModal';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { formatPhoneInput } from '../../utils/phone';
+import { t } from '../../i18n';
 
 type UploadableDocumentType = 'DRIVER_LICENSE' | 'CAR_REGISTRATION' | 'COURIER_ID';
 type DocumentSource = 'camera' | 'library';
@@ -37,13 +38,13 @@ interface DriverDocumentsProfile {
   documents?: DocumentItem[];
 }
 
-const DOCUMENT_TYPES = {
-  DRIVER_LICENSE: 'Водительское удостоверение',
-  CAR_REGISTRATION: 'СТС',
-  TAXI_LICENSE: 'Лицензия такси',
-  COURIER_ID: 'Удостоверение личности',
-  OTHER: 'Другой документ',
-} as const;
+const DOCUMENT_TYPES = themed(() => ({
+  DRIVER_LICENSE: t("Водительское удостоверение"),
+  CAR_REGISTRATION: t("СТС"),
+  TAXI_LICENSE: t("Лицензия такси"),
+  COURIER_ID: t("Удостоверение личности"),
+  OTHER: t("Другой документ"),
+} as const));
 
 /** The documents a driver can upload here, and what each one is for. */
 const UPLOADS: { type: UploadableDocumentType; why: string }[] = [
@@ -81,7 +82,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
       setCarColor(nextProfile.car?.color || '');
       setCarPlate(nextProfile.car?.plateNumber || '');
     } catch {
-      showAlert('Ошибка', 'Не удалось загрузить документы водителя');
+      showAlert(t("Ошибка"), t("Не удалось загрузить документы водителя"));
     } finally {
       setLoading(false);
     }
@@ -103,10 +104,10 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
             : await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (permissionResult.status !== 'granted') {
           showAlert(
-            'Ошибка',
+            t("Ошибка"),
             source === 'camera'
-              ? 'Нужен доступ к камере, чтобы сфотографировать документ'
-              : 'Нужен доступ к галерее для загрузки документов',
+              ? t("Нужен доступ к камере, чтобы сфотографировать документ")
+              : t("Нужен доступ к галерее для загрузки документов"),
           );
           return;
         }
@@ -136,10 +137,10 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
             headers: { 'Content-Type': 'multipart/form-data' },
           });
           await loadProfile();
-          showAlert('Готово', 'Документ отправлен на проверку');
+          showAlert(t("Готово"), t("Документ отправлен на проверку"));
         }
       } catch (error: any) {
-        showAlert('Ошибка', error?.response?.data?.message || 'Не удалось загрузить документ');
+        showAlert(t("Ошибка"), error?.response?.data?.message || t("Не удалось загрузить документ"));
       } finally {
         setUploadingDoc(null);
       }
@@ -150,13 +151,13 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
   // One button saves both the name and the car; only what changed is sent.
   const saveAll = useCallback(async () => {
     if (!fullName.trim()) {
-      showAlert('Нужно имя', 'Напишите, как вас показывать пассажирам.');
+      showAlert(t("Нужно имя"), t("Напишите, как вас показывать пассажирам."));
       return;
     }
     const car = [carMake, carModel, carColor, carPlate].map((value) => value.trim());
     const carTouched = car.some(Boolean);
     if (carTouched && car.some((value) => !value)) {
-      showAlert('Машина не дописана', 'Заполните марку, модель, цвет и госномер.');
+      showAlert(t("Машина не дописана"), t("Заполните марку, модель, цвет и госномер."));
       return;
     }
     const nameChanged = fullName.trim() !== (profile?.fullName || '');
@@ -191,10 +192,10 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
         return;
       }
       await loadProfile();
-      showAlert('Сохранено', carChanged ? 'Машина и имя обновлены.' : 'Имя обновлено.');
+      showAlert(t("Сохранено"), carChanged ? t("Машина и имя обновлены.") : t("Имя обновлено."));
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось сохранить';
-      showAlert('Ошибка', Array.isArray(message) ? message.join(', ') : message);
+      const message = error?.response?.data?.message || t("Не удалось сохранить");
+      showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setSavingProfile(false);
     }
@@ -235,7 +236,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
       asSheet
       loading={loading && !profile}
       accentColor={colors.accent}
-      title="Машина и документы"
+      title={t("Машина и документы")}
       scrollRef={scrollRef}
       footer={
         <TouchableOpacity
@@ -247,15 +248,14 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
           accessibilityRole="button"
         >
           <Text style={styles.saveButtonText}>
-            {savingProfile ? 'Сохраняем…' : focusCar ? 'Сохранить и вернуться' : 'Сохранить'}
+            {savingProfile ? t("Сохраняем…") : focusCar ? t("Сохранить и вернуться") : t("Сохранить")}
           </Text>
         </TouchableOpacity>
       }
     >
-      {field('Имя для пассажиров', fullName, setFullName, 'Как вас показывать')}
+      {field(t("Имя для пассажиров"), fullName, setFullName, t("Как вас показывать"))}
       <Text style={styles.note}>
-        Вход по номеру {profile?.user?.phone ? formatPhoneInput(profile.user.phone) : '—'}. Сменить номер — через поддержку.
-      </Text>
+        {t("Вход по номеру")}{" "}{profile?.user?.phone ? formatPhoneInput(profile.user.phone) : '—'}{t(". Сменить номер — через поддержку.")}</Text>
 
       <View
         onLayout={(event) => {
@@ -265,21 +265,21 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
           }
         }}
       >
-        <Text style={styles.section}>Машина</Text>
+        <Text style={styles.section}>{t("Машина")}</Text>
         {focusCar ? (
-          <Text style={styles.focusHint}>Осталось добавить машину — и можно выходить на линию.</Text>
+          <Text style={styles.focusHint}>{t("Осталось добавить машину — и можно выходить на линию.")}</Text>
         ) : null}
         <View style={styles.grid}>
-          {field('Марка', carMake, setCarMake, 'Toyota')}
-          {field('Модель', carModel, setCarModel, 'Camry')}
+          {field(t("Марка"), carMake, setCarMake, 'Toyota')}
+          {field(t("Модель"), carModel, setCarModel, 'Camry')}
         </View>
         <View style={styles.grid}>
-          {field('Цвет', carColor, setCarColor, 'Белый')}
-          {field('Госномер', carPlate, setCarPlate, '123 ABC 05', { autoCapitalize: 'characters' })}
+          {field(t("Цвет"), carColor, setCarColor, t("Белый"))}
+          {field(t("Госномер"), carPlate, setCarPlate, '123 ABC 05', { autoCapitalize: 'characters' })}
         </View>
       </View>
 
-      <Text style={styles.section}>Документы</Text>
+      <Text style={styles.section}>{t("Документы")}</Text>
       <View style={styles.card}>
         {rows.map((row, index) => {
           const busy = row.type !== null && uploadingDoc === row.type;
@@ -291,7 +291,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                   style={styles.thumb}
                   onPress={() => Linking.openURL(row.doc!.url).catch(() => null)}
                   accessibilityRole="imagebutton"
-                  accessibilityLabel={`Открыть фото: ${name}`}
+                  accessibilityLabel={t("Открыть фото: {0}", [name])}
                 >
                   <Image source={{ uri: row.doc.url }} style={styles.thumbImage} />
                 </TouchableOpacity>
@@ -310,7 +310,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                     <Text
                       style={[styles.docStatusText, { color: row.doc.approved ? colors.successText : colors.warningText }]}
                     >
-                      {row.doc.approved ? 'Одобрен' : 'На проверке'}
+                      {row.doc.approved ? t("Одобрен") : t("На проверке")}
                     </Text>
                   </View>
                 ) : (
@@ -326,7 +326,7 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                     onPress={() => setDocumentSourceFor(row.type)}
                     disabled={uploadingDoc !== null}
                     accessibilityRole="button"
-                    accessibilityLabel={`Загрузить заново: ${name}`}
+                    accessibilityLabel={t("Загрузить заново: {0}", [name])}
                   >
                     <Ionicons name="camera-outline" size={20} color={colors.text} />
                   </TouchableOpacity>
@@ -336,9 +336,9 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
                     onPress={() => setDocumentSourceFor(row.type)}
                     disabled={uploadingDoc !== null}
                     accessibilityRole="button"
-                    accessibilityLabel={`Загрузить: ${name}`}
+                    accessibilityLabel={t("Загрузить: {0}", [name])}
                   >
-                    <Text style={styles.uploadChipText}>Загрузить</Text>
+                    <Text style={styles.uploadChipText}>{t("Загрузить")}</Text>
                   </TouchableOpacity>
                 )
               ) : null}
@@ -347,15 +347,14 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
         })}
       </View>
       <Text style={styles.note}>
-        Права и СТС проверяет администратор. После проверки пассажиры видят отметку «Документы проверены».
-      </Text>
+        {t("Права и СТС проверяет администратор. После проверки пассажиры видят отметку «Документы проверены».")}</Text>
 
       <OptionPickerModal
         visible={documentSourceFor !== null}
-        title="Как загрузить документ?"
+        title={t("Как загрузить документ?")}
         options={[
-          { label: 'Сфотографировать', value: 'camera' },
-          { label: 'Выбрать из галереи', value: 'library' },
+          { label: t("Сфотографировать"), value: 'camera' },
+          { label: t("Выбрать из галереи"), value: 'library' },
         ]}
         onSelect={(value) => {
           if (documentSourceFor) {

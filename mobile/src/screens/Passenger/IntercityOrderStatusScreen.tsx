@@ -19,18 +19,19 @@ import { saveNotificationToInbox } from '../../storage/notificationsInbox';
 import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityOrderStatus'>;
 
-const statusLabels: Record<string, string> = {
-  SEARCHING_DRIVER: 'Ищем водителя',
-  CONFIRMED: 'Водитель найден',
-  DRIVER_EN_ROUTE: 'Водитель выехал',
-  BOARDING: 'Посадка',
-  IN_PROGRESS: 'В пути',
-  COMPLETED: 'Завершено',
-  CANCELED: 'Отменено',
-};
+const statusLabels: Record<string, string> = themed(() => ({
+  SEARCHING_DRIVER: t("Ищем водителя"),
+  CONFIRMED: t("Водитель найден"),
+  DRIVER_EN_ROUTE: t("Водитель выехал"),
+  BOARDING: t("Посадка"),
+  IN_PROGRESS: t("В пути"),
+  COMPLETED: t("Завершено"),
+  CANCELED: t("Отменено"),
+}));
 
 export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route }) => {
   const [order, setOrder] = useState<any>(null);
@@ -101,8 +102,8 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
     if (currentStatus && lastStatusRef.current && lastStatusRef.current !== currentStatus) {
       void saveNotificationToInbox({
         id: `intercity-order-status:${order.id}:${currentStatus}`,
-        title: 'Статус межгорода',
-        body: `Заявка: ${statusLabels[currentStatus] || currentStatus}`,
+        title: t("Статус межгорода"),
+        body: t("Заявка: {0}", [statusLabels[currentStatus] || currentStatus]),
         data: { type: 'INTERCITY_ORDER_STATUS', orderId: order.id },
         source: 'local',
       });
@@ -122,8 +123,8 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
         const routeText = `${invite?.trip?.fromCity || '-'} -> ${invite?.trip?.toCity || '-'}`;
         void saveNotificationToInbox({
           id: `intercity-trip-invite:${inviteId}`,
-          title: 'Приглашение в рейс',
-          body: `${invite?.trip?.driver?.fullName || 'Водитель'} приглашает: ${routeText}`,
+          title: t("Приглашение в рейс"),
+          body: t("{0} приглашает: {1}", [invite?.trip?.driver?.fullName || 'Водитель', routeText]),
           data: { type: 'INTERCITY_TRIP_INVITE', orderId: order.id, inviteId },
           source: 'local',
         });
@@ -135,7 +136,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
   if (loading) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.accent} title="Моя заявка" />
+        <ServiceScreen asSheet loading accentColor={colors.accent} title={t("Моя заявка")} />
       </FadeInScreen>
     );
   }
@@ -152,10 +153,10 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
       await loadOrder();
       navigation.navigate('PassengerHome', {});
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось отменить заявку';
+      const message = error?.response?.data?.message || t("Не удалось отменить заявку");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -168,10 +169,10 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
       const response = await apiClient.post(`/intercity-trips/invites/${inviteId}/accept`);
       navigation.replace('IntercityTripStatus', { bookingId: response.data.id });
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось принять приглашение';
+      const message = error?.response?.data?.message || t("Не удалось принять приглашение");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     }
@@ -182,10 +183,10 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
       await apiClient.post(`/intercity-trips/invites/${inviteId}/decline`);
       await loadOrder();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось отклонить приглашение';
+      const message = error?.response?.data?.message || t("Не удалось отклонить приглашение");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     }
@@ -203,7 +204,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Моя заявка"
+      title={t("Моя заявка")}
       onBack={() => navigation.navigate('PassengerHome', {})}
       footer={
         canCancel ? (
@@ -214,7 +215,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
             onPress={() => cancelOrder().catch(() => null)}
             accessibilityRole="button"
           >
-            <Text style={styles.ghostButtonText}>{cancelling ? 'Отменяем…' : 'Отменить заявку'}</Text>
+            <Text style={styles.ghostButtonText}>{cancelling ? t("Отменяем…") : t("Отменить заявку")}</Text>
           </TouchableOpacity>
         ) : undefined
       }
@@ -223,7 +224,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
         <View style={styles.statusRow}>
           <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
           <Text style={[styles.statusText, { color: statusColor }]}>
-            {statusLabels[order?.status] || 'Статус обновляется'}
+            {statusLabels[order?.status] || t("Статус обновляется")}
           </Text>
         </View>
         <RouteLine
@@ -235,7 +236,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
         <View style={styles.factsRow}>
           <View style={styles.fact}>
             <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />
-            <Text style={styles.factText}>{seats} {plural(seats, ['место', 'места', 'мест'])}</Text>
+            <Text style={styles.factText}>{seats} {plural(seats, [t("место"), t("места"), t("мест")])}</Text>
           </View>
           {order?.baggage ? (
             <View style={styles.fact}>
@@ -244,7 +245,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
             </View>
           ) : null}
           <Text style={styles.price}>
-            {Math.round(Number(order?.price || 0))} ₸<Text style={styles.priceUnit}> за место</Text>
+            {Math.round(Number(order?.price || 0))} ₸<Text style={styles.priceUnit}> {" "}{t("за место")}</Text>
           </Text>
         </View>
         {order?.comment ? <Text style={styles.comment}>«{order.comment}»</Text> : null}
@@ -252,16 +253,16 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
 
       {pendingInvite ? (
         <>
-          <Text style={styles.section}>Вас зовут в рейс</Text>
+          <Text style={styles.section}>{t("Вас зовут в рейс")}</Text>
           <View style={styles.card}>
             <View style={styles.personRow}>
               <Avatar name={pendingInvite.trip?.driver?.fullName} />
               <View style={styles.flex}>
                 <Text style={styles.personName} numberOfLines={1}>
-                  {pendingInvite.trip?.driver?.fullName || pendingInvite.trip?.driver?.user?.phone || 'Водитель'}
+                  {pendingInvite.trip?.driver?.fullName || pendingInvite.trip?.driver?.user?.phone || t("Водитель")}
                 </Text>
                 <Text style={styles.personSub} numberOfLines={1}>
-                  {formatTripCar(pendingInvite.trip) || 'Авто не указано'}
+                  {formatTripCar(pendingInvite.trip) || t("Авто не указано")}
                 </Text>
                 <Text style={styles.personSub}>{`${inviteWhen.time}, ${inviteWhen.day}`}</Text>
                 <VerifiedBadge verified={pendingInvite.trip?.driver?.documentsVerified} />
@@ -269,7 +270,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
               {/* The driver's offer is for the whole request, not per seat. */}
               <View style={styles.invitePriceBlock}>
                 <Text style={styles.invitePrice}>{Math.round(Number(pendingInvite.priceOffered || 0))} ₸</Text>
-                <Text style={styles.priceUnit}>за {seats} {plural(seats, ['место', 'места', 'мест'])}</Text>
+                <Text style={styles.priceUnit}>{t("за {0} {1}", [seats, plural(seats, ['место', 'места', 'мест'])])}</Text>
               </View>
             </View>
             <View style={styles.inviteActions}>
@@ -279,7 +280,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
                 onPress={() => acceptInvite(pendingInvite.id).catch(() => null)}
                 accessibilityRole="button"
               >
-                <Text style={styles.inviteAcceptText}>Еду</Text>
+                <Text style={styles.inviteAcceptText}>{t("Еду")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.inviteButton, styles.inviteDecline]}
@@ -287,7 +288,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
                 onPress={() => declineInvite(pendingInvite.id).catch(() => null)}
                 accessibilityRole="button"
               >
-                <Text style={styles.ghostButtonText}>Не подходит</Text>
+                <Text style={styles.ghostButtonText}>{t("Не подходит")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -299,11 +300,11 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
           <Avatar name={order.driver.fullName} size={48} />
           <View style={styles.flex}>
             <Text style={styles.personName} numberOfLines={1}>
-              {order.driver.fullName || order.driver.user?.phone || 'Водитель'}
+              {order.driver.fullName || order.driver.user?.phone || t("Водитель")}
             </Text>
             <Text style={styles.personSub} numberOfLines={1}>
               {[formatTripCar({ driver: order.driver }), order.driver.car?.plateNumber].filter(Boolean).join(' · ') ||
-                'Авто не указано'}
+                t("Авто не указано")}
             </Text>
             <VerifiedBadge verified={order.driver.documentsVerified} />
           </View>
@@ -312,11 +313,11 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
               navigation.navigate('IntercityChat', {
                 threadType: 'ORDER',
                 threadId: order.id,
-                title: 'Чат по заявке',
+                title: t("Чат по заявке"),
               })
             }
             accessibilityRole="button"
-            accessibilityLabel={chatUnread > 0 ? `Чат с водителем, новых: ${chatUnread}` : 'Чат с водителем'}
+            accessibilityLabel={chatUnread > 0 ? t("Чат с водителем, новых: {0}", [chatUnread]) : t("Чат с водителем")}
           >
             <RoundIcon name="chatbubble-outline" />
             {chatUnread > 0 ? (
@@ -329,7 +330,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
             <TouchableOpacity
               onPress={() => Linking.openURL(`tel:${order.driver.user.phone}`).catch(() => null)}
               accessibilityRole="button"
-              accessibilityLabel={`Позвонить водителю ${order.driver.user.phone}`}
+              accessibilityLabel={t("Позвонить водителю {0}", [order.driver.user.phone])}
             >
               <RoundIcon name="call-outline" accent />
             </TouchableOpacity>
@@ -341,7 +342,7 @@ export const IntercityOrderStatusScreen: React.FC<Props> = ({ navigation, route 
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>

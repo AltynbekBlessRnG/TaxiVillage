@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 const { width } = Dimensions.get('window');
 
@@ -31,8 +32,8 @@ interface Props {
 export const SearchingSheet: React.FC<Props> = ({
   onCancel,
   onShowDetails,
-  title = 'Ищем машину...',
-  cancelLabel = 'Отменить\nпоездку',
+  title = t("Ищем машину..."),
+  cancelLabel = t("Отменить\nпоездку"),
   currentPrice = null,
   onRaisePrice,
 }) => {
@@ -118,10 +119,7 @@ export const SearchingSheet: React.FC<Props> = ({
 
           {showRaise ? (
             <View style={styles.raiseBlock}>
-              <Text style={styles.raiseHint}>
-                Пока никто не откликнулся на {currentPrice} ₸. Больше цена — быстрее найдётся
-                водитель.
-              </Text>
+              <Text style={styles.raiseHint}>{t("Пока никто не откликнулся на {0} ₸. Больше цена — быстрее найдётся водитель.", [currentPrice])}</Text>
               {raiseError ? <Text style={styles.raiseError}>{raiseError}</Text> : null}
               <TouchableOpacity
                 style={styles.raiseBtn}
@@ -143,8 +141,8 @@ export const SearchingSheet: React.FC<Props> = ({
               >
                 <Text style={styles.raiseBtnText}>
                   {raising
-                    ? 'Поднимаем...'
-                    : `Поднять до ${currentPrice + RAISE_STEP} ₸`}
+                    ? t("Поднимаем...")
+                    : t("Поднять до {0} ₸", [currentPrice + RAISE_STEP])}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -167,12 +165,12 @@ export const SearchingSheet: React.FC<Props> = ({
               style={styles.circleBtnContainer}
               onPress={onShowDetails}
               accessibilityRole="button"
-              accessibilityLabel="Детали заказа"
+              accessibilityLabel={t("Детали заказа")}
             >
               <View style={styles.circleBtn}>
                 <Ionicons name="menu" size={18} color={colors.text} style={styles.btnIcon} />
               </View>
-              <Text style={styles.btnLabel}>Детали</Text>
+              <Text style={styles.btnLabel}>{t("Детали")}</Text>
             </TouchableOpacity>
           </View>
         </BottomSheetView>

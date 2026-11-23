@@ -22,13 +22,14 @@ import {
   type CargoOrder,
   type CargoVehicle,
 } from '../../api/cargo';
-import { colors } from '../../theme/colors';
+import { colors, themedList } from '../../theme/colors';
 import { cargoStyles as s } from './cargoStyles';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CargoHome'>;
 
 // What people here move most; a tap adds the word, the rest is typed.
-const QUICK_WHAT = ['Переезд', 'Мебель', 'Стройматериалы', 'Уголь, дрова', 'Сено', 'Скот'];
+const QUICK_WHAT = themedList(() => ([t("Переезд"), t("Мебель"), t("Стройматериалы"), t("Уголь, дрова"), t("Сено"), t("Скот")]));
 const VEHICLES: CargoVehicle[] = ['ANY', 'PICKUP', 'GAZELLE', 'TRUCK'];
 const LOADERS = [0, 1, 2, 3];
 
@@ -63,15 +64,15 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
   const submit = async () => {
     if (sending) return;
     if (!from.address.trim() || !to.address.trim()) {
-      showAlert('Грузовое', 'Напишите, откуда забрать и куда отвезти: улицу и дом или ориентир.');
+      showAlert(t("Грузовое"), t("Напишите, откуда забрать и куда отвезти: улицу и дом или ориентир."));
       return;
     }
     if (what.trim().length < 2) {
-      showAlert('Грузовое', 'Напишите, что нужно перевезти.');
+      showAlert(t("Грузовое"), t("Напишите, что нужно перевезти."));
       return;
     }
     if (!(Number(price) >= 100)) {
-      showAlert('Грузовое', 'Напишите, сколько готовы заплатить. Водители предложат свои цены, вы выберете.');
+      showAlert(t("Грузовое"), t("Напишите, сколько готовы заплатить. Водители предложат свои цены, вы выберете."));
       return;
     }
     setSending(true);
@@ -96,7 +97,7 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
         navigation.navigate('CargoOrderStatus', { orderId: existing });
         return;
       }
-      showAlert('Не получилось', apiErrorText(error, 'Не удалось создать заказ'));
+      showAlert(t("Не получилось"), apiErrorText(error, t("Не удалось создать заказ")));
     } finally {
       setSending(false);
     }
@@ -104,7 +105,7 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
 
   if (active) {
     return (
-      <ServiceScreen accentColor={colors.accent} title="Грузовое" onBack={() => navigation.goBack()}>
+      <ServiceScreen accentColor={colors.accent} title={t("Грузовое")} onBack={() => navigation.goBack()}>
         <TouchableOpacity
           style={[s.card, s.row]}
           onPress={() => navigation.navigate('CargoOrderStatus', { orderId: active.id })}
@@ -117,14 +118,12 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
               {active.pickupAddress} → {active.dropoffAddress}
             </Text>
             {active.status === 'OPEN' && (active._count?.offers ?? 0) > 0 ? (
-              <Text style={[s.personSub, { color: colors.accentText }]}>
-                Предложений: {active._count?.offers}
-              </Text>
+              <Text style={[s.personSub, { color: colors.accentText }]}>{t("Предложений: {0}", [active._count?.offers])}</Text>
             ) : null}
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
         </TouchableOpacity>
-        <Text style={s.hint}>Новый грузовой заказ можно сделать, когда этот завершится или вы его отмените.</Text>
+        <Text style={s.hint}>{t("Новый грузовой заказ можно сделать, когда этот завершится или вы его отмените.")}</Text>
       </ServiceScreen>
     );
   }
@@ -132,7 +131,7 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ServiceScreen
       accentColor={colors.accent}
-      title="Грузовое"
+      title={t("Грузовое")}
       onBack={() => navigation.goBack()}
       footer={
         <TouchableOpacity
@@ -141,27 +140,26 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
           disabled={sending}
           accessibilityRole="button"
         >
-          <Text style={s.primaryText}>{sending ? 'Отправляем…' : 'Найти водителя'}</Text>
+          <Text style={s.primaryText}>{sending ? t("Отправляем…") : t("Найти водителя")}</Text>
         </TouchableOpacity>
       }
     >
       <Text style={[s.hint, { marginBottom: 14 }]}>
-        Назовите свою цену. Водители грузовых машин предложат свои, а вы выберете, с кем ехать.
-      </Text>
+        {t("Назовите свою цену. Водители грузовых машин предложат свои, а вы выберете, с кем ехать.")}</Text>
 
-      <AddressField label="Откуда забрать" value={from} onChange={setFrom} />
-      <AddressField label="Куда отвезти" value={to} onChange={setTo} color={colors.danger} />
+      <AddressField label={t("Откуда забрать")} value={from} onChange={setFrom} />
+      <AddressField label={t("Куда отвезти")} value={to} onChange={setTo} color={colors.danger} />
 
-      <Text style={s.sectionLabel}>Что везём</Text>
+      <Text style={s.sectionLabel}>{t("Что везём")}</Text>
       <TextInput
         style={[s.input, s.multiline]}
         value={what}
         onChangeText={setWhat}
-        placeholder="Например: диван, холодильник и 10 коробок"
+        placeholder={t("Например: диван, холодильник и 10 коробок")}
         placeholderTextColor={colors.textTertiary}
         multiline
         maxLength={500}
-        accessibilityLabel="Что нужно перевезти"
+        accessibilityLabel={t("Что нужно перевезти")}
       />
       <View style={s.choiceRow}>
         {QUICK_WHAT.map((word) => (
@@ -170,14 +168,14 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
             style={[s.choiceChip, { minHeight: 40, flexGrow: 0 }]}
             onPress={() => addWhat(word)}
             accessibilityRole="button"
-            accessibilityLabel={`Добавить: ${word}`}
+            accessibilityLabel={t("Добавить: {0}", [word])}
           >
             <Text style={s.choiceText}>{word}</Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      <Text style={s.sectionLabel}>Какая машина нужна</Text>
+      <Text style={s.sectionLabel}>{t("Какая машина нужна")}</Text>
       <View style={s.choiceRow}>
         {VEHICLES.map((option) => {
           const selected = vehicle === option;
@@ -190,14 +188,14 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
               accessibilityState={{ selected }}
             >
               <Text style={[s.choiceText, selected && s.choiceTextActive]}>
-                {option === 'ANY' ? 'Любая подойдёт' : CARGO_VEHICLE_LABELS[option]}
+                {option === 'ANY' ? t("Любая подойдёт") : CARGO_VEHICLE_LABELS[option]}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <Text style={s.sectionLabel}>Грузчики</Text>
+      <Text style={s.sectionLabel}>{t("Грузчики")}</Text>
       <View style={s.choiceRow}>
         {LOADERS.map((count) => {
           const selected = loaders === count;
@@ -208,17 +206,17 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
               onPress={() => setLoaders(count)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={count === 0 ? 'Без грузчиков' : `Грузчиков: ${count}`}
+              accessibilityLabel={count === 0 ? t("Без грузчиков") : t("Грузчиков: {0}", [count])}
             >
               <Text style={[s.choiceText, selected && s.choiceTextActive]}>
-                {count === 0 ? 'Не нужны' : count === 3 ? '3+' : count}
+                {count === 0 ? t("Не нужны") : count === 3 ? '3+' : count}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <Text style={s.sectionLabel}>Когда</Text>
+      <Text style={s.sectionLabel}>{t("Когда")}</Text>
       <View style={s.choiceRow}>
         {[false, true].map((option) => {
           const selected = later === option;
@@ -231,7 +229,7 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
               accessibilityState={{ selected }}
             >
               <Text style={[s.choiceText, selected && s.choiceTextActive]}>
-                {option ? 'Ко времени' : 'Сейчас'}
+                {option ? t("Ко времени") : t("Сейчас")}
               </Text>
             </TouchableOpacity>
           );
@@ -248,23 +246,23 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       ) : null}
 
-      <Text style={s.sectionLabel}>Ваша цена</Text>
+      <Text style={s.sectionLabel}>{t("Ваша цена")}</Text>
       <View style={s.priceField}>
         <TextInput
           style={s.priceInput}
           value={price}
           onChangeText={(text) => setPrice(text.replace(/\D/g, '').slice(0, 7))}
           keyboardType="number-pad"
-          placeholder="Например, 5000"
+          placeholder={t("Например, 5000")}
           placeholderTextColor={colors.textTertiary}
-          accessibilityLabel="Ваша цена в тенге"
+          accessibilityLabel={t("Ваша цена в тенге")}
         />
         <Text style={s.priceUnit}>₸</Text>
       </View>
 
       <OptionPickerModal
         visible={picker === 'date'}
-        title="Какой день"
+        title={t("Какой день")}
         options={dateOptions}
         selectedValue={date}
         onSelect={setDate}
@@ -272,7 +270,7 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
       />
       <OptionPickerModal
         visible={picker === 'time'}
-        title="Во сколько"
+        title={t("Во сколько")}
         options={INTERCITY_TIME_OPTIONS.map((option) => ({ value: option, label: option }))}
         selectedValue={time}
         onSelect={setTime}

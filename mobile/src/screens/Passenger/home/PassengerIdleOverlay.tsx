@@ -8,10 +8,15 @@ import { TouchableOpacity } from '../../../components/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../../../theme/colors';
+import { currentLanguage, t } from '../../../i18n';
 
 type Service = 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
 
 const SERVICES: Service[] = ['Такси', 'Курьер', 'Еда', 'Межгород', 'Грузовое'];
+
+/** The button row is narrow: «Жүк тасымалы» is two lines, so it is «Жүк» here. */
+const serviceLabel = (service: Service) =>
+  service === 'Грузовое' && currentLanguage() === 'kk' ? t("Жүк") : t(service);
 
 /** Emoji render at the vendor's whim and read as stickers next to the UI. */
 const SERVICE_ICONS: Record<Exclude<Service, 'Грузовое'>, keyof typeof Ionicons.glyphMap> = {
@@ -66,8 +71,8 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         accessibilityRole="button"
         accessibilityLabel={
           unreadNotificationsCount > 0
-            ? `Меню, непрочитанных уведомлений: ${unreadNotificationsCount}`
-            : 'Меню'
+            ? t("Меню, непрочитанных уведомлений: {0}", [unreadNotificationsCount])
+            : t("Меню")
         }
       >
         <Ionicons name="menu" size={24} color={colors.text} />
@@ -84,7 +89,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         <TouchableOpacity style={styles.ashenRow} onPress={() => onOpenSearch('from')}>
           <View style={styles.dotBlue} />
           <Text style={styles.ashenInputText} numberOfLines={1}>
-            {fromAddress}
+            {t(fromAddress)}
           </Text>
         </TouchableOpacity>
 
@@ -96,7 +101,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
             style={toAddress ? styles.ashenInputText : styles.placeholderZinc}
             numberOfLines={1}
           >
-            {toAddress || (activeService === 'Курьер' ? 'Куда доставить?' : 'Куда едем?')}
+            {toAddress || (activeService === 'Курьер' ? t("Куда доставить?") : t("Куда едем?"))}
           </Text>
         </TouchableOpacity>
       </View>
@@ -105,7 +110,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         style={[styles.recenterBtn, { bottom: bottomInset + 190 }]}
         onPress={onRecenter}
         accessibilityRole="button"
-        accessibilityLabel="Показать моё местоположение"
+        accessibilityLabel={t("Показать моё местоположение")}
       >
         <View style={styles.recenterOuter}>
           <View style={styles.recenterInner} />
@@ -117,10 +122,10 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
           style={[styles.activeRideBanner, { bottom: bottomInset + 120 }]}
           onPress={onOpenActiveRide}
           accessibilityRole="button"
-          accessibilityLabel="У вас есть активная поездка. Открыть"
+          accessibilityLabel={t("У вас есть активная поездка. Открыть")}
         >
           <View style={styles.dotGreen} />
-          <Text style={styles.activeRideText}>У вас есть активная поездка</Text>
+          <Text style={styles.activeRideText}>{t("У вас есть активная поездка")}</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.white} style={styles.activeRideArrow} />
         </TouchableOpacity>
       ) : null}
@@ -134,10 +139,10 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
           ]}
           onPress={onOpenActiveCourier}
           accessibilityRole="button"
-          accessibilityLabel="У вас есть активная доставка. Открыть"
+          accessibilityLabel={t("У вас есть активная доставка. Открыть")}
         >
           <View style={styles.dotGreen} />
-          <Text style={styles.activeRideText}>У вас есть активная доставка</Text>
+          <Text style={styles.activeRideText}>{t("У вас есть активная доставка")}</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.white} style={styles.activeRideArrow} />
         </TouchableOpacity>
       ) : null}
@@ -149,7 +154,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
             style={styles.servicePill}
             onPress={() => onSelectService(service)}
             accessibilityRole="button"
-            accessibilityLabel={service}
+            accessibilityLabel={t(service)}
             accessibilityState={{ selected: activeService === service }}
           >
             <View
@@ -176,7 +181,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
             <Text
               style={[styles.serviceLabel, activeService === service && styles.serviceLabelActive]}
             >
-              {service}
+              {serviceLabel(service)}
             </Text>
           </TouchableOpacity>
         ))}

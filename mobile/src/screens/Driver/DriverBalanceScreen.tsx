@@ -12,6 +12,7 @@ import { colors, themed } from '../../theme/colors';
 import { extractNationalDigits, formatPhoneInput } from '../../utils/phone';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { HalykPayoutSheet, type HalykPayoutResult } from '../../components/Driver/HalykPayoutSheet';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverBalance'>;
 
@@ -59,11 +60,11 @@ type PromoPayouts = {
   } | null;
 };
 
-const PROMO_RIDE_STATUS: Record<PromoPayouts['rides'][number]['promoState'], string> = {
-  FREE_DONE: 'к выплате',
-  FREE_REVIEW: 'на проверке',
-  FREE_REJECTED: 'отказано',
-};
+const PROMO_RIDE_STATUS: Record<PromoPayouts['rides'][number]['promoState'], string> = themed(() => ({
+  FREE_DONE: t("к выплате"),
+  FREE_REVIEW: t("на проверке"),
+  FREE_REJECTED: t("отказано"),
+}));
 
 const BonusCard: React.FC<{ bonus: NonNullable<PromoPayouts['bonus']> }> = ({ bonus }) => {
   const paidRides = Math.min(bonus.ridesToday, bonus.maxRidesPerDay);
@@ -71,32 +72,27 @@ const BonusCard: React.FC<{ bonus: NonNullable<PromoPayouts['bonus']> }> = ({ bo
   const targetShare = bonus.dailyTarget > 0 ? Math.min(1, bonus.ridesToday / bonus.dailyTarget) : 0;
   return (
     <View style={styles.card} accessible>
-      <Text style={styles.label}>Бонус сегодня</Text>
+      <Text style={styles.label}>{t("Бонус сегодня")}</Text>
       <Text style={styles.promoDue}>+{Math.round(bonus.earnedToday)} ₸</Text>
-      <Text style={styles.bonusLine}>
-        +{Math.round(bonus.perRide)} ₸ за поездку: {paidRides} из {bonus.maxRidesPerDay}
-      </Text>
+      <Text style={styles.bonusLine}>{t("+{0} ₸ за поездку: {1} из {2}", [Math.round(bonus.perRide), paidRides, bonus.maxRidesPerDay])}</Text>
       {bonus.dailyTarget > 0 ? (
         <>
           <Text style={styles.bonusLine}>
             {toTarget === 0
-              ? `+${Math.round(bonus.dailyTargetBonus)} ₸ за ${bonus.dailyTarget} поездок получен`
-              : `+${Math.round(bonus.dailyTargetBonus)} ₸ за ${bonus.dailyTarget} поездок: осталось ${toTarget}`}
+              ? t("+{0} ₸ за {1} поездок получен", [Math.round(bonus.dailyTargetBonus), bonus.dailyTarget])
+              : t("+{0} ₸ за {1} поездок: осталось {2}", [Math.round(bonus.dailyTargetBonus), bonus.dailyTarget, toTarget])}
           </Text>
           <View style={styles.bonusTrack}>
             <View style={[styles.bonusFill, { width: `${Math.round(targetShare * 100)}%` }]} />
           </View>
-          <Text style={styles.bonusCount}>
-            {bonus.ridesToday} из {bonus.dailyTarget} поездок
-          </Text>
+          <Text style={styles.bonusCount}>{t("{0} из {1} поездок", [bonus.ridesToday, bonus.dailyTarget])}</Text>
         </>
       ) : null}
       <Text style={styles.promoNote}>
         {bonus.weekPoolLeft > 0
-          ? `В общем фонде на эту неделю осталось ${Math.round(bonus.weekPoolLeft)} ₸`
-          : 'Фонд бонусов на эту неделю закончился, новый с понедельника'}
-        . Засчитываются поездки с адресами на карте, от 3 минут и от 500 м
-      </Text>
+          ? t("В общем фонде на эту неделю осталось {0} ₸", [Math.round(bonus.weekPoolLeft)])
+          : t("Фонд бонусов на эту неделю закончился, новый с понедельника")}
+        {t(". Засчитываются поездки с адресами на карте, от 3 минут и от 500 м")}</Text>
     </View>
   );
 };
@@ -135,10 +131,10 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
       setTopUpInfo(response.data);
       setPromo(promoResponse?.data ?? null);
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить баланс';
+      const message = error?.response?.data?.message || t("Не удалось загрузить баланс");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : String(message),
       });
     } finally {
@@ -161,15 +157,15 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
       }
       setModal({
         visible: true,
-        title: 'Заявка отправлена',
-        message: `${Math.round(data.amount)} ₸ переведём вам на карту. Придёт уведомление, когда деньги уйдут.`,
+        title: t("Заявка отправлена"),
+        message: t("{0} ₸ переведём вам на карту. Придёт уведомление, когда деньги уйдут.", [Math.round(data.amount)]),
       });
       await loadData();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не получилось отправить заявку';
+      const message = error?.response?.data?.message || t("Не получилось отправить заявку");
       setModal({
         visible: true,
-        title: 'Вывод',
+        title: t("Вывод"),
         message: Array.isArray(message) ? message.join(', ') : String(message),
       });
     } finally {
@@ -184,24 +180,24 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     if (declined && (!result || result.state === 'NOT_STARTED')) {
       setModal({
         visible: true,
-        title: 'Выплата не прошла',
-        message: 'Банк отклонил перевод. Проверьте номер карты или попробуйте другую карту.',
+        title: t("Выплата не прошла"),
+        message: t("Банк отклонил перевод. Проверьте номер карты или попробуйте другую карту."),
       });
       return;
     }
     if (!result || result.state === 'NOT_STARTED') {
       return;
     }
-    const card = result.cardMask ? ` на карту ${result.cardMask.slice(-4).padStart(8, '•')}` : ' на карту';
+    const card = result.cardMask ? t(" на карту {0}", [result.cardMask.slice(-4).padStart(8, '•')]) : t(" на карту");
     setModal(
       result.state === 'PAID'
-        ? { visible: true, title: 'Деньги отправлены', message: `${Math.round(result.amount)} ₸ ушли${card}. Обычно приходят за пару минут.` }
+        ? { visible: true, title: t("Деньги отправлены"), message: t("{0} ₸ ушли{1}. Обычно приходят за пару минут.", [Math.round(result.amount), card]) }
         : result.state === 'PENDING'
-          ? { visible: true, title: 'Выплата обрабатывается', message: 'Halyk проводит перевод. Придёт уведомление, когда деньги уйдут.' }
+          ? { visible: true, title: t("Выплата обрабатывается"), message: t("Halyk проводит перевод. Придёт уведомление, когда деньги уйдут.") }
           : {
               visible: true,
-              title: 'Выплата не прошла',
-              message: `${result.reason ? `${result.reason}. ` : ''}Проверьте карту и попробуйте ещё раз.`,
+              title: t("Выплата не прошла"),
+              message: t("{0}Проверьте карту и попробуйте ещё раз.", [result.reason ? `${result.reason}. ` : '']),
             },
     );
   };
@@ -217,7 +213,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
       style={[styles.copy, accent && styles.copyAccent]}
       onPress={() => copy(what, text)}
       accessibilityRole="button"
-      accessibilityLabel={copied === what ? 'Скопировано' : label}
+      accessibilityLabel={copied === what ? t("Скопировано") : label}
     >
       <Ionicons
         name={copied === what ? 'checkmark' : 'copy-outline'}
@@ -229,14 +225,14 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
 
   return (
     <FadeInScreen>
-      <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Баланс">
+      <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title={t("Баланс")}>
         <View style={styles.card}>
-          <Text style={styles.label}>На балансе</Text>
+          <Text style={styles.label}>{t("На балансе")}</Text>
           <Text style={styles.balance}>{Math.round(Number(topUpInfo?.balance ?? 0))} ₸</Text>
           <View style={styles.statusRow}>
             <View style={[styles.dot, { backgroundColor: ready ? colors.successBright : colors.warning }]} />
             <Text style={[styles.statusText, { color: ready ? colors.successText : colors.warningText }]}>
-              {ready ? 'Можно выходить на линию' : 'Пополните баланс, чтобы выйти на линию'}
+              {ready ? t("Можно выходить на линию") : t("Пополните баланс, чтобы выйти на линию")}
             </Text>
           </View>
         </View>
@@ -245,7 +241,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
 
         {promo && (promo.due > 0 || promo.underReview > 0 || promo.rides.length > 0 || promo.withdrawal?.pending) ? (
           <View style={styles.card}>
-            <Text style={styles.label}>Заработано: бонусы и бесплатные поездки</Text>
+            <Text style={styles.label}>{t("Заработано: бонусы и бесплатные поездки")}</Text>
             <Text style={styles.promoDue}>{Math.round(promo.due)} ₸</Text>
             {promo.withdrawal ? (
               <>
@@ -254,20 +250,17 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                     style={styles.withdraw}
                     onPress={() => setHalykOpen(true)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Получить ${Math.round(promo.withdrawal.pending.amount)} тенге на карту`}
+                    accessibilityLabel={t("Получить {0} тенге на карту", [Math.round(promo.withdrawal.pending.amount)])}
                   >
                     <Ionicons name="card-outline" size={20} color={colors.onAccent} />
                     <Text style={styles.withdrawText}>
-                      {`Получить ${Math.round(promo.withdrawal.pending.amount)} ₸ на карту`}
+                      {t("Получить {0} ₸ на карту", [Math.round(promo.withdrawal.pending.amount)])}
                     </Text>
                   </TouchableOpacity>
                 ) : promo.withdrawal.pending ? (
                   <View style={styles.pending}>
                     <Ionicons name="time-outline" size={18} color={colors.accentText} />
-                    <Text style={styles.pendingText}>
-                      Заявка на вывод {Math.round(promo.withdrawal.pending.amount)} ₸ отправлена.
-                      Придёт уведомление, когда деньги уйдут на карту.
-                    </Text>
+                    <Text style={styles.pendingText}>{t("Заявка на вывод {0} ₸ отправлена. Придёт уведомление, когда деньги уйдут на карту.", [Math.round(promo.withdrawal.pending.amount)])}</Text>
                   </View>
                 ) : promo.due >= promo.withdrawal.min && promo.due > 0 ? (
                   <TouchableOpacity
@@ -275,27 +268,26 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                     onPress={requestWithdrawal}
                     disabled={withdrawing}
                     accessibilityRole="button"
-                    accessibilityLabel={`Вывести ${Math.round(promo.due)} тенге на карту`}
+                    accessibilityLabel={t("Вывести {0} тенге на карту", [Math.round(promo.due)])}
                   >
                     <Ionicons name="card-outline" size={20} color={colors.onAccent} />
                     <Text style={styles.withdrawText}>
-                      {withdrawing ? 'Отправляем…' : `Вывести ${Math.round(promo.due)} ₸ на карту`}
+                      {withdrawing ? t("Отправляем…") : t("Вывести {0} ₸ на карту", [Math.round(promo.due)])}
                     </Text>
                   </TouchableOpacity>
                 ) : null}
                 <Text style={styles.promoNote}>
                   {!promo.withdrawal.pending && promo.due < promo.withdrawal.min
-                    ? `Вывести можно от ${Math.round(promo.withdrawal.min)} ₸`
-                    : 'Деньги начисляются сразу после поездки'}
-                  {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
-                  {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
+                    ? t("Вывести можно от {0} ₸", [Math.round(promo.withdrawal.min)])
+                    : t("Деньги начисляются сразу после поездки")}
+                  {promo.underReview > 0 ? t(". На проверке ещё {0} ₸", [Math.round(promo.underReview)]) : ''}
+                  {promo.paidTotal > 0 ? t(". Уже выплачено {0} ₸", [Math.round(promo.paidTotal)]) : ''}
                 </Text>
               </>
             ) : (
               <Text style={styles.promoNote}>
-                Переводим на ваш Kaspi по понедельникам
-                {promo.underReview > 0 ? `. На проверке ещё ${Math.round(promo.underReview)} ₸` : ''}
-                {promo.paidTotal > 0 ? `. Уже выплачено ${Math.round(promo.paidTotal)} ₸` : ''}
+                {t("Переводим на ваш Kaspi по понедельникам")}{promo.underReview > 0 ? t(". На проверке ещё {0} ₸", [Math.round(promo.underReview)]) : ''}
+                {promo.paidTotal > 0 ? t(". Уже выплачено {0} ₸", [Math.round(promo.paidTotal)]) : ''}
               </Text>
             )}
             {promo.rides.slice(0, 5).map((ride) => (
@@ -311,8 +303,8 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                     {' · '}
                     {ride.promoPayoutId
                       ? ride.promoPayoutId === promo.withdrawal?.pending?.id
-                        ? 'в заявке'
-                        : 'выплачено'
+                        ? t("в заявке")
+                        : t("выплачено")
                       : PROMO_RIDE_STATUS[ride.promoState]}
                   </Text>
                 </View>
@@ -329,31 +321,31 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
           </View>
         ) : null}
 
-        <Text style={styles.section}>{topUpInfo?.title || 'Пополнить через Kaspi'}</Text>
+        <Text style={styles.section}>{topUpInfo?.title || t("Пополнить через Kaspi")}</Text>
         <View style={[styles.card, styles.steps]}>
           <View style={styles.step}>
             <Text style={styles.stepNo}>1</Text>
             <View style={styles.flex}>
-              <Text style={styles.stepTitle}>Переведите на номер</Text>
+              <Text style={styles.stepTitle}>{t("Переведите на номер")}</Text>
               <Text style={styles.stepValue} selectable>{kaspiNumber || topUpInfo?.requisites || '—'}</Text>
             </View>
             {kaspiNumber ? (
-              <CopyButton what="kaspi" text={kaspiNumber.replace(/[^\d+]/g, '')} label="Скопировать номер Kaspi" />
+              <CopyButton what="kaspi" text={kaspiNumber.replace(/[^\d+]/g, '')} label={t("Скопировать номер Kaspi")} />
             ) : null}
           </View>
           {commentDigits ? (
             <View style={[styles.step, styles.stepDivider]}>
               <Text style={styles.stepNo}>2</Text>
               <View style={styles.flex}>
-                <Text style={styles.stepTitle}>В комментарии напишите свой</Text>
+                <Text style={styles.stepTitle}>{t("В комментарии напишите свой")}</Text>
                 <Text style={styles.stepValue} selectable>{formatPhoneInput(commentDigits)}</Text>
               </View>
-              <CopyButton what="comment" text={commentDigits} label="Скопировать свой номер" accent />
+              <CopyButton what="comment" text={commentDigits} label={t("Скопировать свой номер")} accent />
             </View>
           ) : null}
           <View style={[styles.step, styles.stepDivider]}>
             <Text style={styles.stepNo}>{commentDigits ? 3 : 2}</Text>
-            <Text style={[styles.stepTitle, styles.flex]}>Администратор зачислит после проверки</Text>
+            <Text style={[styles.stepTitle, styles.flex]}>{t("Администратор зачислит после проверки")}</Text>
           </View>
         </View>
         <Text style={styles.note}>

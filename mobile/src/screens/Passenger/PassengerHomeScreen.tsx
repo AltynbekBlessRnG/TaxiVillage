@@ -49,6 +49,7 @@ import { BottomSheetScreen } from '../../components/BottomSheetScreen';
 import { FoodHomeScreen } from './FoodHomeScreen';
 import { CargoHomeScreen } from '../Cargo/CargoHomeScreen';
 import { IntercityHomeScreen } from './IntercityHomeScreen';
+import { t } from '../../i18n';
 
 const { width } = Dimensions.get('window');
 
@@ -602,7 +603,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
             }
           }}
         >
-          <Text style={styles.chatToastTitle}>Водитель написал</Text>
+          <Text style={styles.chatToastTitle}>{t("Водитель написал")}</Text>
           <Text style={styles.chatToastBody} numberOfLines={2}>
             {incomingChatToast.text}
           </Text>
@@ -702,7 +703,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         onMapPickConfirm={async () => {
           if (mapCenter) {
             const addrStr = await resolveAddressForPoint(mapCenter.lat, mapCenter.lng).catch(
-              () => 'Точка на карте',
+              () => t("Точка на карте"),
             );
 
             if (mapPickTarget === 'stop') {
@@ -813,21 +814,21 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           still pushes as a full screen and Back returns to the open sheet. */}
       <BottomSheetScreen
         visible={serviceSheet === 'food'}
-        title="Рестораны"
+        title={t("Рестораны")}
         onClose={closeServiceSheet}
       >
         <FoodHomeScreen navigation={navigation as any} route={{ key: 'FoodHome', name: 'FoodHome' } as any} />
       </BottomSheetScreen>
       <BottomSheetScreen
         visible={serviceSheet === 'intercity'}
-        title="Межгород"
+        title={t("Межгород")}
         onClose={closeServiceSheet}
       >
         <IntercityHomeScreen navigation={navigation as any} route={{ key: 'IntercityHome', name: 'IntercityHome' } as any} />
       </BottomSheetScreen>
       <BottomSheetScreen
         visible={serviceSheet === 'cargo'}
-        title="Грузовое"
+        title={t("Грузовое")}
         onClose={closeServiceSheet}
       >
         <CargoHomeScreen navigation={navigation as any} route={{ key: 'CargoHome', name: 'CargoHome' } as any} />

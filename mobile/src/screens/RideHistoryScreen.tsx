@@ -10,7 +10,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { apiClient } from '../api/client';
 import { loadAuth } from '../storage/authStorage';
-import { colors, themed } from '../theme/colors';
+import { colors, themed, themedList } from '../theme/colors';
+import { t } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideHistory'>;
 
@@ -25,17 +26,17 @@ interface Ride {
 }
 
 const STATUS: Record<string, { label: string; color: string }> = themed(() => ({
-  SEARCHING_DRIVER: { label: 'Ищем водителя', color: colors.accent },
-  DRIVER_ASSIGNED: { label: 'Водитель едет', color: colors.accent },
-  ON_THE_WAY: { label: 'Водитель едет', color: colors.accent },
-  DRIVER_ARRIVED: { label: 'Водитель на месте', color: colors.accent },
-  IN_PROGRESS: { label: 'В пути', color: colors.accent },
-  COMPLETED: { label: 'Завершена', color: colors.successBright },
-  CANCELED: { label: 'Отменена', color: colors.sheetTextSecondary },
+  SEARCHING_DRIVER: { label: t("Ищем водителя"), color: colors.accent },
+  DRIVER_ASSIGNED: { label: t("Водитель едет"), color: colors.accent },
+  ON_THE_WAY: { label: t("Водитель едет"), color: colors.accent },
+  DRIVER_ARRIVED: { label: t("Водитель на месте"), color: colors.accent },
+  IN_PROGRESS: { label: t("В пути"), color: colors.accent },
+  COMPLETED: { label: t("Завершена"), color: colors.successBright },
+  CANCELED: { label: t("Отменена"), color: colors.sheetTextSecondary },
 }));
 const ACTIVE = ['SEARCHING_DRIVER', 'DRIVER_ASSIGNED', 'ON_THE_WAY', 'DRIVER_ARRIVED', 'IN_PROGRESS'];
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS = themedList(() => ([t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")]));
 /** "15 ноя, 23:54" */
 const formatWhen = (value: string) => {
   const date = new Date(value);
@@ -105,11 +106,11 @@ export const RideHistoryScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <FadeInScreen>
-      <ServiceScreen asSheet loading={loading && rides.length === 0} accentColor={colors.accent} title="История поездок">
+      <ServiceScreen asSheet loading={loading && rides.length === 0} accentColor={colors.accent} title={t("История поездок")}>
         {rides.length === 0 ? (
           <View style={[styles.card, styles.empty]}>
             <Ionicons name="time-outline" size={30} color={colors.sheetTextSecondary} />
-            <Text style={styles.emptyText}>Поездок пока нет</Text>
+            <Text style={styles.emptyText}>{t("Поездок пока нет")}</Text>
           </View>
         ) : (
           <View style={[styles.card, styles.list]}>

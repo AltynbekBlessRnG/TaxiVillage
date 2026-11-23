@@ -11,17 +11,19 @@ import { registerPushToken } from '../../utils/notifications';
 import { AuthScreenLayout } from '../../components/AuthScreenLayout';
 import { formatPhoneInput, isCompletePhone, toE164 } from '../../utils/phone';
 import { extractApiError } from '../../utils/apiError';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
+import { t } from '../../i18n';
+import { LanguagePicker } from '../../components/LanguagePicker';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 type Role = 'PASSENGER' | 'DRIVER' | 'MERCHANT';
 
-const ROLES: Array<{ value: Role; label: string }> = [
-  { value: 'PASSENGER', label: 'Пассажир' },
-  { value: 'DRIVER', label: 'Водитель' },
-  { value: 'MERCHANT', label: 'Заведение' },
-];
+const ROLES: Array<{ value: Role; label: string }> = themedList(() => ([
+  { value: 'PASSENGER', label: t("Пассажир") },
+  { value: 'DRIVER', label: t("Водитель") },
+  { value: 'MERCHANT', label: t("Заведение") },
+]));
 
 // Store-review accounts can't confirm a number in Telegram, so these alone
 // still sign in with a password.
@@ -88,11 +90,11 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleContinue = async () => {
     if (!isCompletePhone(phone)) {
-      setError('Введите номер полностью: +7 700 000 00 00');
+      setError(t("Введите номер полностью: +7 700 000 00 00"));
       return;
     }
     if (isNewUser && !fullName.trim()) {
-      setError('Напишите, как вас зовут');
+      setError(t("Напишите, как вас зовут"));
       nameInputRef.current?.focus();
       return;
     }
@@ -126,9 +128,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       });
     } catch (e: any) {
       if (isReviewPhone && e?.response?.status === 401) {
-        setError('Неверный пароль');
+        setError(t("Неверный пароль"));
       } else {
-        setError(extractApiError(e, 'Не получилось. Проверьте интернет и попробуйте ещё раз.'));
+        setError(extractApiError(e, t("Не получилось. Проверьте интернет и попробуйте ещё раз.")));
       }
     } finally {
       setLoading(false);
@@ -138,14 +140,18 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <AuthScreenLayout>
       <View key="hero" style={styles.hero}>
-        <Image source={APP_ICON} style={styles.logo} accessibilityIgnoresInvertColors />
-        <Text style={styles.title}>{isNewUser ? 'Давайте знакомиться' : 'Ваш номер телефона'}</Text>
+        {/* The language is chosen before anything else is read. */}
+        <View style={styles.heroTop}>
+          <Image source={APP_ICON} style={styles.logo} accessibilityIgnoresInvertColors />
+          <LanguagePicker compact />
+        </View>
+        <Text style={styles.title}>{isNewUser ? t("Давайте знакомиться") : t("Ваш номер телефона")}</Text>
         {isNewUser ? (
-          <Text style={styles.subtitle}>Этот номер у нас впервые. Как к вам обращаться?</Text>
+          <Text style={styles.subtitle}>{t("Этот номер у нас впервые. Как к вам обращаться?")}</Text>
         ) : (
           <View style={styles.telegramRow}>
             <Ionicons name="paper-plane" size={17} color={colors.accent} />
-            <Text style={styles.subtitle}>Подтвердим в Telegram, без СМС</Text>
+            <Text style={styles.subtitle}>{t("Подтвердим в Telegram, без СМС")}</Text>
           </View>
         )}
       </View>
@@ -166,7 +172,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           onSubmitEditing={isNewUser ? () => nameInputRef.current?.focus() : handleContinue}
           onFocus={() => setFocusedField('phone')}
           onBlur={() => setFocusedField((current) => (current === 'phone' ? null : current))}
-          accessibilityLabel="Номер телефона"
+          accessibilityLabel={t("Номер телефона")}
         />
       </View>
 
@@ -175,7 +181,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <TextInput
             testID="login-password"
             style={[styles.input, focusedField === 'password' && styles.inputFocused]}
-            placeholder="Пароль демо-аккаунта"
+            placeholder={t("Пароль демо-аккаунта")}
             placeholderTextColor={colors.textTertiary}
             secureTextEntry
             autoComplete="current-password"
@@ -195,7 +201,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <TextInput
             ref={nameInputRef}
             style={[styles.input, focusedField === 'name' && styles.inputFocused]}
-            placeholder="Имя"
+            placeholder={t("Имя")}
             placeholderTextColor={colors.textTertiary}
             autoCapitalize="words"
             autoComplete="name"
@@ -206,9 +212,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             onSubmitEditing={handleContinue}
             onFocus={() => setFocusedField('name')}
             onBlur={() => setFocusedField((current) => (current === 'name' ? null : current))}
-            accessibilityLabel="Ваше имя"
+            accessibilityLabel={t("Ваше имя")}
           />
-          <Text style={styles.roleTitle}>Вы пользуетесь приложением как</Text>
+          <Text style={styles.roleTitle}>{t("Вы пользуетесь приложением как")}</Text>
           <View style={styles.roleRow} accessibilityRole="radiogroup">
             {ROLES.map((item) => {
               const selected = role === item.value;
@@ -229,8 +235,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           </View>
           {role === 'DRIVER' ? (
             <Text style={styles.helper}>
-              Такси, доставка и межгород включаются потом в профиле водителя.
-            </Text>
+              {t("Такси, доставка и межгород включаются потом в профиле водителя.")}</Text>
           ) : null}
         </View>
       ) : null}
@@ -249,12 +254,11 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           accessibilityRole="button"
           accessibilityState={{ disabled: loading || !canSubmit, busy: loading }}
         >
-          <Text style={styles.buttonText}>{loading ? 'Подождите…' : 'Продолжить'}</Text>
+          <Text style={styles.buttonText}>{loading ? t("Подождите…") : t("Продолжить")}</Text>
         </TouchableOpacity>
         {!isReviewPhone ? (
           <Text style={styles.footnote}>
-            Нужен Telegram на этом же номере
-          </Text>
+            {t("Нужен Telegram на этом же номере")}</Text>
         ) : null}
       </View>
     </AuthScreenLayout>
@@ -262,6 +266,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = themed(() => StyleSheet.create({
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   hero: {
     marginBottom: 24,
   },

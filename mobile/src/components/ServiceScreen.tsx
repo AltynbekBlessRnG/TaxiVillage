@@ -16,6 +16,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScreen, useSheet } from './BottomSheetScreen';
+import { t } from '../i18n';
 
 type ServiceScreenProps = {
   accentColor: string;
@@ -112,7 +113,7 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
   eyebrow: _eyebrow,
   title,
   subtitle,
-  backLabel = 'Назад',
+  backLabel = t("Назад"),
   onBack,
   children,
   footer,

@@ -13,6 +13,7 @@ import { apiErrorText, cargoApi, tenge, type CargoOrder } from '../../api/cargo'
 import { colors } from '../../theme/colors';
 import { cargoStyles as s } from './cargoStyles';
 import { CargoSummary } from './CargoParts';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CargoDriver'>;
 
@@ -38,7 +39,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
       setBlocked(null);
     } catch (error: any) {
       if (error?.response?.status === 403) {
-        setBlocked(apiErrorText(error, 'Включите грузовые заказы в профиле'));
+        setBlocked(apiErrorText(error, t("Включите грузовые заказы в профиле")));
       }
     } finally {
       setLoaded(true);
@@ -64,7 +65,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
   const sendOffer = async () => {
     if (!offering || busy) return;
     if (!(Number(price) >= 100)) {
-      showAlert('Цена', 'Напишите свою цену в тенге.');
+      showAlert(t("Цена"), t("Напишите свою цену в тенге."));
       return;
     }
     setBusy(true);
@@ -73,7 +74,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
       setOffering(null);
       await load();
     } catch (error) {
-      showAlert('Не получилось', apiErrorText(error, 'Не удалось отправить цену'));
+      showAlert(t("Не получилось"), apiErrorText(error, t("Не удалось отправить цену")));
       load();
     } finally {
       setBusy(false);
@@ -86,7 +87,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
       await action();
       await load();
     } catch (error) {
-      showAlert('Не получилось', apiErrorText(error, fallback));
+      showAlert(t("Не получилось"), apiErrorText(error, fallback));
       load();
     } finally {
       setBusy(false);
@@ -94,42 +95,41 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const withdraw = (order: CargoOrder) =>
-    run(() => cargoApi.withdraw(order.id), 'Не удалось отозвать цену');
+    run(() => cargoApi.withdraw(order.id), t("Не удалось отозвать цену"));
 
   const backOut = (order: CargoOrder) =>
-    showAlert('Отказаться от заказа?', 'Заказ вернётся клиенту, он выберет другого водителя.', [
-      { text: 'Нет', style: 'cancel' },
+    showAlert(t("Отказаться от заказа?"), t("Заказ вернётся клиенту, он выберет другого водителя."), [
+      { text: t("Нет"), style: 'cancel' },
       {
-        text: 'Отказаться',
+        text: t("Отказаться"),
         style: 'destructive',
-        onPress: () => run(() => cargoApi.driverCancel(order.id), 'Не удалось отказаться'),
+        onPress: () => run(() => cargoApi.driverCancel(order.id), t("Не удалось отказаться")),
       },
     ]);
 
   if (!loaded) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.accent} title="Грузовые заказы" />
+        <ServiceScreen asSheet loading accentColor={colors.accent} title={t("Грузовые заказы")} />
       </FadeInScreen>
     );
   }
 
   return (
     <FadeInScreen>
-      <ServiceScreen asSheet accentColor={colors.accent} title="Грузовые заказы">
+      <ServiceScreen asSheet accentColor={colors.accent} title={t("Грузовые заказы")}>
         {blocked ? (
           <View style={[s.card, s.empty]}>
             <MaterialCommunityIcons name="truck-outline" size={34} color={colors.sheetTextSecondary} />
             <Text style={s.emptyTitle}>{blocked}</Text>
             <Text style={[s.hint, { textAlign: 'center' }]}>
-              В профиле включите «Грузовые» и выберите, какая у вас машина. Тогда здесь появятся заказы.
-            </Text>
+              {t("В профиле включите «Грузовые» и выберите, какая у вас машина. Тогда здесь появятся заказы.")}</Text>
             <TouchableOpacity
               style={[s.primary, { alignSelf: 'stretch', marginTop: 6 }]}
               onPress={() => navigation.navigate('DriverProfile')}
               accessibilityRole="button"
             >
-              <Text style={s.primaryText}>Открыть профиль</Text>
+              <Text style={s.primaryText}>{t("Открыть профиль")}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -137,15 +137,15 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
         {active ? (
           <>
             <Text style={s.sectionLabel}>
-              {active.status === 'ASSIGNED' ? 'Клиент выбрал вас' : 'Везёте сейчас'}
+              {active.status === 'ASSIGNED' ? t("Клиент выбрал вас") : t("Везёте сейчас")}
             </Text>
             <View style={[s.card, { borderColor: colors.accentBorder }]}>
-              <CargoSummary order={active} price={active.finalPrice} priceLabel="Договорились" />
+              <CargoSummary order={active} price={active.finalPrice} priceLabel={t("Договорились")} />
               <View style={[s.row, { marginTop: 14 }]}>
                 <Avatar name={active.passenger?.fullName} />
                 <View style={s.flex}>
                   <Text style={s.personName} numberOfLines={1}>
-                    {active.passenger?.fullName || 'Клиент'}
+                    {active.passenger?.fullName || t("Клиент")}
                   </Text>
                   <Text style={s.personSub}>{active.passenger?.user.phone}</Text>
                 </View>
@@ -158,7 +158,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                     )
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={active.status === 'ASSIGNED' ? 'Маршрут к клиенту' : 'Маршрут к месту доставки'}
+                  accessibilityLabel={active.status === 'ASSIGNED' ? t("Маршрут к клиенту") : t("Маршрут к месту доставки")}
                 >
                   <RoundIcon name="navigate-outline" />
                 </TouchableOpacity>
@@ -166,7 +166,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                   <TouchableOpacity
                     onPress={() => Linking.openURL(`tel:${active.passenger?.user.phone}`).catch(() => null)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Позвонить клиенту ${active.passenger.user.phone}`}
+                    accessibilityLabel={t("Позвонить клиенту {0}", [active.passenger.user.phone])}
                   >
                     <RoundIcon name="call-outline" accent />
                   </TouchableOpacity>
@@ -177,13 +177,13 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                 disabled={busy}
                 onPress={() =>
                   active.status === 'ASSIGNED'
-                    ? run(() => cargoApi.start(active.id), 'Не удалось начать')
-                    : run(() => cargoApi.complete(active.id), 'Не удалось завершить')
+                    ? run(() => cargoApi.start(active.id), t("Не удалось начать"))
+                    : run(() => cargoApi.complete(active.id), t("Не удалось завершить"))
                 }
                 accessibilityRole="button"
               >
                 <Text style={s.primaryText}>
-                  {active.status === 'ASSIGNED' ? 'Груз погружен, едем' : 'Груз доставлен'}
+                  {active.status === 'ASSIGNED' ? t("Груз погружен, едем") : t("Груз доставлен")}
                 </Text>
               </TouchableOpacity>
               {active.status === 'ASSIGNED' ? (
@@ -193,7 +193,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                   onPress={() => backOut(active)}
                   accessibilityRole="button"
                 >
-                  <Text style={s.dangerText}>Отказаться</Text>
+                  <Text style={s.dangerText}>{t("Отказаться")}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -202,19 +202,17 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
 
         {!blocked ? (
           <>
-            <Text style={s.sectionLabel}>Новые заказы</Text>
+            <Text style={s.sectionLabel}>{t("Новые заказы")}</Text>
             {active ? (
               <Text style={[s.hint, { marginBottom: 12 }]}>
-                Предлагать цену на новые заказы можно после того, как завершите текущий.
-              </Text>
+                {t("Предлагать цену на новые заказы можно после того, как завершите текущий.")}</Text>
             ) : null}
             {board.length === 0 ? (
               <View style={[s.card, s.empty]}>
                 <Ionicons name="cube-outline" size={30} color={colors.sheetTextSecondary} />
-                <Text style={s.emptyTitle}>Пока заказов нет</Text>
+                <Text style={s.emptyTitle}>{t("Пока заказов нет")}</Text>
                 <Text style={[s.hint, { textAlign: 'center' }]}>
-                  Когда клиент закажет перевозку, придёт уведомление.
-                </Text>
+                  {t("Когда клиент закажет перевозку, придёт уведомление.")}</Text>
               </View>
             ) : (
               board.map((order) => (
@@ -222,19 +220,17 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                   <CargoSummary order={order} />
                   <View style={[s.row, { marginTop: 10, gap: 14 }]}>
                     {order.distanceKm != null ? (
-                      <Text style={s.priceSmall}>{order.distanceKm} км от вас</Text>
+                      <Text style={s.priceSmall}>{t("{0} км от вас", [order.distanceKm])}</Text>
                     ) : null}
                     {(order.otherOffers ?? 0) > 0 ? (
-                      <Text style={s.priceSmall}>Других предложений: {order.otherOffers}</Text>
+                      <Text style={s.priceSmall}>{t("Других предложений: {0}", [order.otherOffers])}</Text>
                     ) : null}
                   </View>
                   {order.myOffer ? (
                     <View style={[s.row, { marginTop: 12 }]}>
                       <View style={s.flex}>
-                        <Text style={[s.personName, { color: colors.accentText }]}>
-                          Вы предложили {tenge(order.myOffer.price)}
-                        </Text>
-                        <Text style={s.personSub}>Ждём ответа клиента</Text>
+                        <Text style={[s.personName, { color: colors.accentText }]}>{t("Вы предложили {0}", [tenge(order.myOffer.price)])}</Text>
+                        <Text style={s.personSub}>{t("Ждём ответа клиента")}</Text>
                       </View>
                       <TouchableOpacity
                         style={[s.ghost, { minHeight: 44 }]}
@@ -242,13 +238,13 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                         onPress={() => openOffer(order)}
                         accessibilityRole="button"
                       >
-                        <Text style={s.ghostText}>Изменить</Text>
+                        <Text style={s.ghostText}>{t("Изменить")}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => withdraw(order)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityLabel="Отозвать цену"
+                        accessibilityLabel={t("Отозвать цену")}
                       >
                         <RoundIcon name="close" />
                       </TouchableOpacity>
@@ -260,7 +256,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                       onPress={() => openOffer(order)}
                       accessibilityRole="button"
                     >
-                      <Text style={s.primaryText}>Предложить цену</Text>
+                      <Text style={s.primaryText}>{t("Предложить цену")}</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -283,10 +279,8 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                 paddingBottom: 32,
               }}
             >
-              <Text style={[s.personName, { fontSize: 18, marginBottom: 4 }]}>Ваша цена</Text>
-              <Text style={[s.hint, { marginBottom: 14 }]}>
-                Клиент предложил {tenge(offering?.price)}. Можно согласиться или назвать свою.
-              </Text>
+              <Text style={[s.personName, { fontSize: 18, marginBottom: 4 }]}>{t("Ваша цена")}</Text>
+              <Text style={[s.hint, { marginBottom: 14 }]}>{t("Клиент предложил {0}. Можно согласиться или назвать свою.", [tenge(offering?.price)])}</Text>
               <View style={s.priceField}>
                 <TextInput
                   style={s.priceInput}
@@ -294,7 +288,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                   onChangeText={(text) => setPrice(text.replace(/\D/g, '').slice(0, 7))}
                   keyboardType="number-pad"
                   autoFocus
-                  accessibilityLabel="Ваша цена в тенге"
+                  accessibilityLabel={t("Ваша цена в тенге")}
                 />
                 <Text style={s.priceUnit}>₸</Text>
               </View>
@@ -314,7 +308,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                 style={s.input}
                 value={comment}
                 onChangeText={setComment}
-                placeholder="Комментарий, например: «Буду через 20 минут»"
+                placeholder={t("Комментарий, например: «Буду через 20 минут»")}
                 placeholderTextColor={colors.textTertiary}
                 maxLength={200}
               />
@@ -325,7 +319,7 @@ export const CargoDriverScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
               >
                 <Text style={s.primaryText}>
-                  {busy ? 'Отправляем…' : `Предложить ${tenge(price)}`}
+                  {busy ? t("Отправляем…") : t("Предложить {0}", [tenge(price)])}
                 </Text>
               </TouchableOpacity>
             </Pressable>

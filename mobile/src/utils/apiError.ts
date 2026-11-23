@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Turns an axios failure into a single sentence we can show to the user.
  *
@@ -14,20 +15,20 @@ export function extractApiError(error: any, fallback: string): string {
       return serverMessage;
     }
     if (error.response.status === 429) {
-      return 'Слишком много попыток. Подождите минуту и попробуйте снова.';
+      return t("Слишком много попыток. Подождите минуту и попробуйте снова.");
     }
     if (error.response.status >= 500) {
-      return 'Сервер временно недоступен. Попробуйте через минуту.';
+      return t("Сервер временно недоступен. Попробуйте через минуту.");
     }
     return fallback;
   }
 
   if (error?.code === 'ECONNABORTED') {
-    return 'Сервер не отвечает. Проверьте интернет и попробуйте снова.';
+    return t("Сервер не отвечает. Проверьте интернет и попробуйте снова.");
   }
 
   if (error?.request) {
-    return 'Нет связи с сервером. Проверьте интернет.';
+    return t("Нет связи с сервером. Проверьте интернет.");
   }
 
   return error?.message || fallback;

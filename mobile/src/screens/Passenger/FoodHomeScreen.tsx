@@ -15,8 +15,9 @@ import { apiClient } from '../../api/client';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodHome'>;
 
@@ -50,23 +51,23 @@ const FOOD_CATEGORIES: Array<{
   label: string;
   emoji: string;
   keywords: string[];
-}> = [
-  { id: 'all', label: 'Все', emoji: '🍽️', keywords: [] },
-  { id: 'burgers', label: 'Бургеры', emoji: '🍔', keywords: ['бургер', 'burger'] },
-  { id: 'pizza', label: 'Пицца', emoji: '🍕', keywords: ['пицц', 'pizza'] },
-  { id: 'sushi', label: 'Суши', emoji: '🍣', keywords: ['суш', 'ролл', 'sushi'] },
-  { id: 'doner', label: 'Донер', emoji: '🌯', keywords: ['донер', 'шаур', 'шаверм', 'doner'] },
-  { id: 'grill', label: 'Шашлык', emoji: '🍢', keywords: ['шашл', 'грил', 'grill', 'bbq'] },
-  { id: 'coffee', label: 'Кофе', emoji: '☕', keywords: ['кофе', 'coffee', 'cafe', 'кафе'] },
-  { id: 'bakery', label: 'Выпечка', emoji: '🥐', keywords: ['выпеч', 'булоч', 'пекар', 'dessert'] },
-];
+}> = themedList(() => ([
+  { id: 'all', label: t("Все"), emoji: '🍽️', keywords: [] },
+  { id: 'burgers', label: t("Бургеры"), emoji: '🍔', keywords: ['бургер', 'burger'] },
+  { id: 'pizza', label: t("Пицца"), emoji: '🍕', keywords: ['пицц', 'pizza'] },
+  { id: 'sushi', label: t("Суши"), emoji: '🍣', keywords: ['суш', 'ролл', 'sushi'] },
+  { id: 'doner', label: t("Донер"), emoji: '🌯', keywords: ['донер', 'шаур', 'шаверм', 'doner'] },
+  { id: 'grill', label: t("Шашлык"), emoji: '🍢', keywords: ['шашл', 'грил', 'grill', 'bbq'] },
+  { id: 'coffee', label: t("Кофе"), emoji: '☕', keywords: ['кофе', 'coffee', 'cafe', 'кафе'] },
+  { id: 'bakery', label: t("Выпечка"), emoji: '🥐', keywords: ['выпеч', 'булоч', 'пекар', 'dessert'] },
+]));
 
 // Places can't be rated yet (the stored 5.0 is a column default), so no
 // stars, no «Высокий рейтинг» and no rating filter until reviews exist.
-const QUICK_FILTERS: Array<{ id: QuickFilterId; label: string }> = [
-  { id: 'fast', label: 'До 30 мин' },
-  { id: 'budget', label: 'от 1500 ₸' },
-];
+const QUICK_FILTERS: Array<{ id: QuickFilterId; label: string }> = themedList(() => ([
+  { id: 'fast', label: t("До 30 мин") },
+  { id: 'budget', label: t("от 1500 ₸") },
+]));
 
 function getCategoryMatches(restaurant: RestaurantSummary) {
   const haystack = [restaurant.name, restaurant.cuisine, restaurant.description]
@@ -87,11 +88,11 @@ function getPromoTag(restaurant: RestaurantSummary) {
   const text = [restaurant.cuisine, restaurant.description].filter(Boolean).join(' ').toLowerCase();
 
   if (/(бесплатн|free delivery|доставка 0)/i.test(text)) {
-    return 'Бесплатная доставка';
+    return t("Бесплатная доставка");
   }
 
   if (Number(restaurant.etaMinutes ?? 40) <= 25) {
-    return 'Быстро привезут';
+    return t("Быстро привезут");
   }
 
   return null;
@@ -173,10 +174,10 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
     <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
-      eyebrow="Еда"
-      title="Рестораны"
+      eyebrow={t("Еда")}
+      title={t("Рестораны")}
       subtitle=""
-      backLabel="К карте"
+      backLabel={t("К карте")}
       onBack={() => navigation.goBack()}
     >
       <TouchableOpacity
@@ -184,7 +185,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
         onPress={() => navigation.navigate('FoodOrderHistory')}
       >
         <Ionicons name="receipt-outline" size={20} color={colors.foodText} />
-        <Text style={styles.historyButtonText}>Мои заказы</Text>
+        <Text style={styles.historyButtonText}>{t("Мои заказы")}</Text>
         <Ionicons name="chevron-forward" size={20} color={colors.sheetTextSecondary} />
       </TouchableOpacity>
       {featuredRestaurant ? (
@@ -207,13 +208,13 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
           >
             <View style={styles.featuredOverlay} />
             <View style={styles.featuredContent}>
-              <Text style={styles.featuredEyebrow}>Подборка дня</Text>
+              <Text style={styles.featuredEyebrow}>{t("Подборка дня")}</Text>
               <Text style={styles.featuredTitle}>{featuredRestaurant.name}</Text>
               <Text style={styles.featuredSubtitle} numberOfLines={2}>
-                {featuredRestaurant.description || featuredRestaurant.cuisine || 'Вкусный вечер рядом'}
+                {featuredRestaurant.description || featuredRestaurant.cuisine || t("Вкусный вечер рядом")}
               </Text>
               <View style={styles.featuredMetaRow}>
-                <Text style={styles.featuredChip}>{featuredRestaurant.etaMinutes || 35} мин</Text>
+                <Text style={styles.featuredChip}>{featuredRestaurant.etaMinutes || 35} {" "}{t("мин")}</Text>
               </View>
             </View>
           </FoodCoverArt>
@@ -272,12 +273,12 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
       {filteredRestaurants.length === 0 ? (
         <View style={styles.emptyBlock}>
           <Text style={styles.emptyTitle}>
-            {restaurants.length === 0 ? 'Заведения скоро появятся' : 'Ничего не нашлось'}
+            {restaurants.length === 0 ? t("Заведения скоро появятся") : t("Ничего не нашлось")}
           </Text>
           <Text style={styles.emptyText}>
             {restaurants.length === 0
-              ? 'Кафе Ушарала подключаются к Zhetysu Go. Пока можно заказать такси или курьера.'
-              : 'Уберите фильтр или выберите «Все», чтобы увидеть остальные заведения.'}
+              ? t("Кафе Ушарала подключаются к Zhetysu Go. Пока можно заказать такси или курьера.")
+              : t("Уберите фильтр или выберите «Все», чтобы увидеть остальные заведения.")}
           </Text>
         </View>
       ) : null}
@@ -304,7 +305,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.restaurantImageOverlay} />
             <View style={styles.etaBadge}>
               <Ionicons name="time-outline" size={14} color={colors.text} />
-              <Text style={styles.etaText}>{restaurant.etaMinutes || 35} мин</Text>
+              <Text style={styles.etaText}>{restaurant.etaMinutes || 35} {" "}{t("мин")}</Text>
             </View>
           </FoodCoverArt>
 

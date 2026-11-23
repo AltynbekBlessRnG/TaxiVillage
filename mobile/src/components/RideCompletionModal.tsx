@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiClient } from '../api/client';
 import { showAlert } from '../components/AppAlert';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 interface RideCompletionModalProps {
   visible: boolean;
@@ -52,7 +53,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
       onClose();
       onRatingSubmitted?.();
     } catch {
-      showAlert('Не получилось', 'Оценка не отправилась. Проверьте интернет и попробуйте ещё раз.');
+      showAlert(t("Не получилось"), t("Оценка не отправилась. Проверьте интернет и попробуйте ещё раз."));
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +80,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
           </View>
 
           {/* Заголовок и Цена */}
-          <Text style={styles.modalTitle}>Поездка завершена</Text>
+          <Text style={styles.modalTitle}>{t("Поездка завершена")}</Text>
           {finalPrice ? (
             <Text style={styles.priceText}>
               {Math.max(0, finalPrice - discount)} ₸
@@ -90,13 +91,13 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
           
           {/* Инфо о водителе */}
           <View style={styles.driverBox}>
-            <Text style={styles.driverLabel}>Водитель</Text>
+            <Text style={styles.driverLabel}>{t("Водитель")}</Text>
             <Text style={styles.driverText}>{driverName}</Text>
           </View>
 
           {/* Блок оценки */}
           <View style={styles.ratingSection}>
-            <Text style={styles.ratingTitle}>Оцените поездку</Text>
+            <Text style={styles.ratingTitle}>{t("Оцените поездку")}</Text>
             
             <View style={styles.starsContainer}>
               {[1, 2, 3, 4, 5].map((star) => (
@@ -106,7 +107,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
                   style={styles.starButton}
                   activeOpacity={0.7}
                   accessibilityRole="button"
-                  accessibilityLabel={`${star} из 5`}
+                  accessibilityLabel={t("{0} из 5", [star])}
                   accessibilityState={{ selected: star <= rating }}
                 >
                   <Text style={[
@@ -130,7 +131,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
               {submitting ? (
                 <ActivityIndicator color={colors.textInverse} />
               ) : (
-                <Text style={styles.submitButtonText}>Отправить оценку</Text>
+                <Text style={styles.submitButtonText}>{t("Отправить оценку")}</Text>
               )}
             </TouchableOpacity>
 
@@ -139,7 +140,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
               onPress={skipRating}
               disabled={submitting}
             >
-              <Text style={styles.skipButtonText}>Пропустить</Text>
+              <Text style={styles.skipButtonText}>{t("Пропустить")}</Text>
             </TouchableOpacity>
           </View>
 

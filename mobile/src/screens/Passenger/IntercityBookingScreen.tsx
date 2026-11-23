@@ -18,6 +18,7 @@ import { plural } from '../../utils/plural';
 import { formatCancelRecord, splitIntercityDeparture } from '../../constants/intercity';
 import { colors, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityBooking'>;
 
@@ -61,8 +62,8 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
     if (!pickup.address.trim()) {
       setModal({
         visible: true,
-        title: 'Откуда вас забрать?',
-        message: 'Напишите улицу и дом или ориентир, чтобы водитель знал, куда заехать.',
+        title: t("Откуда вас забрать?"),
+        message: t("Напишите улицу и дом или ориентир, чтобы водитель знал, куда заехать."),
       });
       return;
     }
@@ -79,10 +80,10 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
 
       navigation.navigate('IntercityTripStatus', { bookingId: response.data.id });
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось забронировать поездку';
+      const message = error?.response?.data?.message || t("Не удалось забронировать поездку");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -98,12 +99,12 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Бронь"
+      title={t("Бронь")}
       onBack={() => navigation.goBack()}
       footer={
         <View style={styles.footerRow}>
           <View style={styles.flex}>
-            <Text style={styles.totalLabel}>Итого</Text>
+            <Text style={styles.totalLabel}>{t("Итого")}</Text>
             <Text style={styles.totalValue}>{Math.round(total)} ₸</Text>
           </View>
           <TouchableOpacity
@@ -115,7 +116,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
             }}
             accessibilityRole="button"
           >
-            <Text style={styles.bookButtonText}>{loading ? 'Бронируем…' : 'Забронировать'}</Text>
+            <Text style={styles.bookButtonText}>{loading ? t("Бронируем…") : t("Забронировать")}</Text>
           </TouchableOpacity>
         </View>
       }
@@ -124,9 +125,9 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
         <RouteLine
           from={fromCity}
           to={toCity}
-          fromNote={departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
+          fromNote={departWhenFull ? t("как заполнится, с {0}", [when.time]) : `${when.time}, ${when.day}`}
         />
-        {stops.length ? <Text style={styles.stops}>Через {stops.join(', ')}</Text> : null}
+        {stops.length ? <Text style={styles.stops}>{t("Через {0}", [stops.join(', ')])}</Text> : null}
         <View style={styles.driverRow}>
           <Avatar name={driverName} />
           <View style={styles.flex}>
@@ -141,21 +142,21 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
 
       {/* What the trip allows, as four marks instead of a list of rows. */}
       <AddressField
-        label="Откуда забрать"
+        label={t("Откуда забрать")}
         value={pickup}
         onChange={setPickup}
         onLocateDenied={() =>
-          setModal({ visible: true, title: 'Геолокация не разрешена', message: 'Напишите адрес или ориентир вручную.' })
+          setModal({ visible: true, title: t("Геолокация не разрешена"), message: t("Напишите адрес или ориентир вручную.") })
         }
       />
 
       <View style={[styles.card, styles.facts]}>
-        <Fact icon="car-seat" family="mci" text={`${seatsRemaining} из ${seatCapacity}\nсвободно`} lit />
-        <Fact icon="bag-handle-outline" text={baggageSpace ? 'Багаж\nможно' : 'Без\nбагажа'} />
-        <Fact icon="paw-outline" text={allowAnimals ? 'Животные\nможно' : 'Без\nживотных'} />
+        <Fact icon="car-seat" family="mci" text={t("{0} из {1}\nсвободно", [seatsRemaining, seatCapacity])} lit />
+        <Fact icon="bag-handle-outline" text={baggageSpace ? t("Багаж\nможно") : t("Без\nбагажа")} />
+        <Fact icon="paw-outline" text={allowAnimals ? t("Животные\nможно") : t("Без\nживотных")} />
         <Fact
           icon={womenOnly ? 'woman-outline' : 'people-outline'}
-          text={womenOnly ? 'Только\nженщины' : 'Салон\nобщий'}
+          text={womenOnly ? t("Только\nженщины") : t("Салон\nобщий")}
           color={womenOnly ? colors.womenText : undefined}
         />
       </View>
@@ -183,14 +184,14 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
 
       {bookingType === 'SEAT' ? (
         <View style={styles.stepperCard}>
-          <Text style={styles.stepperLabel}>Мест</Text>
+          <Text style={styles.stepperLabel}>{t("Мест")}</Text>
           <View style={styles.stepper}>
             <TouchableOpacity
               style={[styles.stepButton, seatsBooked <= 1 && styles.stepButtonOff]}
               disabled={seatsBooked <= 1}
               onPress={() => setSeatsBooked((n) => Math.max(n - 1, 1))}
               accessibilityRole="button"
-              accessibilityLabel="Меньше мест"
+              accessibilityLabel={t("Меньше мест")}
             >
               <Ionicons name="remove" size={20} color={colors.text} />
             </TouchableOpacity>
@@ -200,21 +201,21 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
               disabled={seatsBooked >= maxSeats}
               onPress={() => setSeatsBooked((n) => Math.min(n + 1, maxSeats))}
               accessibilityRole="button"
-              accessibilityLabel="Больше мест"
+              accessibilityLabel={t("Больше мест")}
             >
               <Ionicons name="add" size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
         </View>
       ) : (
-        <Text style={styles.cabinNote}>Вся машина ваша: {seatsRemaining} {plural(seatsRemaining, ['место', 'места', 'мест'])}.</Text>
+        <Text style={styles.cabinNote}>{t("Вся машина ваша: {0} {1}.", [seatsRemaining, plural(seatsRemaining, ['место', 'места', 'мест'])])}</Text>
       )}
 
       <TextInput
         style={styles.input}
         value={comment}
         onChangeText={setComment}
-        placeholder="Комментарий водителю"
+        placeholder={t("Комментарий водителю")}
         placeholderTextColor={colors.textTertiary}
         multiline
       />
@@ -223,7 +224,7 @@ export const IntercityBookingScreen: React.FC<Props> = ({ navigation, route }) =
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>

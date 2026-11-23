@@ -13,6 +13,7 @@ import { ServiceScreen } from '../../components/ServiceScreen';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MerchantOrders'>;
 
@@ -24,22 +25,22 @@ type OrderAction = {
   confirm?: { title: string; message: string; button: string };
 };
 
-const FIND_COURIER: OrderAction = {
+const FIND_COURIER: OrderAction = themed(() => ({
   status: 'SEARCHING_DRIVER',
-  label: 'Курьер приложения',
+  label: t("Курьер приложения"),
   kind: 'primary',
-};
-const OWN_COURIER: OrderAction = {
+}));
+const OWN_COURIER: OrderAction = themed(() => ({
   status: 'ON_DELIVERY',
-  label: 'Свой курьер',
+  label: t("Свой курьер"),
   kind: 'secondary',
   confirm: {
-    title: 'Отдать своему курьеру?',
+    title: t("Отдать своему курьеру?"),
     message:
-      'Заказ повезёт ваш курьер, курьеры приложения его больше не увидят. Плата за доставку остаётся вам. Отменить это нельзя.',
+      t("Заказ повезёт ваш курьер, курьеры приложения его больше не увидят. Плата за доставку остаётся вам. Отменить это нельзя."),
     button: 'Отдать',
   },
-};
+}));
 
 /**
  * What the merchant can do next. A ready order goes either to one of our
@@ -49,9 +50,9 @@ const OWN_COURIER: OrderAction = {
 function orderActions(order: any): OrderAction[] {
   switch (order.status) {
     case 'PLACED':
-      return [{ status: 'ACCEPTED', label: 'Принять заказ', kind: 'primary' }];
+      return [{ status: 'ACCEPTED', label: t("Принять заказ"), kind: 'primary' }];
     case 'ACCEPTED':
-      return [{ status: 'PREPARING', label: 'Начать готовить', kind: 'primary' }];
+      return [{ status: 'PREPARING', label: t("Начать готовить"), kind: 'primary' }];
     case 'PREPARING':
     case 'READY_FOR_PICKUP':
       return [FIND_COURIER, OWN_COURIER];
@@ -62,11 +63,11 @@ function orderActions(order: any): OrderAction[] {
         ? [
             {
               status: 'DELIVERED',
-              label: 'Заказ доставлен',
+              label: t("Заказ доставлен"),
               kind: 'primary',
               confirm: {
-                title: 'Заказ доставлен?',
-                message: 'Отметьте, только когда клиент получил заказ.',
+                title: t("Заказ доставлен?"),
+                message: t("Отметьте, только когда клиент получил заказ."),
                 button: 'Доставлен',
               },
             },
@@ -77,18 +78,18 @@ function orderActions(order: any): OrderAction[] {
   }
 }
 
-const statusLabels: Record<string, string> = {
-  PLACED: 'Новый заказ',
-  ACCEPTED: 'Принят',
-  PREPARING: 'Готовится',
-  READY_FOR_PICKUP: 'Готов к выдаче',
-  SEARCHING_DRIVER: 'Ищем водителя',
-  DRIVER_ASSIGNED: 'Водитель назначен',
-  AT_MERCHANT: 'Водитель в заведении',
-  ON_DELIVERY: 'Передан курьеру приложения',
-  DELIVERED: 'Доставлен',
-  CANCELED: 'Отменен',
-};
+const statusLabels: Record<string, string> = themed(() => ({
+  PLACED: t("Новый заказ"),
+  ACCEPTED: t("Принят"),
+  PREPARING: t("Готовится"),
+  READY_FOR_PICKUP: t("Готов к выдаче"),
+  SEARCHING_DRIVER: t("Ищем водителя"),
+  DRIVER_ASSIGNED: t("Водитель назначен"),
+  AT_MERCHANT: t("Водитель в заведении"),
+  ON_DELIVERY: t("Передан курьеру приложения"),
+  DELIVERED: t("Доставлен"),
+  CANCELED: t("Отменен"),
+}));
 
 type Tab = 'new' | 'active' | 'done';
 const TAB_OF = (status: string): Tab =>
@@ -109,12 +110,12 @@ const ago = (value?: string) => {
   }
   const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60_000));
   if (minutes < 60) {
-    return `${minutes} мин назад`;
+    return t("{0} мин назад", [minutes]);
   }
   if (minutes < 24 * 60) {
-    return `${Math.round(minutes / 60)} ч назад`;
+    return t("{0} ч назад", [Math.round(minutes / 60)]);
   }
-  const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const months = [t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")];
   return `${date.getDate()} ${months[date.getMonth()]}`;
 };
 
@@ -179,8 +180,8 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
       await apiClient.post(`/food-orders/${orderId}/status`, { status: nextStatus });
       await loadOrders();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось обновить статус';
-      showAlert('Ошибка', Array.isArray(message) ? message.join(', ') : message);
+      const message = error?.response?.data?.message || t("Не удалось обновить статус");
+      showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setBusyOrderId(null);
     }
@@ -192,7 +193,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
       return;
     }
     showAlert(action.confirm.title, action.confirm.message, [
-      { text: 'Назад', style: 'cancel' },
+      { text: t("Назад"), style: 'cancel' },
       {
         text: action.confirm.button,
         onPress: () => {
@@ -204,24 +205,24 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
 
   const cancelOrder = (orderId: string) => {
     showAlert(
-      'Отменить заказ?',
-      'Клиент сразу получит уведомление. Используйте отмену, если блюдо недоступно.',
+      t("Отменить заказ?"),
+      t("Клиент сразу получит уведомление. Используйте отмену, если блюдо недоступно."),
       [
-        { text: 'Назад', style: 'cancel' },
+        { text: t("Назад"), style: 'cancel' },
         {
-          text: 'Блюдо недоступно',
+          text: t("Блюдо недоступно"),
           style: 'destructive',
           onPress: () => {
             apiClient
               .post(`/food-orders/${orderId}/cancel`, {
-                reason: 'Одно или несколько блюд недоступны',
+                reason: t("Одно или несколько блюд недоступны"),
               })
               .then(loadOrders)
               .catch((error: any) => {
                 const message =
-                  error?.response?.data?.message || 'Не удалось отменить заказ';
+                  error?.response?.data?.message || t("Не удалось отменить заказ");
                 showAlert(
-                  'Ошибка',
+                  t("Ошибка"),
                   Array.isArray(message) ? message.join(', ') : message,
                 );
               });
@@ -243,7 +244,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
     <FadeInScreen>
     <ServiceScreen
       accentColor={colors.food}
-      title="Заказы"
+      title={t("Заказы")}
       loading={loading}
       onBack={() => navigation.goBack()}
     >
@@ -274,7 +275,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
         <View style={[styles.card, styles.empty]}>
           <Ionicons name="receipt-outline" size={30} color={colors.sheetTextSecondary} />
           <Text style={styles.emptyText}>
-            {shown === 'new' ? 'Новых заказов нет' : shown === 'active' ? 'В работе ничего' : 'Пока пусто'}
+            {shown === 'new' ? t("Новых заказов нет") : shown === 'active' ? t("В работе ничего") : t("Пока пусто")}
           </Text>
         </View>
       ) : null}
@@ -292,7 +293,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                 <View style={[styles.dot, { backgroundColor: dotColor(order.status) }]} />
                 <Text style={[styles.statusText, { color: dotColor(order.status) }]}>
                   {order.status === 'ON_DELIVERY' && order.ownCourier
-                    ? 'У вашего курьера'
+                    ? t("У вашего курьера")
                     : statusLabels[order.status] || order.status}
                 </Text>
               </View>
@@ -304,7 +305,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
               <View style={styles.flex}>
                 <Text style={styles.address}>{order.deliveryAddress}</Text>
                 <Text style={styles.client}>
-                  {order.passenger?.fullName || order.passenger?.user?.phone || 'Клиент'}
+                  {order.passenger?.fullName || order.passenger?.user?.phone || t("Клиент")}
                 </Text>
               </View>
             </View>
@@ -318,12 +319,12 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
               ))}
             </View>
             <View style={styles.totalRow}>
-              <Text style={styles.pay}>{order.paymentMethod === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными'}</Text>
+              <Text style={styles.pay}>{order.paymentMethod === 'KASPI_TRANSFER' ? t("Перевод Kaspi") : t("Наличными")}</Text>
               <Text style={styles.total}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
             </View>
 
             {order.status === 'SEARCHING_DRIVER' ? (
-              <Text style={styles.hint}>Ищем курьера. Если долго никто не берёт — отправьте своим.</Text>
+              <Text style={styles.hint}>{t("Ищем курьера. Если долго никто не берёт — отправьте своим.")}</Text>
             ) : null}
 
             {primary || secondary ? (
@@ -345,7 +346,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                     disabled={busy}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.primaryText}>{busy ? 'Минуту…' : primary.label}</Text>
+                    <Text style={styles.primaryText}>{busy ? t("Минуту…") : primary.label}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -353,7 +354,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
 
             {['PLACED', 'ACCEPTED', 'PREPARING', 'SEARCHING_DRIVER'].includes(order.status) ? (
               <TouchableOpacity style={styles.cancel} onPress={() => cancelOrder(order.id)} accessibilityRole="button">
-                <Text style={styles.cancelText}>Отменить заказ</Text>
+                <Text style={styles.cancelText}>{t("Отменить заказ")}</Text>
               </TouchableOpacity>
             ) : null}
           </View>

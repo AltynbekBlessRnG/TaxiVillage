@@ -19,6 +19,7 @@ import { getGoogleDirections } from '../../utils/googleMaps';
 import { colors, currentScheme, themed } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideDetails'>;
 
@@ -163,23 +164,23 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
         style={[styles.backBtn, { top: Math.max(insets.top, 12) + 8 }]}
         onPress={() => navigation.goBack()}
       >
-        <Text style={styles.backBtnText}>← Назад</Text>
+        <Text style={styles.backBtnText}>{t("← Назад")}</Text>
       </TouchableOpacity>
 
       <View style={styles.bottomSheet}>
         <View style={styles.handleBar} />
 
-        <Text style={styles.eyebrow}>Детали поездки</Text>
+        <Text style={styles.eyebrow}>{t("Детали поездки")}</Text>
         <Text style={styles.title}>{translateStatus(ride?.status || '')}</Text>
 
         {ride?.driver ? (
           <View style={styles.card}>
-            <Text style={styles.cardLabel}>Водитель</Text>
-            <Text style={styles.cardValue}>{ride.driver.fullName || 'Водитель'}</Text>
+            <Text style={styles.cardLabel}>{t("Водитель")}</Text>
+            <Text style={styles.cardValue}>{ride.driver.fullName || t("Водитель")}</Text>
             <Text style={styles.cardMeta}>
               {[ride.driver.car?.make, ride.driver.car?.model, ride.driver.car?.color, ride.driver.car?.plateNumber]
                 .filter(Boolean)
-                .join(' • ') || 'Автомобиль не указан'}
+                .join(' • ') || t("Автомобиль не указан")}
             </Text>
             <VerifiedBadge verified={ride.driver.documentsVerified} />
           </View>
@@ -194,7 +195,7 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
           {ride?.stops?.map((stop, index) => (
             <View key={`${stop.address}-${index}`} style={styles.routePoint}>
               <View style={[styles.dot, { backgroundColor: colors.foodStrong }]} />
-              <Text style={styles.addressText} numberOfLines={1}>{`Заезд: ${stop.address}`}</Text>
+              <Text style={styles.addressText} numberOfLines={1}>{t("Заезд: {0}", [stop.address])}</Text>
             </View>
           ))}
 
@@ -206,14 +207,14 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
           <View style={styles.divider} />
 
           <View style={styles.priceRow}>
-            <Text style={styles.priceLabel}>Стоимость поездки</Text>
+            <Text style={styles.priceLabel}>{t("Стоимость поездки")}</Text>
             <Text style={styles.priceValue}>{Math.round(Number(ride?.finalPrice || ride?.estimatedPrice || 0))} ₸</Text>
           </View>
 
           {ride?.comment ? (
             <>
               <View style={styles.divider} />
-              <Text style={styles.commentLabel}>Комментарий</Text>
+              <Text style={styles.commentLabel}>{t("Комментарий")}</Text>
               <Text style={styles.commentText}>{ride.comment}</Text>
             </>
           ) : null}
@@ -225,16 +226,16 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
 };
 
 function translateStatus(status: string): string {
-  const t: Record<string, string> = {
-    SEARCHING_DRIVER: 'Поиск водителя',
-    DRIVER_ASSIGNED: 'Водитель назначен',
-    ON_THE_WAY: 'Водитель едет',
-    DRIVER_ARRIVED: 'Водитель прибыл',
-    IN_PROGRESS: 'Поездка в пути',
-    COMPLETED: 'Поездка завершена',
-    CANCELED: 'Поездка отменена',
+  const labels: Record<string, string> = {
+    SEARCHING_DRIVER: t("Поиск водителя"),
+    DRIVER_ASSIGNED: t("Водитель назначен"),
+    ON_THE_WAY: t("Водитель едет"),
+    DRIVER_ARRIVED: t("Водитель прибыл"),
+    IN_PROGRESS: t("Поездка в пути"),
+    COMPLETED: t("Поездка завершена"),
+    CANCELED: t("Поездка отменена"),
   };
-  return t[status] || 'Поездка';
+  return t(labels[status] || 'Поездка');
 }
 
 const styles = themed(() => StyleSheet.create({

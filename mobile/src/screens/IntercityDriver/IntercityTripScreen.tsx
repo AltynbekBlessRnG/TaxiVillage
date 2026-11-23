@@ -30,19 +30,20 @@ import {
 } from '../../constants/intercity';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { loadAuth } from '../../storage/authStorage';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTrip'>;
 
-const nextStatusMap: Record<string, { status: string; label: string } | null> = {
-  PLANNED: { status: 'BOARDING', label: 'Начать посадку' },
-  BOARDING: { status: 'IN_PROGRESS', label: 'Выехать' },
-  IN_PROGRESS: { status: 'COMPLETED', label: 'Завершить рейс' },
+const nextStatusMap: Record<string, { status: string; label: string } | null> = themed(() => ({
+  PLANNED: { status: 'BOARDING', label: t("Начать посадку") },
+  BOARDING: { status: 'IN_PROGRESS', label: t("Выехать") },
+  IN_PROGRESS: { status: 'COMPLETED', label: t("Завершить рейс") },
   COMPLETED: null,
   CANCELED: null,
-};
+}));
 
 /** Until the car leaves, seats can change and passengers can be taken out. */
 const EDITABLE_TRIP_STATUSES = ['PLANNED', 'BOARDING'];
@@ -156,14 +157,14 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
     const message = error?.response?.data?.message || fallback;
     setModal({
       visible: true,
-      title: 'Межгород',
+      title: t("Межгород"),
       message: Array.isArray(message) ? message.join(', ') : message,
     });
   };
 
   const createTrip = async () => {
     if (!(Number(pricePerSeat) > 0)) {
-      setModal({ visible: true, title: 'Межгород', message: 'Укажите цену за место' });
+      setModal({ visible: true, title: t("Межгород"), message: t("Укажите цену за место") });
       return;
     }
     setSaving(true);
@@ -184,7 +185,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       // The form is done with: Back from the new trip goes to the list, not here.
       navigation.replace('IntercityTrip', { tripId: response.data.id });
     } catch (error: any) {
-      showError(error, 'Не удалось создать рейс');
+      showError(error, t("Не удалось создать рейс"));
     } finally {
       setSaving(false);
     }
@@ -199,15 +200,15 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       await apiClient.patch(`/intercity-trips/${trip.id}/status`, { status: next.status });
       await loadTrip();
     } catch (error: any) {
-      showError(error, 'Не удалось обновить статус рейса');
+      showError(error, t("Не удалось обновить статус рейса"));
     }
   };
 
   const confirmCancel = () => {
     setModal({
       visible: true,
-      title: 'Отменить рейс?',
-      message: 'Рейс будет снят, а пассажиры увидят отмену.',
+      title: t("Отменить рейс?"),
+      message: t("Рейс будет снят, а пассажиры увидят отмену."),
       primaryMode: 'cancel-trip',
     });
   };
@@ -218,16 +219,16 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       setModal({ visible: false, title: '', message: '' });
       navigation.goBack();
     } catch (error: any) {
-      showError(error, 'Не удалось отменить рейс');
+      showError(error, t("Не удалось отменить рейс"));
     }
   };
 
   const confirmRemoveBooking = (booking: any) => {
-    const name = booking.passenger?.fullName || booking.passenger?.user?.phone || 'Пассажир';
+    const name = booking.passenger?.fullName || booking.passenger?.user?.phone || t("Пассажир");
     setModal({
       visible: true,
-      title: 'Убрать пассажира?',
-      message: `${name} получит уведомление, что бронь снята, а места снова станут свободными.`,
+      title: t("Убрать пассажира?"),
+      message: t("{0} получит уведомление, что бронь снята, а места снова станут свободными.", [name]),
       primaryMode: 'remove-booking',
       bookingId: booking.id,
     });
@@ -239,7 +240,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       setTrip(response.data);
       setModal({ visible: false, title: '', message: '' });
     } catch (error: any) {
-      showError(error, 'Не удалось убрать пассажира');
+      showError(error, t("Не удалось убрать пассажира"));
     }
   };
 
@@ -271,7 +272,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       });
       setTrip(response.data);
     } catch (error: any) {
-      showError(error, 'Не удалось обновить места');
+      showError(error, t("Не удалось обновить места"));
     } finally {
       setSavingSeats(false);
     }
@@ -283,16 +284,16 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
 
   if (isCreateMode) {
     const toggles: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; on: boolean; flip: () => void }[] = [
-      { key: 'bag', icon: 'briefcase-outline', label: 'Багаж', on: baggageSpace, flip: () => setBaggageSpace((v) => !v) },
-      { key: 'paw', icon: 'paw-outline', label: 'Животные', on: allowAnimals, flip: () => setAllowAnimals((v) => !v) },
-      { key: 'women', icon: 'woman-outline', label: 'Женский', on: womenOnly, flip: () => setWomenOnly((v) => !v) },
+      { key: 'bag', icon: 'briefcase-outline', label: t("Багаж"), on: baggageSpace, flip: () => setBaggageSpace((v) => !v) },
+      { key: 'paw', icon: 'paw-outline', label: t("Животные"), on: allowAnimals, flip: () => setAllowAnimals((v) => !v) },
+      { key: 'women', icon: 'woman-outline', label: t("Женский"), on: womenOnly, flip: () => setWomenOnly((v) => !v) },
     ];
     return (
       <FadeInScreen>
         <ServiceScreen
           asSheet
           accentColor={colors.accent}
-          title="Новый рейс"
+          title={t("Новый рейс")}
           footer={
             <TouchableOpacity
               style={[styles.accentButton, saving && styles.dimmed]}
@@ -302,7 +303,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
               }}
               accessibilityRole="button"
             >
-              <Text style={styles.accentButtonText}>{saving ? 'Создаём…' : 'Создать рейс'}</Text>
+              <Text style={styles.accentButtonText}>{saving ? t("Создаём…") : t("Создать рейс")}</Text>
             </TouchableOpacity>
           }
         >
@@ -310,7 +311,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity style={styles.routeRow} onPress={() => setPicker('from')} accessibilityRole="button">
               <View style={styles.routeDot} />
               <View>
-                <Text style={styles.fieldLabel}>Откуда</Text>
+                <Text style={styles.fieldLabel}>{t("Откуда")}</Text>
                 <Text style={styles.routeCity}>{fromCity}</Text>
               </View>
             </TouchableOpacity>
@@ -318,7 +319,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity style={styles.routeRow} onPress={() => setPicker('to')} accessibilityRole="button">
               <View style={styles.routeSquare} />
               <View>
-                <Text style={styles.fieldLabel}>Куда</Text>
+                <Text style={styles.fieldLabel}>{t("Куда")}</Text>
                 <Text style={styles.routeCity}>{toCity}</Text>
               </View>
             </TouchableOpacity>
@@ -329,7 +330,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
                 setToCity(fromCity);
               }}
               accessibilityRole="button"
-              accessibilityLabel="Поменять города местами"
+              accessibilityLabel={t("Поменять города местами")}
             >
               <Ionicons name="swap-vertical" size={20} color={colors.text} />
             </TouchableOpacity>
@@ -339,14 +340,14 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity style={[styles.card, styles.half, styles.pickField]} onPress={() => setPicker('date')} accessibilityRole="button">
               <Ionicons name="calendar-outline" size={20} color={colors.sheetTextSecondary} />
               <View style={styles.flex}>
-                <Text style={styles.fieldLabel}>Дата</Text>
+                <Text style={styles.fieldLabel}>{t("Дата")}</Text>
                 <Text style={styles.fieldValue} numberOfLines={1}>{dateLabel}</Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.card, styles.half, styles.pickField]} onPress={() => setPicker('time')} accessibilityRole="button">
               <Ionicons name="time-outline" size={20} color={colors.sheetTextSecondary} />
               <View style={styles.flex}>
-                <Text style={styles.fieldLabel}>{departWhenFull ? 'Не раньше' : 'Время'}</Text>
+                <Text style={styles.fieldLabel}>{departWhenFull ? t("Не раньше") : t("Время")}</Text>
                 <Text style={styles.fieldValue}>{time}</Text>
               </View>
             </TouchableOpacity>
@@ -354,7 +355,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.row}>
             <View style={[styles.card, styles.half, styles.priceField]}>
-              <Text style={styles.fieldLabel}>Цена за место, ₸</Text>
+              <Text style={styles.fieldLabel}>{t("Цена за место, ₸")}</Text>
               <TextInput
                 style={styles.priceInput}
                 value={pricePerSeat}
@@ -362,18 +363,18 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
                 keyboardType="number-pad"
                 placeholder="9000"
                 placeholderTextColor={colors.textTertiary}
-                accessibilityLabel="Цена за место"
+                accessibilityLabel={t("Цена за место")}
               />
             </View>
             <View style={[styles.card, styles.half, styles.stepperField]}>
-              <Text style={styles.stepperLabel}>Мест</Text>
+              <Text style={styles.stepperLabel}>{t("Мест")}</Text>
               <View style={styles.stepper}>
                 <TouchableOpacity
                   style={styles.squareBtn}
                   disabled={seatsNumber <= 1}
                   onPress={() => setSeatCapacity(String(seatsNumber - 1))}
                   accessibilityRole="button"
-                  accessibilityLabel="Меньше мест"
+                  accessibilityLabel={t("Меньше мест")}
                 >
                   <Ionicons name="remove" size={18} color={colors.text} />
                 </TouchableOpacity>
@@ -383,7 +384,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
                   disabled={seatsNumber >= 8}
                   onPress={() => setSeatCapacity(String(seatsNumber + 1))}
                   accessibilityRole="button"
-                  accessibilityLabel="Больше мест"
+                  accessibilityLabel={t("Больше мест")}
                 >
                   <Ionicons name="add" size={18} color={colors.text} />
                 </TouchableOpacity>
@@ -391,7 +392,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           </View>
 
-          <Text style={styles.section}>Выезд</Text>
+          <Text style={styles.section}>{t("Выезд")}</Text>
           <View style={styles.row}>
             {[
               [false, 'Ко времени'],
@@ -413,12 +414,12 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             style={[styles.card, styles.commentInput]}
             value={comment}
             onChangeText={setComment}
-            placeholder="Комментарий: где ждёте, остановки"
+            placeholder={t("Комментарий: где ждёте, остановки")}
             placeholderTextColor={colors.textTertiary}
             multiline
           />
 
-          <Text style={styles.section}>В салоне</Text>
+          <Text style={styles.section}>{t("В салоне")}</Text>
           <View style={styles.row}>
             {toggles.map((item) => (
               <TouchableOpacity
@@ -437,7 +438,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <OptionPickerModal
             visible={picker === 'from'}
-            title="Город отправления"
+            title={t("Город отправления")}
             options={INTERCITY_CITIES.map((city) => ({ value: city, label: city }))}
             selectedValue={fromCity}
             onSelect={setFromCity}
@@ -445,7 +446,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
           />
           <OptionPickerModal
             visible={picker === 'to'}
-            title="Город прибытия"
+            title={t("Город прибытия")}
             options={INTERCITY_CITIES.map((city) => ({ value: city, label: city }))}
             selectedValue={toCity}
             onSelect={setToCity}
@@ -453,7 +454,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
           />
           <OptionPickerModal
             visible={picker === 'date'}
-            title="Дата рейса"
+            title={t("Дата рейса")}
             options={dateOptions}
             selectedValue={date}
             onSelect={setDate}
@@ -461,7 +462,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
           />
           <OptionPickerModal
             visible={picker === 'time'}
-            title="Время рейса"
+            title={t("Время рейса")}
             options={INTERCITY_TIME_OPTIONS.map((option) => ({ value: option, label: option }))}
             selectedValue={time}
             onSelect={setTime}
@@ -471,7 +472,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             visible={modal.visible}
             title={modal.title}
             message={modal.message}
-            primaryLabel="Понятно"
+            primaryLabel={t("Понятно")}
             onPrimary={() => setModal({ visible: false, title: '', message: '' })}
           />
         </ServiceScreen>
@@ -480,7 +481,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   const when = splitIntercityDeparture(trip?.departureAt);
-  const status = STATUS_LOOK[trip?.status] ?? { label: 'Рейс', color: colors.sheetTextSecondary };
+  const status = STATUS_LOOK[trip?.status] ?? { label: t("Рейс"), color: colors.sheetTextSecondary };
   const next = nextStatusMap[trip?.status];
   const canCancel = trip?.status && trip.status !== 'COMPLETED' && trip.status !== 'CANCELED';
   const stage = Math.max(STAGES.indexOf(trip?.status), 0);
@@ -491,13 +492,13 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       asSheet
       loading={loading}
       accentColor={colors.accent}
-      title="Мой рейс"
+      title={t("Мой рейс")}
       footer={
         canCancel || next ? (
           <View style={styles.footerRow}>
             {canCancel ? (
               <TouchableOpacity style={styles.cancelButton} onPress={confirmCancel} accessibilityRole="button">
-                <Text style={styles.cancelText}>Отменить рейс</Text>
+                <Text style={styles.cancelText}>{t("Отменить рейс")}</Text>
               </TouchableOpacity>
             ) : null}
             {next ? (
@@ -518,15 +519,15 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.card}>
         <Text style={styles.statusLine}>
           <Text style={{ color: status.color }}>● {status.label}</Text>
-          <Text style={styles.statusNote}>  ·  {Math.round(Number(trip?.pricePerSeat || 0))} ₸ за место</Text>
+          <Text style={styles.statusNote}>{t("· {0} ₸ за место", [Math.round(Number(trip?.pricePerSeat || 0))])}</Text>
         </Text>
         <RouteLine
           from={trip?.fromCity || '—'}
           to={trip?.toCity || '—'}
-          fromNote={trip?.departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
+          fromNote={trip?.departWhenFull ? t("как заполнится, с {0}", [when.time]) : `${when.time}, ${when.day}`}
         />
         {trip?.status === 'CANCELED' ? (
-          <Text style={styles.canceled}>Рейс отменён.</Text>
+          <Text style={styles.canceled}>{t("Рейс отменён.")}</Text>
         ) : (
           <View style={styles.progress}>
             <StepProgress steps={TRIP_STEPS} current={stage} />
@@ -550,7 +551,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
         <View style={styles.card}>
           <View style={styles.seatsHead}>
             <View style={styles.flex}>
-              <Text style={styles.seatsTitle}>Свободно {freeSeatsLeft} из {seatCapacityTotal}</Text>
+              <Text style={styles.seatsTitle}>{t("Свободно {0} из {1}", [freeSeatsLeft, seatCapacityTotal])}</Text>
               <View style={styles.seatIcons}>
                 <SeatIcons free={freeSeatsLeft} total={seatCapacityTotal} />
               </View>
@@ -560,7 +561,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
               onPress={() => saveOfflineSeats(offlineSeats - 1)}
               disabled={offlineSeats <= 0 || savingSeats}
               accessibilityRole="button"
-              accessibilityLabel="Освободить одно место"
+              accessibilityLabel={t("Освободить одно место")}
             >
               <Ionicons name="remove" size={20} color={colors.text} />
             </TouchableOpacity>
@@ -569,38 +570,37 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
               onPress={() => saveOfflineSeats(offlineSeats + 1)}
               disabled={offlineSeats >= maxOfflineSeats || savingSeats}
               accessibilityRole="button"
-              accessibilityLabel="Занять одно место"
+              accessibilityLabel={t("Занять одно место")}
             >
               <Ionicons name="add" size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
           <Text style={styles.seatsHint}>
-            {offlineSeats > 0 ? `Занято вне приложения: ${offlineSeats}. ` : ''}Взяли кого-то на вокзале? Отметьте плюсом.
-          </Text>
+            {offlineSeats > 0 ? t("Занято вне приложения: {0}. ", [offlineSeats]) : ''}{t("Взяли кого-то на вокзале? Отметьте плюсом.")}</Text>
           {freeSeatsLeft > 0 ? (
             <TouchableOpacity style={styles.fullButton} onPress={() => saveOfflineSeats(maxOfflineSeats)} accessibilityRole="button">
-              <Text style={styles.fullButtonText}>Машина заполнена</Text>
+              <Text style={styles.fullButtonText}>{t("Машина заполнена")}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
       ) : null}
 
       <View style={styles.passengersHead}>
-        <Text style={styles.section}>Пассажиры</Text>
+        <Text style={styles.section}>{t("Пассажиры")}</Text>
         <TouchableOpacity
           style={styles.chatChip}
           onPress={() =>
             navigation.navigate('IntercityChat', {
               threadType: 'TRIP',
               threadId: trip.id,
-              title: `Рейс ${trip.fromCity} → ${trip.toCity}`,
+              title: t("Рейс {0} → {1}", [trip.fromCity, trip.toCity]),
             })
           }
           accessibilityRole="button"
-          accessibilityLabel={unread > 0 ? `Чат рейса, новых: ${unread}` : 'Чат рейса'}
+          accessibilityLabel={unread > 0 ? t("Чат рейса, новых: {0}", [unread]) : t("Чат рейса")}
         >
           <Ionicons name="chatbubble-outline" size={18} color={colors.text} />
-          <Text style={styles.chatChipText}>Чат рейса</Text>
+          <Text style={styles.chatChipText}>{t("Чат рейса")}</Text>
           {unread > 0 ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{Math.min(unread, 99)}</Text>
@@ -612,9 +612,9 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={[styles.card, styles.listCard]}>
         {activeBookings.length ? (
           activeBookings.map((booking: any, index: number) => {
-            const name = booking.passenger?.fullName || booking.passenger?.user?.phone || 'Пассажир';
+            const name = booking.passenger?.fullName || booking.passenger?.user?.phone || t("Пассажир");
             const phone = booking.passenger?.user?.phone;
-            const seatsText = `${booking.seatsBooked} ${plural(Number(booking.seatsBooked), ['место', 'места', 'мест'])} · ${Math.round(Number(booking.totalPrice || 0))} ₸`;
+            const seatsText = t("{0} {1} · {2} ₸", [booking.seatsBooked, plural(Number(booking.seatsBooked), ['место', 'места', 'мест']), Math.round(Number(booking.totalPrice || 0))]);
             return (
               <View key={booking.id} style={[styles.paxRow, index > 0 && styles.paxDivider]}>
                 <View style={styles.paxHead}>
@@ -630,7 +630,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
                     <TouchableOpacity
                       onPress={() => Linking.openURL(`tel:${phone}`).catch(() => null)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Позвонить: ${name}`}
+                      accessibilityLabel={t("Позвонить: {0}", [name])}
                     >
                       <RoundIcon name="call-outline" />
                     </TouchableOpacity>
@@ -639,7 +639,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
                     <TouchableOpacity
                       onPress={() => confirmRemoveBooking(booking)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Убрать пассажира ${name}`}
+                      accessibilityLabel={t("Убрать пассажира {0}", [name])}
                     >
                       <View style={styles.removeRound}>
                         <Ionicons name="close" size={20} color={colors.dangerTextStrong} />
@@ -659,7 +659,7 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
             );
           })
         ) : (
-          <Text style={styles.emptyText}>Пока никто не забронировал этот рейс.</Text>
+          <Text style={styles.emptyText}>{t("Пока никто не забронировал этот рейс.")}</Text>
         )}
       </View>
 
@@ -669,12 +669,12 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
         message={modal.message}
         primaryLabel={
           modal.primaryMode === 'cancel-trip'
-            ? 'Отменить рейс'
+            ? t("Отменить рейс")
             : modal.primaryMode === 'remove-booking'
-              ? 'Убрать'
-              : 'Понятно'
+              ? t("Убрать")
+              : t("Понятно")
         }
-        secondaryLabel={modal.primaryMode ? 'Не сейчас' : undefined}
+        secondaryLabel={modal.primaryMode ? t("Не сейчас") : undefined}
         primaryVariant={modal.primaryMode ? 'danger' : 'default'}
         onPrimary={() => {
           if (modal.primaryMode === 'cancel-trip') {
@@ -699,18 +699,18 @@ export const IntercityTripScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const STAGES = ['PLANNED', 'BOARDING', 'IN_PROGRESS', 'COMPLETED'];
-const TRIP_STEPS: ProgressStep[] = [
-  { icon: 'calendar-outline', label: 'План' },
-  { icon: 'people-outline', label: 'Посадка' },
-  { icon: 'car-outline', label: 'В пути' },
-  { icon: 'flag-outline', label: 'Готово' },
-];
+const TRIP_STEPS: ProgressStep[] = themedList(() => ([
+  { icon: 'calendar-outline', label: t("План") },
+  { icon: 'people-outline', label: t("Посадка") },
+  { icon: 'car-outline', label: t("В пути") },
+  { icon: 'flag-outline', label: t("Готово") },
+]));
 const STATUS_LOOK: Record<string, { label: string; color: string }> = themed(() => ({
-  PLANNED: { label: 'Запланирован', color: colors.accent },
-  BOARDING: { label: 'Посадка', color: colors.warning },
-  IN_PROGRESS: { label: 'В пути', color: colors.success },
-  COMPLETED: { label: 'Завершён', color: colors.sheetTextSecondary },
-  CANCELED: { label: 'Отменён', color: colors.dangerText },
+  PLANNED: { label: t("Запланирован"), color: colors.accent },
+  BOARDING: { label: t("Посадка"), color: colors.warning },
+  IN_PROGRESS: { label: t("В пути"), color: colors.success },
+  COMPLETED: { label: t("Завершён"), color: colors.sheetTextSecondary },
+  CANCELED: { label: t("Отменён"), color: colors.dangerText },
 }));
 
 const styles = themed(() => StyleSheet.create({

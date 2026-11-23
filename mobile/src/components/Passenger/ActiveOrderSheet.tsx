@@ -12,6 +12,7 @@ import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { callPhone } from '../../utils/phoneCall';
 import { ridePayment } from '../../utils/ridePromo';
+import { t } from '../../i18n';
 
 interface Props {
   activeRide?: any | null;
@@ -49,7 +50,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
   }, [activeRide, activeCourierOrder]);
 
   const etaMinutes = etaSeconds ? Math.max(1, Math.round(etaSeconds / 60)) : null;
-  const driverName = activeRide?.driver?.fullName || 'Водитель';
+  const driverName = activeRide?.driver?.fullName || t("Водитель");
   const payment = activeRide && !activeCourierOrder ? ridePayment(activeRide) : null;
   const car = activeRide?.driver?.car;
   const carInfo = [[car?.make, car?.model].filter(Boolean).join(' '), car?.color?.toLowerCase()]
@@ -84,7 +85,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
               <CarBadge colorName={activeRide?.driver?.car?.color} size={48} />
               <View style={styles.driverMeta}>
                 <Text style={styles.driverName}>{driverName}</Text>
-                <Text style={styles.driverCar}>{carInfo || 'Автомобиль в пути'}</Text>
+                <Text style={styles.driverCar}>{carInfo || t("Автомобиль в пути")}</Text>
                 <VerifiedBadge verified={activeRide.driver.documentsVerified} />
               </View>
               <View style={styles.plateBox}>
@@ -95,7 +96,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
           {activeRide ? (
             <View style={styles.routeCard}>
-              <Text style={styles.sectionLabel}>Подача</Text>
+              <Text style={styles.sectionLabel}>{t("Подача")}</Text>
               <View style={styles.routeRow}>
                 <View style={styles.routeDotBlue} />
                 <Text style={styles.addressText} numberOfLines={1}>
@@ -111,7 +112,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                 </View>
               ))}
               <View style={styles.routeDivider} />
-              <Text style={styles.sectionLabel}>Прибытие</Text>
+              <Text style={styles.sectionLabel}>{t("Прибытие")}</Text>
               <View style={styles.routeRow}>
                 <View style={styles.routeDotRed} />
                 <Text style={styles.addressText} numberOfLines={1}>
@@ -121,7 +122,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
             </View>
           ) : activeCourierOrder ? (
             <View style={styles.routeCard}>
-              <Text style={styles.sectionLabel}>Забрать</Text>
+              <Text style={styles.sectionLabel}>{t("Забрать")}</Text>
               <View style={styles.routeRow}>
                 <View style={styles.routeDotBlue} />
                 <Text style={styles.addressText} numberOfLines={1}>
@@ -129,7 +130,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                 </Text>
               </View>
               <View style={styles.routeDivider} />
-              <Text style={styles.sectionLabel}>Доставить</Text>
+              <Text style={styles.sectionLabel}>{t("Доставить")}</Text>
               <View style={styles.routeRow}>
                 <View style={styles.routeDotRed} />
                 <Text style={styles.addressText} numberOfLines={1}>
@@ -144,7 +145,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
               {payment?.isFree ? (
                 <>
                   <Text style={[styles.priceLabel, styles.promoLabel]}>
-                    {payment.toPay === 0 ? 'Бесплатно по акции' : `Скидка ${payment.discount} ₸`}
+                    {payment.toPay === 0 ? t("Бесплатно по акции") : t("Скидка {0} ₸", [payment.discount])}
                   </Text>
                   <Text style={styles.priceValue}>
                     {payment.toPay} ₸
@@ -153,7 +154,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                 </>
               ) : (
                 <>
-                  <Text style={styles.priceLabel}>{isCourier ? 'Доставка' : 'Поездка'}</Text>
+                  <Text style={styles.priceLabel}>{isCourier ? t("Доставка") : t("Поездка")}</Text>
                   <Text style={styles.priceValue}>
                     {Math.round(Number(activeRide?.finalPrice || activeRide?.estimatedPrice || activeCourierOrder?.estimatedPrice || 0))} ₸
                   </Text>
@@ -169,7 +170,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                   style={styles.iconButton}
                   onPress={() => void callPhone(activeRide.driver.user.phone)}
                   accessibilityRole="button"
-                  accessibilityLabel="Позвонить водителю"
+                  accessibilityLabel={t("Позвонить водителю")}
                 >
                   <Ionicons name="call-outline" size={20} color={colors.textInverse} />
                 </TouchableOpacity>
@@ -181,8 +182,8 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                   accessibilityRole="button"
                   accessibilityLabel={
                     rideUnreadCount > 0
-                      ? `Чат с водителем, непрочитанных: ${rideUnreadCount}`
-                      : 'Чат с водителем'
+                      ? t("Чат с водителем, непрочитанных: {0}", [rideUnreadCount])
+                      : t("Чат с водителем")
                   }
                 >
                   <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.textInverse} />
@@ -200,10 +201,10 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                   style={styles.secondaryButton}
                   onPress={onCancel}
                   accessibilityRole="button"
-                  accessibilityLabel={isCourier ? 'Отменить доставку' : 'Отменить поездку'}
+                  accessibilityLabel={isCourier ? t("Отменить доставку") : t("Отменить поездку")}
                 >
                   <Ionicons name="close-outline" size={20} color={colors.dangerTextStrong} />
-                  <Text style={styles.secondaryButtonText}>Отменить</Text>
+                  <Text style={styles.secondaryButtonText}>{t("Отменить")}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -220,41 +221,41 @@ function rideHeadline(status: string, etaMinutes: number | null, car?: any) {
     // the icon and in the card below, so the headline names make and model.
     const carLabel = [car?.make, car?.model].filter(Boolean).join(' ');
     return carLabel
-      ? `${carLabel} будет через ~${etaMinutes ?? 3} мин`
-      : `Водитель будет через ~${etaMinutes ?? 3} мин`;
+      ? t("{0} будет через ~{1} мин", [carLabel, etaMinutes ?? 3])
+      : t("Водитель будет через ~{0} мин", [etaMinutes ?? 3]);
   }
   if (status === 'DRIVER_ARRIVED') {
-    return 'Водитель уже на месте';
+    return t("Водитель уже на месте");
   }
   if (status === 'IN_PROGRESS') {
-    return 'Вы в пути';
+    return t("Вы в пути");
   }
   if (status === 'COMPLETED') {
-    return 'Поездка завершена';
+    return t("Поездка завершена");
   }
   if (status === 'CANCELED') {
-    return 'Заказ отменён';
+    return t("Заказ отменён");
   }
-  return 'Ищем водителя';
+  return t("Ищем водителя");
 }
 
 function courierHeadline(status: string, etaMinutes: number | null) {
   if (status === 'TO_PICKUP') {
-    return `Через ~${etaMinutes ?? 3} мин приедет курьер`;
+    return t("Через ~{0} мин приедет курьер", [etaMinutes ?? 3]);
   }
   if (status === 'COURIER_ARRIVED') {
-    return 'Курьер уже на месте';
+    return t("Курьер уже на месте");
   }
   if (status === 'TO_RECIPIENT') {
-    return 'Курьер в пути к получателю';
+    return t("Курьер в пути к получателю");
   }
   if (status === 'DELIVERED') {
-    return 'Доставка завершена';
+    return t("Доставка завершена");
   }
   if (status === 'CANCELED') {
-    return 'Заказ отменён';
+    return t("Заказ отменён");
   }
-  return 'Ищем курьера';
+  return t("Ищем курьера");
 }
 
 const styles = themed(() => StyleSheet.create({

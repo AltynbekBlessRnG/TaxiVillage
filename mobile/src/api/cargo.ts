@@ -1,22 +1,24 @@
+import { themedList, themed } from '../theme/colors';
 import { apiClient } from './client';
+import { t } from '../i18n';
 
 export type CargoVehicle = 'ANY' | 'PICKUP' | 'GAZELLE' | 'TRUCK';
 export type CargoOrderStatus = 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELED';
 
-export const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = {
-  ANY: 'Любая',
-  PICKUP: 'Легковая, пикап',
-  GAZELLE: 'Газель',
-  TRUCK: 'Грузовик',
-};
+export const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = themed(() => ({
+  ANY: t("Любая"),
+  PICKUP: t("Легковая, пикап"),
+  GAZELLE: t("Газель"),
+  TRUCK: t("Грузовик"),
+}));
 
-export const CARGO_STATUS_LABELS: Record<CargoOrderStatus, string> = {
-  OPEN: 'Ждём предложения водителей',
-  ASSIGNED: 'Водитель едет к вам',
-  IN_PROGRESS: 'Груз в пути',
-  COMPLETED: 'Перевозка завершена',
-  CANCELED: 'Отменено',
-};
+export const CARGO_STATUS_LABELS: Record<CargoOrderStatus, string> = themed(() => ({
+  OPEN: t("Ждём предложения водителей"),
+  ASSIGNED: t("Водитель едет к вам"),
+  IN_PROGRESS: t("Груз в пути"),
+  COMPLETED: t("Перевозка завершена"),
+  CANCELED: t("Отменено"),
+}));
 
 export type CargoDriver = {
   id: string;
@@ -71,25 +73,25 @@ export const tenge = (value: string | number | null | undefined) =>
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)}${NBSP}₸`;
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS = themedList(() => ([t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")]));
 
 /** "Сейчас" or "сегодня в 14:00" / "25 ноя в 09:30". */
 export const cargoWhen = (scheduledAt: string | null) => {
   if (!scheduledAt) {
-    return 'Как можно скорее';
+    return t("Как можно скорее");
   }
   const date = new Date(scheduledAt);
   const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   const today = new Date();
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
-  if (date.toDateString() === today.toDateString()) return `Сегодня в ${time}`;
-  if (date.toDateString() === tomorrow.toDateString()) return `Завтра в ${time}`;
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} в ${time}`;
+  if (date.toDateString() === today.toDateString()) return t("Сегодня в {0}", [time]);
+  if (date.toDateString() === tomorrow.toDateString()) return t("Завтра в {0}", [time]);
+  return t("{0} {1} в {2}", [date.getDate(), MONTHS[date.getMonth()], time]);
 };
 
 export const loadersLabel = (count: number) =>
-  count <= 0 ? 'Без грузчиков' : count === 1 ? '1 грузчик' : `${count} грузчика`;
+  count <= 0 ? t("Без грузчиков") : count === 1 ? t("1 грузчик") : t("{0} грузчика", [count]);
 
 export const apiErrorText = (error: any, fallback: string) => {
   const message = error?.response?.data?.message || error?.message || fallback;

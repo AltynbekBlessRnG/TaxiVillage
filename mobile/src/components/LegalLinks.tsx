@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from './Touchable';
-import { colors, themed } from '../theme/colors';
+import { colors, themed, themedList } from '../theme/colors';
+import { t } from '../i18n';
 
 const legalBaseUrl = (
   process.env.EXPO_PUBLIC_LEGAL_BASE_URL || 'https://taxivillage-docs-xp2f.onrender.com'
 ).replace(/\/+$/, '');
 
-const links = [
-  { label: 'Политика конфиденциальности', url: `${legalBaseUrl}/privacy-policy.html` },
-  { label: 'Условия использования', url: `${legalBaseUrl}/terms.html` },
-  { label: 'Удаление аккаунта', url: `${legalBaseUrl}/delete-account.html` },
-  { label: 'Поддержка', url: `${legalBaseUrl}/support.html` },
-];
+const links = themedList(() => ([
+  { label: t("Политика конфиденциальности"), url: `${legalBaseUrl}/privacy-policy.html` },
+  { label: t("Условия использования"), url: `${legalBaseUrl}/terms.html` },
+  { label: t("Удаление аккаунта"), url: `${legalBaseUrl}/delete-account.html` },
+  { label: t("Поддержка"), url: `${legalBaseUrl}/support.html` },
+]));
 
 /** One row, «Помощь и документы», that opens into the four links. */
 export const LegalLinks: React.FC = () => {
@@ -28,8 +29,8 @@ export const LegalLinks: React.FC = () => {
       >
         <Ionicons name="document-text-outline" size={22} color={colors.sheetTextSecondary} />
         <View style={styles.flex}>
-          <Text style={styles.title}>Помощь и документы</Text>
-          <Text style={styles.sub}>Политика, условия, поддержка</Text>
+          <Text style={styles.title}>{t("Помощь и документы")}</Text>
+          <Text style={styles.sub}>{t("Политика, условия, поддержка")}</Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.sheetTextSecondary} />
       </TouchableOpacity>

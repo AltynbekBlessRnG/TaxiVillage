@@ -22,6 +22,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { TouchableOpacity } from './Touchable';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 type SheetContextValue = {
   /** The content's scroll offset: the sheet only follows a pull once this is 0. */
@@ -205,7 +206,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel={`Закрыть: ${title}`}
+          accessibilityLabel={t("Закрыть: {0}", [title])}
         />
       </Animated.View>
       <Animated.View style={[styles.sheet, { height: sheetHeight }, sheetStyle]} accessibilityViewIsModal>
@@ -218,7 +219,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
                   style={styles.roundButton}
                   onPress={onBack}
                   accessibilityRole="button"
-                  accessibilityLabel="Назад"
+                  accessibilityLabel={t("Назад")}
                 >
                   <Ionicons name="chevron-back" size={22} color={colors.text} />
                 </TouchableOpacity>
@@ -230,7 +231,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
                 style={styles.roundButton}
                 onPress={onCloseAll ?? onClose}
                 accessibilityRole="button"
-                accessibilityLabel="Закрыть"
+                accessibilityLabel={t("Закрыть")}
               >
                 <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>

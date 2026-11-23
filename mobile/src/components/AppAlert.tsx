@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 export type AppAlertButton = {
   text: string;
@@ -63,7 +64,7 @@ export function showAlert(
   presenter(request);
 }
 
-const DISMISS_BUTTON: AppAlertButton = { text: 'Понятно' };
+const DISMISS_BUTTON: AppAlertButton = themed(() => ({ text: t("Понятно") }));
 
 export const AlertHost: React.FC = () => {
   const [queue, setQueue] = useState<AppAlertRequest[]>([]);

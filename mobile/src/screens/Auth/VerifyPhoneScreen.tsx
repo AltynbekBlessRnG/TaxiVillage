@@ -19,6 +19,7 @@ import { extractApiError } from '../../utils/apiError';
 import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n';
 
 /** Matches the backend rate limit of 5 resend requests per minute. */
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -55,7 +56,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [resendCooldown]);
 
   const title = useMemo(
-    () => (flow === 'REGISTER' ? 'Подтвердите номер в Telegram' : 'Подтвердите вход в Telegram'),
+    () => (flow === 'REGISTER' ? t("Подтвердите номер в Telegram") : t("Подтвердите вход в Telegram")),
     [flow],
   );
 
@@ -109,12 +110,12 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
 
       if (!silent) {
         setError(
-          'Подтверждение пока не пришло. Откройте бота и нажмите там «Поделиться номером».',
+          t("Подтверждение пока не пришло. Откройте бота и нажмите там «Поделиться номером»."),
         );
       }
     } catch (e: any) {
       if (!silent) {
-        setError(extractApiError(e, 'Не удалось проверить статус подтверждения'));
+        setError(extractApiError(e, t("Не удалось проверить статус подтверждения")));
       }
     } finally {
       if (!silent) {
@@ -175,7 +176,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
       }
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e: any) {
-      setError(extractApiError(e, 'Не удалось отправить запрос снова'));
+      setError(extractApiError(e, t("Не удалось отправить запрос снова")));
     } finally {
       setResending(false);
     }
@@ -189,7 +190,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
-            accessibilityLabel="Назад"
+            accessibilityLabel={t("Назад")}
           >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </TouchableOpacity>
@@ -207,15 +208,15 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.card}>
             <View style={styles.step}>
               <Text style={styles.stepNo}>1</Text>
-              <Text style={styles.stepText}>Откройте Telegram кнопкой ниже</Text>
+              <Text style={styles.stepText}>{t("Откройте Telegram кнопкой ниже")}</Text>
             </View>
             <View style={[styles.step, styles.stepDivider]}>
               <Text style={styles.stepNo}>2</Text>
-              <Text style={styles.stepText}>Нажмите «Поделиться номером»</Text>
+              <Text style={styles.stepText}>{t("Нажмите «Поделиться номером»")}</Text>
             </View>
           </View>
 
-          {localDebugCode ? <Text style={styles.debugText}>Тестовый код: {localDebugCode}</Text> : null}
+          {localDebugCode ? <Text style={styles.debugText}>{t("Тестовый код: {0}", [localDebugCode])}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           {botUrl ? (
@@ -224,7 +225,7 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
               onPress={() => Linking.openURL(botUrl).catch(() => null)}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryButtonText}>Открыть Telegram</Text>
+              <Text style={styles.primaryButtonText}>{t("Открыть Telegram")}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -233,21 +234,21 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
             onPress={handleComplete}
             disabled={submitting || checkingStatus}
             accessibilityRole="button"
-            accessibilityLabel="Проверить подтверждение сейчас"
+            accessibilityLabel={t("Проверить подтверждение сейчас")}
           >
             <ActivityIndicator size="small" color={colors.accent} />
             <Text style={styles.waitingText}>
-              {submitting || checkingStatus ? 'Проверяем…' : 'Ждём подтверждения · проверить'}
+              {submitting || checkingStatus ? t("Проверяем…") : t("Ждём подтверждения · проверить")}
             </Text>
           </TouchableOpacity>
 
           <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0}>
             <Text style={styles.linkText}>
               {resending
-                ? 'Отправляем…'
+                ? t("Отправляем…")
                 : resendCooldown > 0
-                  ? `Отправить ещё раз через ${resendCooldown} с`
-                  : 'Отправить запрос ещё раз'}
+                  ? t("Отправить ещё раз через {0} с", [resendCooldown])
+                  : t("Отправить запрос ещё раз")}
             </Text>
           </Pressable>
 

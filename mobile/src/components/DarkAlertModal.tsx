@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 type Props = {
   visible: boolean;
@@ -23,7 +24,7 @@ export const DarkAlertModal: React.FC<Props> = ({
   visible,
   title,
   message,
-  primaryLabel = 'Понятно',
+  primaryLabel = t("Понятно"),
   secondaryLabel,
   primaryVariant = 'default',
   onPrimary,

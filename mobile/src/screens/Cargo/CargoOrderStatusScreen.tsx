@@ -14,6 +14,7 @@ import { apiErrorText, CARGO_STATUS_LABELS, cargoApi, tenge, type CargoOffer, ty
 import { colors } from '../../theme/colors';
 import { cargoStyles as s } from './cargoStyles';
 import { CargoSummary, driverCarText } from './CargoParts';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CargoOrderStatus'>;
 
@@ -55,18 +56,18 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
 
   const accept = (offer: CargoOffer) => {
     showAlert(
-      `Выбрать за ${tenge(offer.price)}?`,
-      `${offer.driver?.fullName || 'Водитель'} получит ваш номер и приедет. Остальным водителям придёт отказ.`,
+      t("Выбрать за {0}?", [tenge(offer.price)]),
+      t("{0} получит ваш номер и приедет. Остальным водителям придёт отказ.", [offer.driver?.fullName || 'Водитель']),
       [
-        { text: 'Нет', style: 'cancel' },
+        { text: t("Нет"), style: 'cancel' },
         {
-          text: 'Выбрать',
+          text: t("Выбрать"),
           onPress: async () => {
             setBusy(offer.id);
             try {
               setOrder(await cargoApi.accept(orderId, offer.id));
             } catch (error) {
-              showAlert('Не получилось', apiErrorText(error, 'Не удалось выбрать водителя'));
+              showAlert(t("Не получилось"), apiErrorText(error, t("Не удалось выбрать водителя")));
               load();
             } finally {
               setBusy(null);
@@ -78,17 +79,17 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
   };
 
   const cancel = () => {
-    showAlert('Отменить заказ?', 'Водители, которые предложили цену, получат уведомление.', [
-      { text: 'Нет', style: 'cancel' },
+    showAlert(t("Отменить заказ?"), t("Водители, которые предложили цену, получат уведомление."), [
+      { text: t("Нет"), style: 'cancel' },
       {
-        text: 'Отменить',
+        text: t("Отменить"),
         style: 'destructive',
         onPress: async () => {
           setBusy('cancel');
           try {
             setOrder(await cargoApi.cancel(orderId));
           } catch (error) {
-            showAlert('Не получилось', apiErrorText(error, 'Не удалось отменить заказ'));
+            showAlert(t("Не получилось"), apiErrorText(error, t("Не удалось отменить заказ")));
           } finally {
             setBusy(null);
           }
@@ -100,7 +101,7 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
   if (!order) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.accent} title="Грузовое" />
+        <ServiceScreen asSheet loading accentColor={colors.accent} title={t("Грузовое")} />
       </FadeInScreen>
     );
   }
@@ -119,7 +120,7 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
       <ServiceScreen
         asSheet
         accentColor={colors.accent}
-        title="Грузовое"
+        title={t("Грузовое")}
         onBack={() => navigation.navigate('PassengerHome', {})}
         footer={
           canCancel ? (
@@ -129,7 +130,7 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
               disabled={busy === 'cancel'}
               accessibilityRole="button"
             >
-              <Text style={s.ghostText}>{busy === 'cancel' ? 'Отменяем…' : 'Отменить заказ'}</Text>
+              <Text style={s.ghostText}>{busy === 'cancel' ? t("Отменяем…") : t("Отменить заказ")}</Text>
             </TouchableOpacity>
           ) : undefined
         }
@@ -138,13 +139,13 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
           <View style={s.statusRow}>
             <View style={[s.statusDot, { backgroundColor: statusColor }]} />
             <Text style={[s.statusText, { color: statusColor }]}>
-              {order.expired ? 'Никто не откликнулся, заказ закрыт' : CARGO_STATUS_LABELS[order.status]}
+              {order.expired ? t("Никто не откликнулся, заказ закрыт") : CARGO_STATUS_LABELS[order.status]}
             </Text>
           </View>
           <CargoSummary
             order={order}
             price={order.finalPrice}
-            priceLabel={order.finalPrice ? 'Договорились' : 'Ваша цена'}
+            priceLabel={order.finalPrice ? t("Договорились") : t("Ваша цена")}
           />
         </View>
 
@@ -153,10 +154,10 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
             <Avatar name={order.driver.fullName} size={48} />
             <View style={s.flex}>
               <Text style={s.personName} numberOfLines={1}>
-                {order.driver.fullName || 'Водитель'}
+                {order.driver.fullName || t("Водитель")}
               </Text>
               <Text style={s.personSub} numberOfLines={1}>
-                {driverCarText(order.driver) || 'Машина не указана'}
+                {driverCarText(order.driver) || t("Машина не указана")}
               </Text>
               <VerifiedBadge verified={order.driver.documentsVerified} />
             </View>
@@ -164,7 +165,7 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
               <TouchableOpacity
                 onPress={() => Linking.openURL(`tel:${order.driver?.user?.phone}`).catch(() => null)}
                 accessibilityRole="button"
-                accessibilityLabel={`Позвонить водителю ${order.driver.user.phone}`}
+                accessibilityLabel={t("Позвонить водителю {0}", [order.driver.user.phone])}
               >
                 <RoundIcon name="call-outline" accent />
               </TouchableOpacity>
@@ -175,15 +176,14 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
         {order.status === 'OPEN' && !order.expired ? (
           <>
             <Text style={s.sectionLabel}>
-              {offers.length > 0 ? `Предложения водителей: ${offers.length}` : 'Предложения водителей'}
+              {offers.length > 0 ? t("Предложения водителей: {0}", [offers.length]) : t("Предложения водителей")}
             </Text>
             {offers.length === 0 ? (
               <View style={[s.card, s.empty]}>
                 <ActivityIndicator color={colors.accent} />
-                <Text style={s.emptyTitle}>Водители смотрят ваш заказ</Text>
+                <Text style={s.emptyTitle}>{t("Водители смотрят ваш заказ")}</Text>
                 <Text style={[s.hint, { textAlign: 'center' }]}>
-                  Как только кто-то предложит цену, она появится здесь, и придёт уведомление.
-                </Text>
+                  {t("Как только кто-то предложит цену, она появится здесь, и придёт уведомление.")}</Text>
               </View>
             ) : (
               offers.map((offer) => {
@@ -194,10 +194,10 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
                       <Avatar name={offer.driver?.fullName} />
                       <View style={s.flex}>
                         <Text style={s.personName} numberOfLines={1}>
-                          {offer.driver?.fullName || 'Водитель'}
+                          {offer.driver?.fullName || t("Водитель")}
                         </Text>
                         <Text style={s.personSub} numberOfLines={1}>
-                          {driverCarText(offer.driver) || 'Машина не указана'}
+                          {driverCarText(offer.driver) || t("Машина не указана")}
                         </Text>
                         <View style={[s.row, { gap: 6, marginTop: 2 }]}>
                           <Ionicons name="star" size={13} color={colors.highlight} />
@@ -208,7 +208,7 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={s.price}>{tenge(offer.price)}</Text>
                         <Text style={[s.priceSmall, cheaper && { color: colors.successText }]}>
-                          {cheaper ? 'Ваша цена или ниже' : `+${tenge(Number(offer.price) - Number(order.price))}`}
+                          {cheaper ? t("Ваша цена или ниже") : `+${tenge(Number(offer.price) - Number(order.price))}`}
                         </Text>
                       </View>
                     </View>
@@ -218,9 +218,9 @@ export const CargoOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =
                       onPress={() => accept(offer)}
                       disabled={Boolean(busy)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Выбрать водителя за ${tenge(offer.price)}`}
+                      accessibilityLabel={t("Выбрать водителя за {0}", [tenge(offer.price)])}
                     >
-                      <Text style={s.primaryText}>{busy === offer.id ? 'Выбираем…' : 'Выбрать'}</Text>
+                      <Text style={s.primaryText}>{busy === offer.id ? t("Выбираем…") : t("Выбрать")}</Text>
                     </TouchableOpacity>
                   </View>
                 );

@@ -11,9 +11,11 @@ import { becomeDriver, fetchRoles, switchRole, type RolesInfo } from '../../api/
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
 import { ThemePicker } from '../../components/ThemePicker';
+import { LanguagePicker } from '../../components/LanguagePicker';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput } from '../../utils/phone';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PassengerProfile'>;
 
@@ -86,10 +88,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
       if (permission.status !== 'granted') {
         setModal({
           visible: true,
-          title: 'Нужен доступ',
+          title: t("Нужен доступ"),
           message: permission.canAskAgain
-            ? 'Разрешите доступ к галерее, чтобы поставить фото профиля.'
-            : 'Доступ к галерее отключён. Откройте настройки приложения и включите фото и видео.',
+            ? t("Разрешите доступ к галерее, чтобы поставить фото профиля.")
+            : t("Доступ к галерее отключён. Откройте настройки приложения и включите фото и видео."),
         });
         return;
       }
@@ -122,10 +124,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         avatarUrl: response.data?.url || null,
       }));
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить фото';
+      const message = error?.response?.data?.message || t("Не удалось загрузить фото");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -138,10 +140,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
       setSwitchingRole(true);
       await action();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось сменить роль';
+      const message = error?.response?.data?.message || t("Не удалось сменить роль");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -152,11 +154,11 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
   const confirmBecomeDriver = () => {
     setModal({
       visible: true,
-      title: 'Стать водителем?',
+      title: t("Стать водителем?"),
       message:
-        'Профиль пассажира сохранится — переключаться между режимами можно в любой момент. Перед выходом на линию нужно будет заполнить данные об автомобиле.',
-      primaryLabel: 'Стать водителем',
-      secondaryLabel: 'Отмена',
+        t("Профиль пассажира сохранится — переключаться между режимами можно в любой момент. Перед выходом на линию нужно будет заполнить данные об автомобиле."),
+      primaryLabel: t("Стать водителем"),
+      secondaryLabel: t("Отмена"),
       onPrimary: () => runRoleChange(() => becomeDriver(profile.fullName)),
     });
   };
@@ -164,10 +166,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
   const confirmDeleteAccount = () => {
     setModal({
       visible: true,
-      title: 'Удалить аккаунт?',
-      message: 'Аккаунт будет отключен, а личные данные очищены. Войти обратно с этим профилем уже не получится.',
-      primaryLabel: deletingAccount ? 'Удаляем...' : 'Удалить',
-      secondaryLabel: 'Отмена',
+      title: t("Удалить аккаунт?"),
+      message: t("Аккаунт будет отключен, а личные данные очищены. Войти обратно с этим профилем уже не получится."),
+      primaryLabel: deletingAccount ? t("Удаляем...") : t("Удалить"),
+      secondaryLabel: t("Отмена"),
       primaryVariant: 'danger',
       onPrimary: async () => {
         try {
@@ -179,10 +181,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
             routes: [{ name: 'Login' }],
           });
         } catch (error: any) {
-          const message = error?.response?.data?.message || 'Не удалось удалить аккаунт';
+          const message = error?.response?.data?.message || t("Не удалось удалить аккаунт");
           setModal({
             visible: true,
-            title: 'Ошибка',
+            title: t("Ошибка"),
             message: Array.isArray(message) ? message.join(', ') : message,
           });
         } finally {
@@ -201,20 +203,20 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         .slice(0, 2)
         .map((part) => part[0])
         .join('')
-        .toUpperCase() || 'П'
+        .toUpperCase() || t("П")
     );
   }, [profile.fullName, profile.phone]);
 
   const avatarUri = useMemo(() => resolveApiAssetUrl(profile.avatarUrl), [profile.avatarUrl]);
 
   return (
-    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Личный кабинет">
+    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title={t("Личный кабинет")}>
       <View style={[styles.card, styles.person]}>
         <TouchableOpacity
           onPress={() => pickAndUploadAvatar().catch(() => null)}
           activeOpacity={0.88}
           accessibilityRole="button"
-          accessibilityLabel="Изменить фото профиля"
+          accessibilityLabel={t("Изменить фото профиля")}
           accessibilityState={{ busy: uploadingAvatar }}
         >
           <View style={styles.avatar}>
@@ -234,15 +236,15 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
         <View style={styles.flex}>
           <Text style={styles.name} numberOfLines={1}>{profile.fullName}</Text>
-          <Text style={styles.sub}>{profile.phone ? formatPhoneInput(profile.phone) : 'Номер не указан'}</Text>
+          <Text style={styles.sub}>{profile.phone ? formatPhoneInput(profile.phone) : t("Номер не указан")}</Text>
         </View>
       </View>
 
       <View style={[styles.card, styles.row]}>
         <Ionicons name="wallet-outline" size={22} color={colors.sheetTextSecondary} />
         <View style={styles.flex}>
-          <Text style={styles.rowTitle}>Оплата</Text>
-          <Text style={styles.sub}>Наличными</Text>
+          <Text style={styles.rowTitle}>{t("Оплата")}</Text>
+          <Text style={styles.sub}>{t("Наличными")}</Text>
         </View>
       </View>
 
@@ -252,10 +254,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
             <Ionicons name="car-outline" size={24} color={colors.accent} />
             <View style={styles.flex}>
               <Text style={styles.rowTitle}>
-                {roles.availableRoles.includes('DRIVER') ? 'Сейчас вы пассажир' : 'Хотите возить пассажиров?'}
+                {roles.availableRoles.includes('DRIVER') ? t("Сейчас вы пассажир") : t("Хотите возить пассажиров?")}
               </Text>
               <Text style={styles.sub}>
-                {roles.availableRoles.includes('DRIVER') ? 'Есть и профиль водителя' : 'На этом же номере'}
+                {roles.availableRoles.includes('DRIVER') ? t("Есть и профиль водителя") : t("На этом же номере")}
               </Text>
             </View>
           </View>
@@ -271,14 +273,16 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
           >
             <Text style={styles.accentButtonText}>
               {switchingRole
-                ? 'Минуту…'
+                ? t("Минуту…")
                 : roles.availableRoles.includes('DRIVER')
-                  ? 'Перейти в режим водителя'
-                  : 'Стать водителем'}
+                  ? t("Перейти в режим водителя")
+                  : t("Стать водителем")}
             </Text>
           </TouchableOpacity>
         </View>
       ) : null}
+
+      <LanguagePicker />
 
       <ThemePicker />
 
@@ -290,7 +294,7 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         disabled={deletingAccount}
         accessibilityRole="button"
       >
-        <Text style={styles.deleteText}>{deletingAccount ? 'Удаляем аккаунт…' : 'Удалить аккаунт'}</Text>
+        <Text style={styles.deleteText}>{deletingAccount ? t("Удаляем аккаунт…") : t("Удалить аккаунт")}</Text>
       </TouchableOpacity>
 
       <DarkAlertModal
@@ -298,10 +302,10 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
         title={modal.title}
         message={modal.message}
         primaryLabel={
-          modal.primaryLabel || (modal.message.includes('настройки приложения') ? 'Открыть настройки' : undefined)
+          modal.primaryLabel || (modal.message.includes('настройки приложения') ? t("Открыть настройки") : undefined)
         }
         secondaryLabel={
-          modal.secondaryLabel || (modal.message.includes('настройки приложения') ? 'Позже' : undefined)
+          modal.secondaryLabel || (modal.message.includes('настройки приложения') ? t("Позже") : undefined)
         }
         primaryVariant={modal.primaryVariant}
         onPrimary={() => {

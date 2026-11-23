@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -23,7 +24,7 @@ export const ConnectionBanner: React.FC<Props> = ({ visible }) => {
       style={[styles.banner, { paddingTop: Math.max(insets.top, 12) + 6 }]}
       pointerEvents="none"
     >
-      <Text style={styles.text}>Нет соединения. Ждём сеть...</Text>
+      <Text style={styles.text}>{t("Нет соединения. Ждём сеть...")}</Text>
     </View>
   );
 };

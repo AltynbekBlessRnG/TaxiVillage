@@ -14,18 +14,19 @@ import {
   formatTripCar,
   splitIntercityDeparture,
 } from '../../constants/intercity';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { plural } from '../../utils/plural';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityOffers'>;
 
 const SEAT_OPTIONS = ['1', '2', '3', '4'].map((value) => ({ value, label: value }));
-const PRICE_OPTIONS = [
-  { value: '', label: 'Любая цена' },
-  ...['5000', '8000', '10000', '15000', '20000'].map((value) => ({ value, label: `до ${value} ₸` })),
-];
+const PRICE_OPTIONS = themedList(() => ([
+  { value: '', label: t("Любая цена") },
+  ...['5000', '8000', '10000', '15000', '20000'].map((value) => ({ value, label: t("до {0} ₸", [value]) })),
+]));
 
 /** "17 ноября • вт" → "17 ноября": the chip has no room for the weekday. */
 const shortDay = (label: string) => label.split(' •')[0];
@@ -105,12 +106,12 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
         <FilterChip icon="calendar-outline" label={shortDay(dateLabel)} onPress={() => setPicker('date')} />
         <FilterChip
           icon="people-outline"
-          label={`${seats} ${plural(Number(seats), ['место', 'места', 'мест'])}`}
+          label={t("{0} {1}", [seats, plural(Number(seats), ['место', 'места', 'мест'])])}
           onPress={() => setPicker('seats')}
         />
         <FilterChip
           icon="wallet-outline"
-          label={maxPrice ? `до ${maxPrice} ₸` : 'Цена'}
+          label={maxPrice ? t("до {0} ₸", [maxPrice]) : t("Цена")}
           onPress={() => setPicker('price')}
         />
       </View>
@@ -118,10 +119,10 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
       {offers.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="car-outline" size={40} color={colors.sheetTextSecondary} />
-          <Text style={styles.emptyTitle}>На {shortDay(dateLabel)} рейсов нет</Text>
-          <Text style={styles.emptyText}>Оставьте заявку — водители увидят её и позовут.</Text>
+          <Text style={styles.emptyTitle}>{t("На {0} рейсов нет", [shortDay(dateLabel)])}</Text>
+          <Text style={styles.emptyText}>{t("Оставьте заявку — водители увидят её и позовут.")}</Text>
           <TouchableOpacity style={styles.emptyButton} activeOpacity={0.9} onPress={() => navigation.goBack()}>
-            <Text style={styles.emptyButtonText}>Оставить заявку</Text>
+            <Text style={styles.emptyButtonText}>{t("Оставить заявку")}</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -130,7 +131,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
         const free = Number(offer.seatsRemaining ?? offer.seatCapacity ?? 0);
         const total = Number(offer.seatCapacity || free);
         const when = splitIntercityDeparture(offer.departureAt);
-        const driverName = offer.driver?.fullName || offer.driver?.user?.phone || 'Водитель';
+        const driverName = offer.driver?.fullName || offer.driver?.user?.phone || t("Водитель");
         const cancelRecord = formatCancelRecord(offer.driverCancelCount);
         return (
           <TouchableOpacity
@@ -139,15 +140,15 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
             activeOpacity={0.92}
             onPress={() => openBooking(offer)}
             accessibilityRole="button"
-            accessibilityLabel={`${offer.departWhenFull ? 'Как заполнится' : when.time}, ${when.day}, ${Math.round(Number(offer.pricePerSeat || 0))} тенге за место, ${driverName}, свободно ${free}`}
+            accessibilityLabel={t("{0}, {1}, {2} тенге за место, {3}, свободно {4}", [offer.departWhenFull ? 'Как заполнится' : when.time, when.day, Math.round(Number(offer.pricePerSeat || 0)), driverName, free])}
           >
             <View style={styles.topRow}>
               <View style={styles.whenBlock}>
                 <Text style={[styles.timeText, offer.departWhenFull && styles.timeTextLong]}>
-                  {offer.departWhenFull ? 'Как заполнится' : when.time}
+                  {offer.departWhenFull ? t("Как заполнится") : when.time}
                 </Text>
                 <Text style={styles.dayText}>
-                  {offer.departWhenFull ? `не раньше ${when.day}, ${when.time}` : when.day}
+                  {offer.departWhenFull ? t("не раньше {0}, {1}", [when.day, when.time]) : when.day}
                 </Text>
               </View>
               <Text style={styles.priceText}>{Math.round(Number(offer.pricePerSeat || 0))} ₸</Text>
@@ -157,11 +158,11 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
               <Avatar name={offer.driver?.fullName} />
               <View style={styles.driverMeta}>
                 <Text style={styles.driverText} numberOfLines={1}>{driverName}</Text>
-                <Text style={styles.carText} numberOfLines={1}>{formatTripCar(offer) || 'Авто не указано'}</Text>
+                <Text style={styles.carText} numberOfLines={1}>{formatTripCar(offer) || t("Авто не указано")}</Text>
               </View>
               <View style={styles.seatBlock}>
                 <SeatIcons free={free} total={total} />
-                <Text style={styles.seatText}>{free} свободно</Text>
+                <Text style={styles.seatText}>{t("{0} свободно", [free])}</Text>
               </View>
             </View>
 
@@ -170,7 +171,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
                 {offer.womenOnly ? (
                   <View style={styles.note}>
                     <Ionicons name="woman-outline" size={16} color={colors.womenText} />
-                    <Text style={[styles.noteText, { color: colors.womenText }]}>Только женщины</Text>
+                    <Text style={[styles.noteText, { color: colors.womenText }]}>{t("Только женщины")}</Text>
                   </View>
                 ) : null}
                 <VerifiedBadge verified={offer.driver?.documentsVerified} />
@@ -183,7 +184,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
 
       <OptionPickerModal
         visible={picker === 'date'}
-        title="Дата рейса"
+        title={t("Дата рейса")}
         options={dateOptions}
         selectedValue={date}
         onSelect={setDate}
@@ -191,7 +192,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
       />
       <OptionPickerModal
         visible={picker === 'seats'}
-        title="Сколько мест"
+        title={t("Сколько мест")}
         options={SEAT_OPTIONS}
         selectedValue={seats}
         onSelect={setSeats}
@@ -199,7 +200,7 @@ export const IntercityOffersScreen: React.FC<Props> = ({ navigation, route }) =>
       />
       <OptionPickerModal
         visible={picker === 'price'}
-        title="Цена за место"
+        title={t("Цена за место")}
         options={PRICE_OPTIONS}
         selectedValue={maxPrice}
         onSelect={setMaxPrice}

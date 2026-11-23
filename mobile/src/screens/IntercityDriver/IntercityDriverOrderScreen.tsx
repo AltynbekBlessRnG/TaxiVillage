@@ -16,28 +16,29 @@ import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityDriverOrder'>;
 
-const statusLabels: Record<string, string> = {
-  SEARCHING_DRIVER: 'Ищем водителя',
-  CONFIRMED: 'Подтверждено',
-  DRIVER_EN_ROUTE: 'Водитель выехал',
-  BOARDING: 'Посадка',
-  IN_PROGRESS: 'В пути',
-  COMPLETED: 'Завершено',
-  CANCELED: 'Отменено',
-};
+const statusLabels: Record<string, string> = themed(() => ({
+  SEARCHING_DRIVER: t("Ищем водителя"),
+  CONFIRMED: t("Подтверждено"),
+  DRIVER_EN_ROUTE: t("Водитель выехал"),
+  BOARDING: t("Посадка"),
+  IN_PROGRESS: t("В пути"),
+  COMPLETED: t("Завершено"),
+  CANCELED: t("Отменено"),
+}));
 
-const nextStatusMap: Record<string, { status: string; label: string } | null> = {
+const nextStatusMap: Record<string, { status: string; label: string } | null> = themed(() => ({
   SEARCHING_DRIVER: null,
-  CONFIRMED: { status: 'DRIVER_EN_ROUTE', label: 'Выехал к пассажиру' },
-  DRIVER_EN_ROUTE: { status: 'BOARDING', label: 'Пассажир на месте' },
-  BOARDING: { status: 'IN_PROGRESS', label: 'Начать поездку' },
-  IN_PROGRESS: { status: 'COMPLETED', label: 'Завершить поездку' },
+  CONFIRMED: { status: 'DRIVER_EN_ROUTE', label: t("Выехал к пассажиру") },
+  DRIVER_EN_ROUTE: { status: 'BOARDING', label: t("Пассажир на месте") },
+  BOARDING: { status: 'IN_PROGRESS', label: t("Начать поездку") },
+  IN_PROGRESS: { status: 'COMPLETED', label: t("Завершить поездку") },
   COMPLETED: null,
   CANCELED: null,
-};
+}));
 
 
 const statusColor = (status?: string) =>
@@ -66,10 +67,10 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
       const response = await apiClient.get(`/intercity-orders/driver/${route.params.orderId}`);
       setOrder(response.data);
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить заявку';
+      const message = error?.response?.data?.message || t("Не удалось загрузить заявку");
       setModal({
         visible: true,
-        title: 'Межгород',
+        title: t("Межгород"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -129,10 +130,10 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
       });
       await loadOrder();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось обновить статус заявки';
+      const message = error?.response?.data?.message || t("Не удалось обновить статус заявки");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -147,10 +148,10 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
       await apiClient.post(`/intercity-orders/${route.params.orderId}/driver-cancel`);
       navigation.goBack();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось отменить заявку';
+      const message = error?.response?.data?.message || t("Не удалось отменить заявку");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -159,7 +160,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
   };
 
   const when = splitIntercityDeparture(order?.departureAt);
-  const name = order?.passenger?.fullName || order?.passenger?.user?.phone || 'Пассажир';
+  const name = order?.passenger?.fullName || order?.passenger?.user?.phone || t("Пассажир");
   const phone = order?.passenger?.user?.phone;
   const unread = intercityUnreadByThread[`ORDER:${route.params.orderId}`] ?? 0;
   const seats = Number(order?.seats || 1);
@@ -170,7 +171,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
       asSheet
       loading={loading}
       accentColor={colors.accent}
-      title="Заявка"
+      title={t("Заявка")}
       footer={
         canCancel || nextAction ? (
           <View style={styles.footerRow}>
@@ -181,7 +182,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
                 onPress={() => setConfirmCancel(true)}
                 accessibilityRole="button"
               >
-                <Text style={styles.cancelText}>Отменить</Text>
+                <Text style={styles.cancelText}>{t("Отменить")}</Text>
               </TouchableOpacity>
             ) : null}
             {nextAction ? (
@@ -193,7 +194,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
                 }}
                 accessibilityRole="button"
               >
-                <Text style={styles.accentText}>{processing ? 'Минуту…' : nextAction.label}</Text>
+                <Text style={styles.accentText}>{processing ? t("Минуту…") : nextAction.label}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -202,14 +203,14 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
     >
       <View style={styles.card}>
         <Text style={[styles.status, { color: statusColor(order?.status) }]}>
-          ● {statusLabels[order?.status] || 'Межгород'}
+          ● {statusLabels[order?.status] || t("Межгород")}
         </Text>
         <RouteLine from={order?.fromCity || '—'} to={order?.toCity || '—'} fromNote={`${when.time}, ${when.day}`} />
         <View style={styles.facts}>
           <View style={styles.fact}>
             <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />
             <Text style={styles.factText}>
-              {seats} {seats === 1 ? 'место' : seats < 5 ? 'места' : 'мест'}
+              {seats} {seats === 1 ? t("место") : seats < 5 ? t("места") : t("мест")}
             </Text>
           </View>
           {order?.baggage ? (
@@ -249,11 +250,11 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
             navigation.navigate('IntercityChat', {
               threadType: 'ORDER',
               threadId: route.params.orderId,
-              title: 'Чат по заявке',
+              title: t("Чат по заявке"),
             })
           }
           accessibilityRole="button"
-          accessibilityLabel={unread > 0 ? `Чат с пассажиром, новых: ${unread}` : 'Чат с пассажиром'}
+          accessibilityLabel={unread > 0 ? t("Чат с пассажиром, новых: {0}", [unread]) : t("Чат с пассажиром")}
         >
           <RoundIcon name="chatbubble-outline" />
           {unread > 0 ? (
@@ -266,7 +267,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
           <TouchableOpacity
             onPress={() => Linking.openURL(`tel:${phone}`).catch(() => null)}
             accessibilityRole="button"
-            accessibilityLabel={`Позвонить пассажиру ${phone}`}
+            accessibilityLabel={t("Позвонить пассажиру {0}", [phone])}
           >
             <RoundIcon name="call-outline" accent />
           </TouchableOpacity>
@@ -275,10 +276,10 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
 
       <DarkAlertModal
         visible={confirmCancel}
-        title="Отменить заявку?"
-        message="Пассажир увидит, что вы отказались, и заявка снова станет видна другим водителям."
-        primaryLabel="Отменить заявку"
-        secondaryLabel="Не отменять"
+        title={t("Отменить заявку?")}
+        message={t("Пассажир увидит, что вы отказались, и заявка снова станет видна другим водителям.")}
+        primaryLabel={t("Отменить заявку")}
+        secondaryLabel={t("Не отменять")}
         primaryVariant="danger"
         onPrimary={() => {
           cancelOrder().catch(() => null);
@@ -289,7 +290,7 @@ export const IntercityDriverOrderScreen: React.FC<Props> = ({ navigation, route 
         visible={modal.visible}
         title={modal.title}
         message={modal.message}
-        primaryLabel="Понятно"
+        primaryLabel={t("Понятно")}
         onPrimary={() => setModal({ visible: false, title: '', message: '' })}
       />
     </ServiceScreen>

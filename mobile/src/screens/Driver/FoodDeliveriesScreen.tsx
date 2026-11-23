@@ -12,25 +12,26 @@ import { loadAuth } from '../../storage/authStorage';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { RoundIcon, RouteLine, StepProgress, type ProgressStep } from '../../components/Sheet/SheetParts';
 import { showAlert } from '../../components/AppAlert';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodDeliveries'>;
 
-const STEPS: ProgressStep[] = [
-  { icon: 'checkmark', label: 'Принят' },
-  { icon: 'storefront-outline', label: 'В заведении' },
-  { icon: 'bicycle-outline', label: 'Везу' },
-  { icon: 'flag-outline', label: 'Отдал' },
-];
+const STEPS: ProgressStep[] = themedList(() => ([
+  { icon: 'checkmark', label: t("Принят") },
+  { icon: 'storefront-outline', label: t("В заведении") },
+  { icon: 'bicycle-outline', label: t("Везу") },
+  { icon: 'flag-outline', label: t("Отдал") },
+]));
 const STEP_OF: Record<string, number> = { DRIVER_ASSIGNED: 0, AT_MERCHANT: 1, ON_DELIVERY: 2, DELIVERED: 3 };
-const payLabel = (method?: string) => (method === 'KASPI_TRANSFER' ? 'Перевод Kaspi' : 'Наличными');
+const payLabel = (method?: string) => (method === 'KASPI_TRANSFER' ? t("Перевод Kaspi") : t("Наличными"));
 
-const nextStatus: Record<string, { status: string; label: string } | undefined> = {
-  DRIVER_ASSIGNED: { status: 'AT_MERCHANT', label: 'Я в заведении' },
-  AT_MERCHANT: { status: 'ON_DELIVERY', label: 'Заказ забран' },
-  ON_DELIVERY: { status: 'DELIVERED', label: 'Заказ доставлен' },
-};
+const nextStatus: Record<string, { status: string; label: string } | undefined> = themed(() => ({
+  DRIVER_ASSIGNED: { status: 'AT_MERCHANT', label: t("Я в заведении") },
+  AT_MERCHANT: { status: 'ON_DELIVERY', label: t("Заказ забран") },
+  ON_DELIVERY: { status: 'DELIVERED', label: t("Заказ доставлен") },
+}));
 
 export const FoodDeliveriesScreen: React.FC<Props> = () => {
   const [available, setAvailable] = useState<any[]>([]);
@@ -49,7 +50,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
     } catch (error: any) {
       const message = error?.response?.data?.message;
       if (message) {
-        showAlert('Доставка недоступна', Array.isArray(message) ? message.join(', ') : message);
+        showAlert(t("Доставка недоступна"), Array.isArray(message) ? message.join(', ') : message);
       }
     } finally {
       setLoading(false);
@@ -90,8 +91,8 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
       await load();
     } catch (error: any) {
       const message =
-        error?.response?.data?.message || 'Доставку уже забрал другой курьер.';
-      showAlert('Не удалось принять', Array.isArray(message) ? message.join(', ') : message);
+        error?.response?.data?.message || t("Доставку уже забрал другой курьер.");
+      showAlert(t("Не удалось принять"), Array.isArray(message) ? message.join(', ') : message);
       await load();
     } finally {
       setActionLoading(false);
@@ -108,8 +109,8 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
       });
       await load();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось обновить статус.';
-      showAlert('Ошибка', Array.isArray(message) ? message.join(', ') : message);
+      const message = error?.response?.data?.message || t("Не удалось обновить статус.");
+      showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setActionLoading(false);
     }
@@ -138,7 +139,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
       {order.distanceToMerchantKm != null ? (
         <View style={styles.fact}>
           <Ionicons name="navigate-outline" size={17} color={colors.sheetTextSecondary} />
-          <Text style={styles.factText}>{Number(order.distanceToMerchantKm).toFixed(1)} км до заведения</Text>
+          <Text style={styles.factText}>{t("{0} км до заведения", [Number(order.distanceToMerchantKm).toFixed(1)])}</Text>
         </View>
       ) : null}
     </View>
@@ -150,7 +151,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
       asSheet
       loading={loading}
       accentColor={colors.food}
-      title="Доставка еды"
+      title={t("Доставка еды")}
       footer={
         current && nextStatus[current.status] ? (
           <TouchableOpacity
@@ -160,7 +161,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
             accessibilityRole="button"
           >
             <Text style={styles.foodButtonText}>
-              {actionLoading ? 'Обновляем…' : nextStatus[current.status]!.label}
+              {actionLoading ? t("Обновляем…") : nextStatus[current.status]!.label}
             </Text>
           </TouchableOpacity>
         ) : undefined
@@ -171,13 +172,13 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
           <View style={styles.card}>
             <View style={styles.head}>
               <Ionicons name="storefront-outline" size={22} color={colors.foodText} />
-              <Text style={styles.merchant} numberOfLines={1}>{current.merchant?.name || 'Заведение'}</Text>
+              <Text style={styles.merchant} numberOfLines={1}>{current.merchant?.name || t("Заведение")}</Text>
               <Text style={styles.payout}>{Math.round(Number(current.driverPayout || 0))} ₸</Text>
             </View>
             <StepProgress steps={STEPS} current={STEP_OF[current.status] ?? 0} color={colors.food} />
           </View>
           <View style={styles.card}>
-            <RouteLine compact from={current.merchant?.address || 'Адрес уточняется'} to={current.deliveryAddress || '—'} />
+            <RouteLine compact from={current.merchant?.address || t("Адрес уточняется")} to={current.deliveryAddress || '—'} />
             <Facts order={current} />
             <View style={styles.contactRow}>
               <TouchableOpacity
@@ -187,14 +188,14 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
               >
                 <Ionicons name="navigate-outline" size={18} color={colors.text} />
                 <Text style={styles.routeChipText}>
-                  {current.status === 'ON_DELIVERY' ? 'Маршрут к клиенту' : 'Маршрут к заведению'}
+                  {current.status === 'ON_DELIVERY' ? t("Маршрут к клиенту") : t("Маршрут к заведению")}
                 </Text>
               </TouchableOpacity>
               {current.passengerPhoneSnapshot ? (
                 <TouchableOpacity
                   onPress={() => Linking.openURL(`tel:${current.passengerPhoneSnapshot}`).catch(() => null)}
                   accessibilityRole="button"
-                  accessibilityLabel="Позвонить клиенту"
+                  accessibilityLabel={t("Позвонить клиенту")}
                 >
                   <RoundIcon name="call-outline" accent />
                 </TouchableOpacity>
@@ -204,11 +205,11 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
         </>
       ) : (
         <>
-          <Text style={styles.hint}>Сумма за доставку видна до того, как вы примете заказ.</Text>
+          <Text style={styles.hint}>{t("Сумма за доставку видна до того, как вы примете заказ.")}</Text>
           {available.length === 0 ? (
             <View style={[styles.card, styles.empty]}>
               <Ionicons name="restaurant-outline" size={30} color={colors.sheetTextSecondary} />
-              <Text style={styles.emptyText}>Заказов пока нет</Text>
+              <Text style={styles.emptyText}>{t("Заказов пока нет")}</Text>
             </View>
           ) : (
             available.map((order) => (
@@ -218,7 +219,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
                   <Text style={styles.merchant} numberOfLines={1}>{order.merchant?.name}</Text>
                   <Text style={styles.payout}>{Math.round(Number(order.driverPayout || 0))} ₸</Text>
                 </View>
-                <RouteLine compact from={order.merchant?.address || 'Адрес уточняется'} to={order.deliveryAddress || '—'} />
+                <RouteLine compact from={order.merchant?.address || t("Адрес уточняется")} to={order.deliveryAddress || '—'} />
                 <Facts order={order} />
                 <TouchableOpacity
                   style={[styles.foodButton, styles.cardButton, actionLoading && styles.dimmed]}
@@ -226,7 +227,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
                   disabled={actionLoading}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.foodButtonText}>{actionLoading ? 'Принимаем…' : 'Принять доставку'}</Text>
+                  <Text style={styles.foodButtonText}>{actionLoading ? t("Принимаем…") : t("Принять доставку")}</Text>
                 </TouchableOpacity>
               </View>
             ))

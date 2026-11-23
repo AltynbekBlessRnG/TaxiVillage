@@ -10,6 +10,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { useNotificationsInbox } from '../hooks/useNotificationsInbox';
 import type { AppNotificationItem } from '../storage/notificationsInbox';
 import { colors, themed } from '../theme/colors';
+import { t } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 type NotificationFilter = 'ALL' | 'CHAT' | 'ORDERS';
@@ -31,7 +32,7 @@ function getDateSectionLabel(dateValue: string) {
     date.getDate() === now.getDate();
 
   if (isToday) {
-    return 'Сегодня';
+    return t("Сегодня");
   }
 
   return date.toLocaleDateString('ru-RU', {
@@ -165,12 +166,12 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <FadeInScreen>
-      <ServiceScreen asSheet accentColor={colors.accent} title="Уведомления">
+      <ServiceScreen asSheet accentColor={colors.accent} title={t("Уведомления")}>
         <View style={styles.toolbar}>
           {[
-            { key: 'ALL', label: 'Все' },
-            { key: 'CHAT', label: 'Чаты' },
-            { key: 'ORDERS', label: 'Заказы' },
+            { key: 'ALL', label: t("Все") },
+            { key: 'CHAT', label: t("Чаты") },
+            { key: 'ORDERS', label: t("Заказы") },
           ].map((item) => (
             <TouchableOpacity
               key={item.key}
@@ -188,7 +189,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
               style={styles.round}
               onPress={() => void clearRead()}
               accessibilityRole="button"
-              accessibilityLabel="Убрать прочитанные"
+              accessibilityLabel={t("Убрать прочитанные")}
             >
               <Ionicons name="trash-outline" size={20} color={colors.text} />
             </TouchableOpacity>
@@ -198,7 +199,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => void markAllRead()}
             disabled={unreadCount === 0}
             accessibilityRole="button"
-            accessibilityLabel="Прочитать все"
+            accessibilityLabel={t("Прочитать все")}
           >
             <Ionicons name="checkmark-done" size={20} color={colors.text} />
           </TouchableOpacity>
@@ -207,7 +208,7 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         {groups.length === 0 ? (
           <View style={[styles.card, styles.empty]}>
             <Ionicons name="notifications-outline" size={30} color={colors.sheetTextSecondary} />
-            <Text style={styles.emptyText}>Пока пусто</Text>
+            <Text style={styles.emptyText}>{t("Пока пусто")}</Text>
           </View>
         ) : (
           groups.map((group) => (

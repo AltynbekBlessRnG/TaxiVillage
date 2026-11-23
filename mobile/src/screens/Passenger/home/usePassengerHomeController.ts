@@ -7,6 +7,7 @@ import type {
   PassengerSearchMode,
   PassengerStop,
 } from './usePassengerFlowStore';
+import { t } from '../../../i18n';
 
 const hasValidCoordinates = (coords?: PassengerCoordinates | null) =>
   !!coords &&
@@ -107,7 +108,7 @@ export const usePassengerHomeController = ({
 }: UsePassengerHomeControllerParams) => {
   const handleGeocodeAndProceed = useCallback(async () => {
     if (!toAddress) {
-      throw new Error('Введите адрес назначения');
+      throw new Error(t("Введите адрес назначения"));
     }
 
     if (activeService === 'Такси' && fromAddress.trim() && toAddress.trim()) {
@@ -177,12 +178,12 @@ export const usePassengerHomeController = ({
   const handleCreateRide = useCallback(async () => {
     if (activeService === 'Курьер') {
       if (!courierItemDescription.trim()) {
-        throw new Error('Опишите, что нужно доставить.');
+        throw new Error(t("Опишите, что нужно доставить."));
         return;
       }
 
       if (!hasValidCoordinates(fromCoord) || !hasValidCoordinates(toCoord)) {
-        throw new Error('Выберите адреса забора и доставки из подсказок или на карте.');
+        throw new Error(t("Выберите адреса забора и доставки из подсказок или на карте."));
         return;
       }
 
@@ -216,7 +217,7 @@ export const usePassengerHomeController = ({
         if (e instanceof Error && !('response' in e)) {
           throw e;
         }
-        throw new Error(extractResponseMessage(e, 'Не удалось создать заказ доставки'));
+        throw new Error(extractResponseMessage(e, t("Не удалось создать заказ доставки")));
       } finally {
         setLoading(false);
       }
@@ -224,11 +225,11 @@ export const usePassengerHomeController = ({
     }
 
     if (!toAddress) {
-      throw new Error('Укажите адрес назначения');
+      throw new Error(t("Укажите адрес назначения"));
     }
 
     if (!fromAddress.trim()) {
-      throw new Error('Укажите адрес подачи');
+      throw new Error(t("Укажите адрес подачи"));
     }
 
     const hasExactPickup = hasValidCoordinates(fromCoord);
@@ -239,11 +240,11 @@ export const usePassengerHomeController = ({
       toLocationPrecision === 'EXACT' &&
       (!hasExactPickup || !hasExactDropoff)
     ) {
-      throw new Error('Выберите адрес из подсказок Google или укажите точку на карте.');
+      throw new Error(t("Выберите адрес из подсказок Google или укажите точку на карте."));
     }
 
     if (stops.some((stop) => !hasValidCoordinates(stop))) {
-      throw new Error('Один из заездов не содержит корректную точку. Выберите его заново.');
+      throw new Error(t("Один из заездов не содержит корректную точку. Выберите его заново."));
     }
 
     setLoading(true);
@@ -277,7 +278,7 @@ export const usePassengerHomeController = ({
       if (e instanceof Error && !('response' in e)) {
         throw e;
       }
-      throw new Error(extractResponseMessage(e, 'Не удалось создать заказ'));
+      throw new Error(extractResponseMessage(e, t("Не удалось создать заказ")));
     } finally {
       setLoading(false);
     }
@@ -315,7 +316,7 @@ export const usePassengerHomeController = ({
         await apiClient.post(`/rides/${rideId}/price`, { estimatedPrice: nextPrice });
         await refreshActiveRide();
       } catch (e: any) {
-        throw new Error(extractResponseMessage(e, 'Не удалось поднять цену'));
+        throw new Error(extractResponseMessage(e, t("Не удалось поднять цену")));
       }
     },
     [activeRideId, currentRideId, refreshActiveRide],
@@ -331,7 +332,7 @@ export const usePassengerHomeController = ({
         setShowSearchingDetails(false);
         changeState('IDLE');
       } catch (e: any) {
-        throw new Error(extractResponseMessage(e, 'Не удалось отменить заказ'));
+        throw new Error(extractResponseMessage(e, t("Не удалось отменить заказ")));
       } finally {
         setLoading(false);
       }
@@ -355,7 +356,7 @@ export const usePassengerHomeController = ({
       setShowSearchingDetails(false);
       changeState('IDLE');
     } catch (e: any) {
-      throw new Error(extractResponseMessage(e, 'Не удалось отменить заказ'));
+      throw new Error(extractResponseMessage(e, t("Не удалось отменить заказ")));
     } finally {
       setLoading(false);
     }
@@ -386,7 +387,7 @@ export const usePassengerHomeController = ({
 
     if (searchMode === 'stop') {
       if (!hasValidCoordinates({ lat, lng })) {
-        throw new Error('Выберите адрес из подсказок Google или укажите точку на карте.');
+        throw new Error(t("Выберите адрес из подсказок Google или укажите точку на карте."));
       }
       setStops((current) => [...current, { address, lat, lng }]);
       setSearchMode('route');

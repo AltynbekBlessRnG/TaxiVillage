@@ -22,28 +22,29 @@ import { plural } from '../../utils/plural';
 import { formatTripCar, splitIntercityDeparture } from '../../constants/intercity';
 import { loadAuth } from '../../storage/authStorage';
 import { useThreadUnread } from '../../hooks/useThreadUnread';
-import { colors, themed } from '../../theme/colors';
+import { colors, themed, themedList } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IntercityTripStatus'>;
 
 /** Until the car leaves, the passenger can still give the seat back. */
 const CANCELABLE_STATUSES = ['CONFIRMED', 'BOARDING'];
 
-const cancelReasons: Record<string, string> = {
-  PASSENGER: 'Вы отменили бронь. Место снова свободно для других.',
-  DRIVER: 'Водитель снял вашу бронь. Поищите другой рейс на это направление.',
-  TRIP_CANCELED: 'Водитель отменил рейс. Поищите другой рейс на это направление.',
-};
+const cancelReasons: Record<string, string> = themed(() => ({
+  PASSENGER: t("Вы отменили бронь. Место снова свободно для других."),
+  DRIVER: t("Водитель снял вашу бронь. Поищите другой рейс на это направление."),
+  TRIP_CANCELED: t("Водитель отменил рейс. Поищите другой рейс на это направление."),
+}));
 
 const STAGE_KEYS = ['CONFIRMED', 'BOARDING', 'IN_PROGRESS', 'COMPLETED'];
-const TRIP_STEPS: ProgressStep[] = [
-  { icon: 'checkmark', label: 'Бронь' },
-  { icon: 'people-outline', label: 'Посадка' },
-  { icon: 'car-outline', label: 'В пути' },
-  { icon: 'flag-outline', label: 'Приехали' },
-];
+const TRIP_STEPS: ProgressStep[] = themedList(() => ([
+  { icon: 'checkmark', label: t("Бронь") },
+  { icon: 'people-outline', label: t("Посадка") },
+  { icon: 'car-outline', label: t("В пути") },
+  { icon: 'flag-outline', label: t("Приехали") },
+]));
 
 export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }) => {
   const [order, setOrder] = useState<any>(null);
@@ -110,7 +111,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
       const response = await apiClient.post(`/intercity-bookings/${route.params.bookingId}/cancel`);
       setOrder(response.data);
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось отменить бронь';
+      const message = error?.response?.data?.message || t("Не удалось отменить бронь");
       setErrorMessage(Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setCanceling(false);
@@ -121,13 +122,13 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
   if (loading) {
     return (
       <FadeInScreen>
-        <ServiceScreen asSheet loading accentColor={colors.accent} title="Моя поездка" />
+        <ServiceScreen asSheet loading accentColor={colors.accent} title={t("Моя поездка")} />
       </FadeInScreen>
     );
   }
 
   const trip = order?.trip;
-  const driverName = trip?.driver?.fullName || trip?.driver?.user?.phone || 'Водитель';
+  const driverName = trip?.driver?.fullName || trip?.driver?.user?.phone || t("Водитель");
   const driverPhone = trip?.driver?.user?.phone;
   const when = splitIntercityDeparture(trip?.departureAt);
   const stageIndex = Math.max(STAGE_KEYS.indexOf(order?.status), 0);
@@ -140,7 +141,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Моя поездка"
+      title={t("Моя поездка")}
       onBack={() => navigation.navigate('PassengerHome', {})}
       footer={
         canCancel ? (
@@ -151,7 +152,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
             onPress={() => setConfirmVisible(true)}
             accessibilityRole="button"
           >
-            <Text style={styles.ghostButtonText}>{canceling ? 'Отменяем…' : 'Отменить бронь'}</Text>
+            <Text style={styles.ghostButtonText}>{canceling ? t("Отменяем…") : t("Отменить бронь")}</Text>
           </TouchableOpacity>
         ) : undefined
       }
@@ -160,11 +161,11 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
         <RouteLine
           from={trip?.fromCity || '—'}
           to={trip?.toCity || '—'}
-          fromNote={trip?.departWhenFull ? `как заполнится, с ${when.time}` : `${when.time}, ${when.day}`}
+          fromNote={trip?.departWhenFull ? t("как заполнится, с {0}", [when.time]) : `${when.time}, ${when.day}`}
         />
         {order?.pickupAddress ? <PickupLine address={order.pickupAddress} /> : null}
         {order?.status === 'CANCELED' ? (
-          <Text style={styles.canceledText}>{cancelReasons[order?.canceledBy] || 'Бронь отменена.'}</Text>
+          <Text style={styles.canceledText}>{cancelReasons[order?.canceledBy] || t("Бронь отменена.")}</Text>
         ) : (
           <View style={styles.progressWrap}>
             <StepProgress steps={TRIP_STEPS} current={stageIndex} />
@@ -177,7 +178,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
           <Avatar name={trip.driver.fullName} size={48} />
           <View style={styles.flex}>
             <Text style={styles.personName} numberOfLines={1}>{driverName}</Text>
-            <Text style={styles.personSub} numberOfLines={1}>{formatTripCar(trip) || 'Авто не указано'}</Text>
+            <Text style={styles.personSub} numberOfLines={1}>{formatTripCar(trip) || t("Авто не указано")}</Text>
             <VerifiedBadge verified={trip.driver.documentsVerified} />
           </View>
           {/* A cancelled booking has nothing left to discuss with the driver. */}
@@ -188,11 +189,11 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
                   navigation.navigate('IntercityChat', {
                     threadType: 'TRIP',
                     threadId: trip.id,
-                    title: `Рейс ${trip.fromCity} → ${trip.toCity}`,
+                    title: t("Рейс {0} → {1}", [trip.fromCity, trip.toCity]),
                   })
                 }
                 accessibilityRole="button"
-                accessibilityLabel={chatUnread > 0 ? `Чат рейса, новых: ${chatUnread}` : 'Чат рейса'}
+                accessibilityLabel={chatUnread > 0 ? t("Чат рейса, новых: {0}", [chatUnread]) : t("Чат рейса")}
               >
                 <RoundIcon name="chatbubble-outline" />
                 {chatUnread > 0 ? (
@@ -205,7 +206,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
                 <TouchableOpacity
                   onPress={() => Linking.openURL(`tel:${driverPhone}`).catch(() => null)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Позвонить водителю ${driverPhone}`}
+                  accessibilityLabel={t("Позвонить водителю {0}", [driverPhone])}
                 >
                   <RoundIcon name="call-outline" accent />
                 </TouchableOpacity>
@@ -219,7 +220,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
         <View style={styles.seatsInfo}>
           <MaterialCommunityIcons name="car-seat" size={18} color={colors.sheetTextSecondary} />
           <Text style={styles.seatsText}>
-            {seats} {plural(seats, ['место', 'места', 'мест'])}
+            {seats} {plural(seats, [t("место"), t("места"), t("мест")])}
           </Text>
         </View>
         <Text style={styles.sumText}>{Math.round(Number(order?.totalPrice || 0))} ₸</Text>
@@ -227,10 +228,10 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
 
       <DarkAlertModal
         visible={confirmVisible}
-        title="Отменить бронь?"
-        message="Водитель получит уведомление, а ваше место станет свободным для других пассажиров."
-        primaryLabel="Отменить бронь"
-        secondaryLabel="Не отменять"
+        title={t("Отменить бронь?")}
+        message={t("Водитель получит уведомление, а ваше место станет свободным для других пассажиров.")}
+        primaryLabel={t("Отменить бронь")}
+        secondaryLabel={t("Не отменять")}
         primaryVariant="danger"
         onPrimary={() => {
           cancelBooking().catch(() => null);
@@ -239,7 +240,7 @@ export const IntercityTripStatusScreen: React.FC<Props> = ({ navigation, route }
       />
       <DarkAlertModal
         visible={Boolean(errorMessage)}
-        title="Межгород"
+        title={t("Межгород")}
         message={errorMessage || ''}
         onPrimary={() => setErrorMessage(null)}
       />

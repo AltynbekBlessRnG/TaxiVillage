@@ -1,3 +1,5 @@
+import { themedList } from '../theme/colors';
+import { t } from '../i18n';
 // Trips start and end around Usharal, so its own district and the usual
 // destinations come first; the rest of the country follows.
 export const INTERCITY_CITIES = [
@@ -83,7 +85,7 @@ export const INTERCITY_TIME_OPTIONS = [
 
 export const formatIntercityDateTime = (isoLike?: string | null) => {
   if (!isoLike) {
-    return 'Не указано';
+    return t("Не указано");
   }
   const parsed = new Date(isoLike);
   if (Number.isNaN(parsed.getTime())) {
@@ -103,25 +105,25 @@ export const formatIntercityDateTime = (isoLike?: string | null) => {
  */
 export const formatTripDeparture = (isoLike?: string | null, departWhenFull?: boolean) =>
   departWhenFull
-    ? `По заполнению, не раньше ${formatIntercityDateTime(isoLike)}`
+    ? t("По заполнению, не раньше {0}", [formatIntercityDateTime(isoLike)])
     : formatIntercityDateTime(isoLike);
 
 /** "Отмен за 3 месяца: 2", or nothing for a clean record. */
 export const formatCancelRecord = (count?: number | null) => {
   const n = Number(count || 0);
-  return n > 0 ? `Отмен за 3 месяца: ${n}` : null;
+  return n > 0 ? t("Отмен за 3 месяца: {0}", [n]) : null;
 };
 
 export const composeIntercityDepartureAt = (date: string, time: string) => {
   const parsed = new Date(`${date}T${time || '00:00'}`);
   if (Number.isNaN(parsed.getTime())) {
-    throw new Error('Укажите корректные дату и время');
+    throw new Error(t("Укажите корректные дату и время"));
   }
   return parsed.toISOString();
 };
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const MONTHS = themedList(() => ([t("янв"), t("фев"), t("мар"), t("апр"), t("мая"), t("июн"), t("июл"), t("авг"), t("сен"), t("окт"), t("ноя"), t("дек")]));
+const WEEKDAYS = themedList(() => ([t("вс"), t("пн"), t("вт"), t("ср"), t("чт"), t("пт"), t("сб")]));
 
 /** A departure as a big clock time and a short day: "09:00" and "25 ноя, ср". */
 export const splitIntercityDeparture = (isoLike?: string | null) => {

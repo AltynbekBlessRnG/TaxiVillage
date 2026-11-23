@@ -25,6 +25,7 @@ import { searchPlaces } from '../../api/places';
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FavoriteAddresses'>;
 
@@ -124,12 +125,12 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.address.trim()) {
-      showAlert('Ошибка', 'Заполните название и адрес');
+      showAlert(t("Ошибка"), t("Заполните название и адрес"));
       return;
     }
 
     if (!hasValidCoordinates(formData.lat, formData.lng)) {
-      showAlert('Нужна точка', 'Выберите адрес из подсказок Google. Сохранять адрес без координат нельзя.');
+      showAlert(t("Нужна точка"), t("Выберите адрес из подсказок Google. Сохранять адрес без координат нельзя."));
       return;
     }
 
@@ -144,7 +145,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
       resetModal();
       await loadAddresses();
     } catch (error: any) {
-      showAlert('Ошибка', error.response?.data?.message || 'Не удалось сохранить адрес');
+      showAlert(t("Ошибка"), error.response?.data?.message || t("Не удалось сохранить адрес"));
     } finally {
       setLoading(false);
     }
@@ -162,17 +163,17 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleDelete = (address: FavoriteAddress) => {
-    showAlert('Удаление адреса', `Удалить адрес "${address.name}"?`, [
-      { text: 'Отмена', style: 'cancel' },
+    showAlert(t("Удаление адреса"), t("Удалить адрес \"{0}\"?", [address.name]), [
+      { text: t("Отмена"), style: 'cancel' },
       {
-        text: 'Удалить',
+        text: t("Удалить"),
         style: 'destructive',
         onPress: async () => {
           try {
             await apiClient.delete(`/favorite-addresses/${address.id}`);
             await loadAddresses();
           } catch {
-            showAlert('Ошибка', 'Не удалось удалить адрес');
+            showAlert(t("Ошибка"), t("Не удалось удалить адрес"));
           }
         },
       },
@@ -216,7 +217,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
       }));
       setSearchResults([]);
     } catch {
-      showAlert('Ошибка', 'Не удалось получить координаты адреса');
+      showAlert(t("Ошибка"), t("Не удалось получить координаты адреса"));
     } finally {
       setSearchLoading(false);
     }
@@ -229,19 +230,19 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     <ServiceScreen
       asSheet
       accentColor={colors.accent}
-      title="Мои адреса"
+      title={t("Мои адреса")}
       footer={
         <TouchableOpacity style={styles.addFooter} onPress={openModal} accessibilityRole="button">
           <Ionicons name="add" size={22} color={colors.textInverse} />
-          <Text style={styles.addFooterText}>Добавить адрес</Text>
+          <Text style={styles.addFooterText}>{t("Добавить адрес")}</Text>
         </TouchableOpacity>
       }
     >
       {addresses.length === 0 ? (
         <View style={[styles.card, styles.empty]}>
           <Ionicons name="location-outline" size={30} color={colors.sheetTextSecondary} />
-          <Text style={styles.emptyText}>Адресов пока нет</Text>
-          <Text style={styles.emptySubtext}>Дом, работа — чтобы заказывать в одно касание.</Text>
+          <Text style={styles.emptyText}>{t("Адресов пока нет")}</Text>
+          <Text style={styles.emptySubtext}>{t("Дом, работа — чтобы заказывать в одно касание.")}</Text>
         </View>
       ) : (
         <View style={styles.card}>
@@ -251,7 +252,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.rowMain}
                 onPress={() => handleSelectAddress(address)}
                 accessibilityRole="button"
-                accessibilityLabel={`Ехать: ${address.name}, ${address.address}`}
+                accessibilityLabel={t("Ехать: {0}, {1}", [address.name, address.address])}
               >
                 <View style={styles.rowIcon}>
                   <Ionicons name={iconOf(address.name)} size={20} color={colors.text} />
@@ -265,7 +266,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.iconButton}
                 onPress={() => handleEdit(address)}
                 accessibilityRole="button"
-                accessibilityLabel={`Изменить адрес ${address.name}`}
+                accessibilityLabel={t("Изменить адрес {0}", [address.name])}
               >
                 <Ionicons name="pencil-outline" size={18} color={colors.sheetTextSecondary} />
               </TouchableOpacity>
@@ -273,7 +274,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.iconButton}
                 onPress={() => handleDelete(address)}
                 accessibilityRole="button"
-                accessibilityLabel={`Удалить адрес ${address.name}`}
+                accessibilityLabel={t("Удалить адрес {0}", [address.name])}
               >
                 <Ionicons name="trash-outline" size={18} color={colors.sheetTextSecondary} />
               </TouchableOpacity>
@@ -282,7 +283,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       )}
       {addresses.length > 0 ? (
-        <Text style={styles.hint}>Нажмите на адрес, чтобы поехать туда.</Text>
+        <Text style={styles.hint}>{t("Нажмите на адрес, чтобы поехать туда.")}</Text>
       ) : null}
 
       <Modal visible={showModal} transparent animationType="fade" onRequestClose={resetModal}>
@@ -293,30 +294,31 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
             keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
           >
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>{editingAddress ? 'Редактировать адрес' : 'Добавить адрес'}</Text>
-              <Text style={styles.presetLabel}>Быстрый выбор</Text>
+              <Text style={styles.modalTitle}>{editingAddress ? t("Редактировать адрес") : t("Добавить адрес")}</Text>
+              <Text style={styles.presetLabel}>{t("Быстрый выбор")}</Text>
               <View style={styles.presetButtons}>
                 {PRESET_NAMES.map((preset) => (
                   <TouchableOpacity
                     key={preset}
-                    style={[styles.presetButton, formData.name === preset && styles.presetButtonActive]}
-                    onPress={() => setFormData((current) => ({ ...current, name: preset }))}
+                    // The name is the person's own text, saved in their language.
+                    style={[styles.presetButton, formData.name === t(preset) && styles.presetButtonActive]}
+                    onPress={() => setFormData((current) => ({ ...current, name: t(preset) }))}
                   >
-                    <Text style={[styles.presetButtonText, formData.name === preset && styles.presetButtonTextActive]}>{preset}</Text>
+                    <Text style={[styles.presetButtonText, formData.name === t(preset) && styles.presetButtonTextActive]}>{t(preset)}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
               <TextInput
                 style={styles.input}
-                placeholder="Название"
+                placeholder={t("Название")}
                 placeholderTextColor={colors.textTertiary}
                 value={formData.name}
                 onChangeText={(text) => setFormData((current) => ({ ...current, name: text }))}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Найдите адрес через Google"
+                placeholder={t("Найдите адрес через Google")}
                 placeholderTextColor={colors.textTertiary}
                 value={formData.address}
                 onChangeText={handleAddressInputChange}
@@ -325,15 +327,15 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
               <View style={styles.coordinateHint}>
                 <Text style={styles.coordinateHintText}>
                   {hasValidCoordinates(formData.lat, formData.lng)
-                    ? 'Точка выбрана. Адрес можно сохранять.'
-                    : 'Сначала выберите адрес из подсказок ниже.'}
+                    ? t("Точка выбрана. Адрес можно сохранять.")
+                    : t("Сначала выберите адрес из подсказок ниже.")}
                 </Text>
               </View>
 
               {searchLoading ? (
                 <View style={styles.searchLoading}>
                   <ActivityIndicator color={colors.text} size="small" />
-                  <Text style={styles.searchLoadingText}>Ищем адрес...</Text>
+                  <Text style={styles.searchLoadingText}>{t("Ищем адрес...")}</Text>
                 </View>
               ) : null}
 
@@ -358,14 +360,14 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity style={styles.cancelModalButton} onPress={resetModal}>
-                  <Text style={styles.cancelModalButtonText}>Отмена</Text>
+                  <Text style={styles.cancelModalButtonText}>{t("Отмена")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.saveModalButton, loading && styles.saveModalButtonDisabled]}
                   onPress={handleSave}
                   disabled={loading}
                 >
-                  <Text style={styles.saveModalButtonText}>{loading ? 'Сохранение...' : 'Сохранить'}</Text>
+                  <Text style={styles.saveModalButtonText}>{loading ? t("Сохранение...") : t("Сохранить")}</Text>
                 </TouchableOpacity>
               </View>
             </View>

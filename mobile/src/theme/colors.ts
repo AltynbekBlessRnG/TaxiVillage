@@ -219,6 +219,11 @@ export function applyScheme(next: ColorScheme) {
   listeners.forEach((listener) => listener());
 }
 
+/** Rebuilds every themed() value on next use; the language switch uses it too. */
+export function invalidateThemed() {
+  version += 1;
+}
+
 export function subscribeScheme(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -243,6 +248,32 @@ export function themed<T extends object>(build: () => T): T {
   };
   return new Proxy({} as T, {
     get: (_target, key) => (current() as any)[key],
+    has: (_target, key) => key in current(),
+    ownKeys: () => Reflect.ownKeys(current()),
+    getOwnPropertyDescriptor: (_target, key) => {
+      const descriptor = Object.getOwnPropertyDescriptor(current(), key);
+      return descriptor ? { ...descriptor, configurable: true } : undefined;
+    },
+  });
+}
+
+/** themed() for a list: a real array underneath, so Array.isArray and FlatList work. */
+export function themedList<T extends readonly unknown[]>(build: () => T): T {
+  let cache: T | null = null;
+  let builtAt = -1;
+  const current = (): T => {
+    if (builtAt !== version || !cache) {
+      cache = build();
+      builtAt = version;
+    }
+    return cache;
+  };
+  return new Proxy([] as unknown as T, {
+    get: (_target, key) => {
+      const list = current() as any;
+      const value = list[key];
+      return typeof value === 'function' ? value.bind(list) : value;
+    },
     has: (_target, key) => key in current(),
     ownKeys: () => Reflect.ownKeys(current()),
     getOwnPropertyDescriptor: (_target, key) => {

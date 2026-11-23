@@ -20,6 +20,7 @@ import { initializeNotifications } from './src/utils/notifications';
 import './src/location/backgroundTracking';
 import { colors } from './src/theme/colors';
 import { loadThemePreference, useColorScheme } from './src/theme/themePreference';
+import { loadLanguage, useLanguage } from './src/i18n';
 
 // Without a theme the container falls back to DefaultTheme, whose background is
 // rgb(242, 242, 242) — and that near-white shows through for a frame on every
@@ -57,18 +58,21 @@ const linking: LinkingOptions<RootStackParamList> = {
 
 export default function App() {
   const scheme = useColorScheme();
+  const language = useLanguage();
+  // Theme or language: either change rebuilds every screen in place.
+  const look = `${scheme}-${language}`;
   const [themeReady, setThemeReady] = React.useState(false);
   // A theme switch remounts the screens so every style is rebuilt in the new
   // colours; the navigation state is carried over, so nobody loses their place.
   const savedState = React.useRef<NavigationState | undefined>(undefined);
-  const [mountKey, setMountKey] = React.useState(scheme);
-  if (mountKey !== scheme) {
+  const [mountKey, setMountKey] = React.useState(look);
+  if (mountKey !== look) {
     savedState.current = navigationRef.isReady() ? (navigationRef.getRootState() as NavigationState) : undefined;
-    setMountKey(scheme);
+    setMountKey(look);
   }
 
   React.useEffect(() => {
-    loadThemePreference().finally(() => setThemeReady(true));
+    Promise.all([loadThemePreference(), loadLanguage()]).finally(() => setThemeReady(true));
   }, []);
 
   React.useEffect(() => {

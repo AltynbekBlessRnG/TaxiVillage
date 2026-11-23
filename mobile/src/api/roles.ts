@@ -1,6 +1,8 @@
+import { themed } from '../theme/colors';
 import { apiClient, setAuthToken } from './client';
 import { loadAuth, saveAuth } from '../storage/authStorage';
 import { resetRoot } from '../navigation/rootNavigation';
+import { t } from '../i18n';
 
 export type AppRole = 'PASSENGER' | 'DRIVER' | 'MERCHANT' | 'ADMIN';
 
@@ -15,12 +17,12 @@ interface RoleSwitchResponse extends RolesInfo {
   role: AppRole;
 }
 
-export const ROLE_LABELS: Record<AppRole, string> = {
-  PASSENGER: 'Пассажир',
-  DRIVER: 'Водитель',
-  MERCHANT: 'Заведение',
-  ADMIN: 'Администратор',
-};
+export const ROLE_LABELS: Record<AppRole, string> = themed(() => ({
+  PASSENGER: t("Пассажир"),
+  DRIVER: t("Водитель"),
+  MERCHANT: t("Заведение"),
+  ADMIN: t("Администратор"),
+}));
 
 export async function fetchRoles(): Promise<RolesInfo> {
   const { data } = await apiClient.get<RolesInfo>('/auth/roles');
@@ -50,7 +52,7 @@ export async function switchRole(role: AppRole): Promise<AppRole> {
 async function applyRoleSwitch(data: RoleSwitchResponse) {
   const auth = await loadAuth();
   if (!auth) {
-    throw new Error('Сессия не найдена');
+    throw new Error(t("Сессия не найдена"));
   }
 
   await saveAuth({

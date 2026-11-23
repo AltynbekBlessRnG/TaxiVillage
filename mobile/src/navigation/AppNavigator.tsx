@@ -31,7 +31,6 @@ import { IntercityRequestsScreen } from '../screens/IntercityDriver/IntercityReq
 import { IntercityMyTripsScreen } from '../screens/IntercityDriver/IntercityMyTripsScreen';
 import { IntercityDriverOrderScreen } from '../screens/IntercityDriver/IntercityDriverOrderScreen';
 import { RideHistoryScreen } from '../screens/RideHistoryScreen';
-import { CargoHomeScreen } from '../screens/Cargo/CargoHomeScreen';
 import { CargoOrderStatusScreen } from '../screens/Cargo/CargoOrderStatusScreen';
 import { CargoDriverScreen } from '../screens/Cargo/CargoDriverScreen';
 import { ChatScreen } from '../screens/Passenger/ChatScreen';

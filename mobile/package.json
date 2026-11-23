@@ -19,7 +19,8 @@
     "lint:fix": "eslint \"{App.tsx,src/**/*.{ts,tsx}}\" --fix",
     "format": "prettier --write \"{App.tsx,src/**/*.{ts,tsx,js,json}}\"",
     "format:check": "prettier --check \"{App.tsx,src/**/*.{ts,tsx,js,json}}\"",
-    "test": "node -e \"console.log('No automated mobile tests yet')\""
+    "test": "node -e \"console.log('No automated mobile tests yet')\"",
+    "i18n:check": "node scripts/check-i18n.js"
   },
   "dependencies": {
     "@expo/metro-runtime": "~55.0.12",

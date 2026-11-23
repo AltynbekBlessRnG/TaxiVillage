@@ -19,12 +19,14 @@ import { fetchRoles, switchRole, type RolesInfo } from '../../api/roles';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { LegalLinks } from '../../components/LegalLinks';
 import { ThemePicker } from '../../components/ThemePicker';
+import { LanguagePicker } from '../../components/LanguagePicker';
 import { resolveApiAssetUrl } from '../../utils/assets';
 import { showAlert } from '../../components/AppAlert';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { colors, themed } from '../../theme/colors';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { formatPhoneInput } from '../../utils/phone';
+import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverProfile'>;
 
@@ -62,18 +64,18 @@ interface DriverProfileData {
   user?: { phone?: string; avatarUrl?: string | null };
 }
 
-const TRANSPORT_LABELS = {
-  FOOT: 'Пеший',
-  BIKE: 'Байк',
-  CAR: 'Авто',
-} as const;
+const TRANSPORT_LABELS = themed(() => ({
+  FOOT: t("Пеший"),
+  BIKE: t("Байк"),
+  CAR: t("Авто"),
+} as const));
 
 type CargoVehicle = 'PICKUP' | 'GAZELLE' | 'TRUCK';
-const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = {
-  PICKUP: 'Пикап',
-  GAZELLE: 'Газель',
-  TRUCK: 'Грузовик',
-};
+const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = themed(() => ({
+  PICKUP: t("Пикап"),
+  GAZELLE: t("Газель"),
+  TRUCK: t("Грузовик"),
+}));
 
 type DocState = 'approved' | 'pending' | 'missing';
 
@@ -125,7 +127,7 @@ const ServiceCard: React.FC<{
       <View style={styles.serviceCopy}>
         <Text style={styles.serviceTitle}>{title}</Text>
         <Text style={[styles.serviceState, enabled && blockers.length === 0 && styles.serviceStateReady]}>
-          {!enabled ? 'Выключено' : blockers.length === 0 ? 'Всё заполнено' : 'Нужно ещё:'}
+          {!enabled ? t("Выключено") : blockers.length === 0 ? t("Всё заполнено") : t("Нужно ещё:")}
         </Text>
       </View>
       {onToggle ? (
@@ -135,7 +137,7 @@ const ServiceCard: React.FC<{
           <Switch
             value={enabled}
             onValueChange={onToggle}
-            accessibilityLabel={`${title}: ${enabled ? 'включено' : 'выключено'}`}
+            accessibilityLabel={t("{0}: {1}", [title, enabled ? 'включено' : 'выключено'])}
             trackColor={{ false: colors.borderStrong, true: colors.successBorder }}
             thumbColor={colors.white}
           />
@@ -185,8 +187,8 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       setSwitchingRole(true);
       await switchRole('PASSENGER');
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось сменить роль';
-      showAlert('Ошибка', Array.isArray(message) ? message.join(', ') : message);
+      const message = error?.response?.data?.message || t("Не удалось сменить роль");
+      showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setSwitchingRole(false);
     }
@@ -215,42 +217,42 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       return null;
     }
     return state === 'pending'
-      ? { label: `${name}: на проверке у администратора`, waiting: true }
-      : { label: `Загрузите ${name.toLowerCase()}`, onPress: openDocuments };
+      ? { label: t("{0}: на проверке у администратора", [name]), waiting: true }
+      : { label: t("Загрузите {0}", [name.toLowerCase()]), onPress: openDocuments };
   };
-  const carBlocker: Blocker | null = hasCarInfo ? null : { label: 'Добавьте машину', onPress: openCar };
+  const carBlocker: Blocker | null = hasCarInfo ? null : { label: t("Добавьте машину"), onPress: openCar };
   const compact = (items: (Blocker | null)[]) => items.filter(Boolean) as Blocker[];
 
   // Approval and balance gate every service, so they are listed once at the top.
   const accountBlockers = compact([
     profile?.status === 'PENDING'
-      ? { label: 'Администратор ещё не одобрил профиль', waiting: true }
+      ? { label: t("Администратор ещё не одобрил профиль"), waiting: true }
       : null,
     profile?.status === 'REJECTED'
-      ? { label: 'Администратор отклонил профиль. Напишите в поддержку', waiting: true }
+      ? { label: t("Администратор отклонил профиль. Напишите в поддержку"), waiting: true }
       : null,
     Number(profile?.balance || 0) <= 0
-      ? { label: 'Пополните баланс', onPress: () => navigation.navigate('DriverBalance') }
+      ? { label: t("Пополните баланс"), onPress: () => navigation.navigate('DriverBalance') }
       : null,
   ]);
 
   const courierNeedsVehicle = courierTransportType !== 'FOOT';
   const taxiBlockers = compact([
     carBlocker,
-    docBlocker('DRIVER_LICENSE', 'Права'),
-    docBlocker('CAR_REGISTRATION', 'СТС'),
+    docBlocker('DRIVER_LICENSE', t("Права")),
+    docBlocker('CAR_REGISTRATION', t("СТС")),
   ]);
   const courierBlockers = compact([
-    docBlocker('COURIER_ID', 'Удостоверение личности'),
+    docBlocker('COURIER_ID', t("Удостоверение личности")),
     courierNeedsVehicle ? carBlocker : null,
-    courierNeedsVehicle ? docBlocker('DRIVER_LICENSE', 'Права') : null,
-    courierNeedsVehicle ? docBlocker('CAR_REGISTRATION', 'СТС') : null,
+    courierNeedsVehicle ? docBlocker('DRIVER_LICENSE', t("Права")) : null,
+    courierNeedsVehicle ? docBlocker('CAR_REGISTRATION', t("СТС")) : null,
   ]);
   const intercityBlockers = compact([carBlocker]);
 
   const carSummary = hasCarInfo
     ? `${profile?.car?.make} ${profile?.car?.model}, ${profile?.car?.color} • ${profile?.car?.plateNumber}`
-    : 'Машина не добавлена';
+    : t("Машина не добавлена");
   const avatarUri = useMemo(
     () => resolveApiAssetUrl(profile?.user?.avatarUrl),
     [profile?.user?.avatarUrl],
@@ -263,7 +265,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
         .slice(0, 2)
         .map((part) => part[0])
         .join('')
-        .toUpperCase() || 'В',
+        .toUpperCase() || t("В"),
     [profile?.fullName, profile?.user?.phone],
   );
 
@@ -281,7 +283,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       setProfile(data);
       setCourierTransportType(data.courierTransportType || 'FOOT');
     } catch {
-      showAlert('Ошибка', 'Не удалось загрузить профиль водителя');
+      showAlert(t("Ошибка"), t("Не удалось загрузить профиль водителя"));
     } finally {
       setLoading(false);
     }
@@ -293,10 +295,10 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       if (permission.status !== 'granted') {
         setModal({
           visible: true,
-          title: 'Нужен доступ',
+          title: t("Нужен доступ"),
           message: permission.canAskAgain
-            ? 'Разрешите доступ к галерее, чтобы поставить фото профиля.'
-            : 'Доступ к галерее отключён. Откройте настройки приложения и включите фото и видео.',
+            ? t("Разрешите доступ к галерее, чтобы поставить фото профиля.")
+            : t("Доступ к галерее отключён. Откройте настройки приложения и включите фото и видео."),
         });
         return;
       }
@@ -336,10 +338,10 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
           : current,
       );
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Не удалось загрузить фото';
+      const message = error?.response?.data?.message || t("Не удалось загрузить фото");
       setModal({
         visible: true,
-        title: 'Ошибка',
+        title: t("Ошибка"),
         message: Array.isArray(message) ? message.join(', ') : message,
       });
     } finally {
@@ -350,10 +352,10 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
   const confirmDeleteAccount = () => {
     setModal({
       visible: true,
-      title: 'Удалить аккаунт?',
-      message: 'Аккаунт будет отключен, а личные данные очищены. Войти обратно с этим профилем уже не получится.',
-      primaryLabel: deletingAccount ? 'Удаляем...' : 'Удалить',
-      secondaryLabel: 'Отмена',
+      title: t("Удалить аккаунт?"),
+      message: t("Аккаунт будет отключен, а личные данные очищены. Войти обратно с этим профилем уже не получится."),
+      primaryLabel: deletingAccount ? t("Удаляем...") : t("Удалить"),
+      secondaryLabel: t("Отмена"),
       primaryVariant: 'danger',
       onPrimary: async () => {
         try {
@@ -365,10 +367,10 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             routes: [{ name: 'Login' }],
           });
         } catch (error: any) {
-          const message = error?.response?.data?.message || 'Не удалось удалить аккаунт';
+          const message = error?.response?.data?.message || t("Не удалось удалить аккаунт");
           setModal({
             visible: true,
-            title: 'Ошибка',
+            title: t("Ошибка"),
             message: Array.isArray(message) ? message.join(', ') : message,
           });
         } finally {
@@ -387,7 +389,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       await apiClient.post('/cargo-orders/driver/capability', { supportsCargo, cargoVehicle: vehicle });
       await loadProfile(true);
     } catch (e: any) {
-      showAlert('Ошибка', e?.response?.data?.message || 'Не удалось обновить грузовые заказы');
+      showAlert(t("Ошибка"), e?.response?.data?.message || t("Не удалось обновить грузовые заказы"));
     } finally {
       setUpdatingCargo(false);
     }
@@ -399,7 +401,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       await apiClient.post('/drivers/intercity-capability', { supportsIntercity: next });
       await loadProfile(true);
     } catch (e: any) {
-      showAlert('Ошибка', e?.response?.data?.message || 'Не удалось обновить межгород');
+      showAlert(t("Ошибка"), e?.response?.data?.message || t("Не удалось обновить межгород"));
     } finally {
       setUpdatingIntercity(false);
     }
@@ -419,7 +421,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
       await loadProfile(true);
     } catch (e: any) {
       setCourierTransportType(previousTransport);
-      showAlert('Ошибка', e?.response?.data?.message || 'Не удалось обновить курьерский режим');
+      showAlert(t("Ошибка"), e?.response?.data?.message || t("Не удалось обновить курьерский режим"));
     } finally {
       setUpdatingCourier(false);
     }
@@ -428,11 +430,11 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
   const getStatusText = (status: string) => {
     switch (status) {
       case 'APPROVED':
-        return 'Одобрен';
+        return t("Одобрен");
       case 'PENDING':
-        return 'На проверке';
+        return t("На проверке");
       case 'REJECTED':
-        return 'Отклонен';
+        return t("Отклонен");
       default:
         return status;
     }
@@ -453,7 +455,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <FadeInScreen>
-    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title="Мой профиль">
+    <ServiceScreen asSheet loading={loading} accentColor={colors.accent} title={t("Мой профиль")}>
 
           <View style={styles.heroCard}>
             <View style={styles.heroTop}>
@@ -462,7 +464,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
                 onPress={() => pickAndUploadAvatar().catch(() => null)}
                 activeOpacity={0.88}
                 accessibilityRole="button"
-                accessibilityLabel="Изменить фото профиля"
+                accessibilityLabel={t("Изменить фото профиля")}
                 accessibilityState={{ busy: uploadingAvatar }}
               >
                 <View style={styles.avatarCircle}>
@@ -481,7 +483,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
               </TouchableOpacity>
               <View style={styles.heroMain}>
-                <Text style={styles.heroTitle}>{profile?.fullName || 'Водитель'}</Text>
+                <Text style={styles.heroTitle}>{profile?.fullName || t("Водитель")}</Text>
                 <Text style={styles.heroSubtitle}>{profile?.user?.phone ? formatPhoneInput(profile.user.phone) : ''}</Text>
                 <View
                   style={[
@@ -501,23 +503,23 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.statCard}
                 onPress={() => navigation.navigate('DriverBalance')}
                 accessibilityRole="button"
-                accessibilityLabel={`Баланс ${Math.round(Number(profile?.balance || 0))} тенге. Пополнить`}
+                accessibilityLabel={t("Баланс {0} тенге. Пополнить", [Math.round(Number(profile?.balance || 0))])}
               >
                 <Text style={styles.statValue}>{`${Math.round(Number(profile?.balance || 0))} ₸`}</Text>
-                <Text style={styles.statLabel}>Баланс • пополнить ›</Text>
+                <Text style={styles.statLabel}>{t("Баланс • пополнить ›")}</Text>
               </TouchableOpacity>
               <View style={styles.statCard}>
                 <Text style={[styles.statValue, { color: colors.warningText }]}>
                   {`${profile?.rating?.toFixed(1) || '5.0'} ★`}
                 </Text>
-                <Text style={styles.statLabel}>Рейтинг</Text>
+                <Text style={styles.statLabel}>{t("Рейтинг")}</Text>
               </View>
             </View>
           </View>
 
           {accountBlockers.length > 0 ? (
             <View style={[styles.section, styles.blockedSection]}>
-              <Text style={styles.sectionTitle}>Пока нельзя выйти на линию</Text>
+              <Text style={styles.sectionTitle}>{t("Пока нельзя выйти на линию")}</Text>
               {accountBlockers.map((blocker) => (
                 <BlockerRow key={blocker.label} blocker={blocker} />
               ))}
@@ -525,20 +527,20 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Где вы работаете</Text>
+            <Text style={styles.sectionTitle}>{t("Где вы работаете")}</Text>
 
             {profile?.supportsTaxi !== false ? (
-              <ServiceCard title="Такси" enabled blockers={taxiBlockers} />
+              <ServiceCard title={t("Такси")} enabled blockers={taxiBlockers} />
             ) : null}
 
             <ServiceCard
-              title="Доставка"
+              title={t("Доставка")}
               enabled={Boolean(profile?.supportsCourier)}
               toggling={updatingCourier}
               onToggle={(next) => saveCourier(next, courierTransportType).catch(() => null)}
               blockers={courierBlockers}
             >
-              <Text style={styles.transportLabel}>На чём доставляете</Text>
+              <Text style={styles.transportLabel}>{t("На чём доставляете")}</Text>
               <View style={styles.transportRow}>
                 {(['FOOT', 'BIKE', 'CAR'] as const).map((type) => {
                   const active = courierTransportType === type;
@@ -565,7 +567,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             </ServiceCard>
 
             <ServiceCard
-              title="Межгород"
+              title={t("Межгород")}
               enabled={Boolean(profile?.supportsIntercity)}
               toggling={updatingIntercity}
               onToggle={(next) => toggleIntercity(next).catch(() => null)}
@@ -573,13 +575,13 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             />
 
             <ServiceCard
-              title="Грузовые"
+              title={t("Грузовые")}
               enabled={Boolean(profile?.supportsCargo)}
               toggling={updatingCargo}
               onToggle={(next) => saveCargo(next, profile?.cargoVehicle || 'GAZELLE').catch(() => null)}
               blockers={intercityBlockers}
             >
-              <Text style={styles.transportLabel}>Какая у вас машина</Text>
+              <Text style={styles.transportLabel}>{t("Какая у вас машина")}</Text>
               <View style={styles.transportRow}>
                 {(['PICKUP', 'GAZELLE', 'TRUCK'] as const).map((type) => {
                   const active = (profile?.cargoVehicle || 'GAZELLE') === type;
@@ -609,14 +611,14 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
           <TouchableOpacity style={styles.linkRow} onPress={openDocuments} accessibilityRole="button">
             <Ionicons name="car-outline" size={22} color={colors.text} />
             <View style={styles.linkRowCopy}>
-              <Text style={styles.linkRowTitle}>Машина и документы</Text>
+              <Text style={styles.linkRowTitle}>{t("Машина и документы")}</Text>
               <Text style={styles.linkRowSubtitle} numberOfLines={2}>
                 {carSummary}
               </Text>
               {profile?.documentsVerified ? (
                 <VerifiedBadge verified />
               ) : (
-                <Text style={styles.linkRowHint}>Загрузите права и СТС для отметки «Документы проверены»</Text>
+                <Text style={styles.linkRowHint}>{t("Загрузите права и СТС для отметки «Документы проверены»")}</Text>
               )}
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
@@ -632,13 +634,15 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
               <Ionicons name="person-outline" size={22} color={colors.text} />
               <View style={styles.linkRowCopy}>
                 <Text style={styles.linkRowTitle}>
-                  {switchingRole ? 'Переключаем...' : 'Перейти в режим пассажира'}
+                  {switchingRole ? t("Переключаем...") : t("Перейти в режим пассажира")}
                 </Text>
-                <Text style={styles.linkRowSubtitle}>Заказывайте такси и еду с этого же аккаунта.</Text>
+                <Text style={styles.linkRowSubtitle}>{t("Заказывайте такси и еду с этого же аккаунта.")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           ) : null}
+
+          <LanguagePicker />
 
           <ThemePicker />
 
@@ -651,7 +655,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
             disabled={deletingAccount}
           >
             <Text style={styles.deleteAccountButtonText}>
-              {deletingAccount ? 'Удаляем аккаунт...' : 'Удалить аккаунт'}
+              {deletingAccount ? t("Удаляем аккаунт...") : t("Удалить аккаунт")}
             </Text>
           </TouchableOpacity>
 
@@ -660,10 +664,10 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
           title={modal.title}
           message={modal.message}
           primaryLabel={
-            modal.primaryLabel || (modal.message.includes('настройки приложения') ? 'Открыть настройки' : undefined)
+            modal.primaryLabel || (modal.message.includes('настройки приложения') ? t("Открыть настройки") : undefined)
           }
           secondaryLabel={
-            modal.secondaryLabel || (modal.message.includes('настройки приложения') ? 'Позже' : undefined)
+            modal.secondaryLabel || (modal.message.includes('настройки приложения') ? t("Позже") : undefined)
           }
           primaryVariant={modal.primaryVariant}
           onPrimary={() => {

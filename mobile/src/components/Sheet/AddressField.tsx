@@ -6,6 +6,7 @@ import { TouchableOpacity } from '../Touchable';
 import { resolveAddressForPoint } from '../../api/places';
 import { usePassengerFlowStore } from '../../screens/Passenger/home/usePassengerFlowStore';
 import { colors, themed } from '../../theme/colors';
+import { t } from '../../i18n';
 
 export type AddressValue = {
   address: string;
@@ -39,7 +40,7 @@ export const AddressField: React.FC<{
   label,
   value,
   onChange,
-  placeholder = 'Улица, дом, ориентир',
+  placeholder = t("Улица, дом, ориентир"),
   color = colors.info,
   onColor = colors.white,
   onLocateDenied,
@@ -87,7 +88,7 @@ export const AddressField: React.FC<{
         }}
         disabled={locating}
         accessibilityRole="button"
-        accessibilityLabel={value.coords ? 'Геопозиция выбрана' : 'Использовать мою геопозицию'}
+        accessibilityLabel={value.coords ? t("Геопозиция выбрана") : t("Использовать мою геопозицию")}
       >
         {locating ? (
           <ActivityIndicator size="small" color={colors.text} />
