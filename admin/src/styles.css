@@ -413,3 +413,53 @@ input[type="checkbox"] {
   gap: 6px;
   font-size: 13px;
 }
+
+/* Launch numbers */
+.stats-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .stats-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat-card-main {
+  border-color: #10B981;
+}
+
+.trend {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #94A3B8;
+}
+
+.trend-up {
+  color: #34D399;
+}
+
+.trend-down {
+  color: #F87171;
+}
+
+.bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.bar {
+  display: inline-block;
+  height: 8px;
+  min-width: 2px;
+  border-radius: 4px;
+  background: #3B82F6;
+}

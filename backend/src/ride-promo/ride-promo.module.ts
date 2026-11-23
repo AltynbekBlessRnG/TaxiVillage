@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { RidePromoController } from './ride-promo.controller';
 import { RidePromoService } from './ride-promo.service';
+import { LaunchMetricsService } from './launch-metrics.service';
 import { HalykEpayClient } from '../payouts/halyk-epay.client';
 import { HalykPayoutsService } from '../payouts/halyk-payouts.service';
 import { HalykPayoutsController } from '../payouts/halyk-payouts.controller';
@@ -12,7 +13,7 @@ import { FortePayoutsController } from '../payouts/forte-payouts.controller';
 
 @Module({
   imports: [AuthModule, NotificationsModule],
-  providers: [RidePromoService, HalykEpayClient, HalykPayoutsService, ForteClient, FortePayoutsService],
+  providers: [RidePromoService, LaunchMetricsService, HalykEpayClient, HalykPayoutsService, ForteClient, FortePayoutsService],
   controllers: [RidePromoController, HalykPayoutsController, FortePayoutsController],
   exports: [RidePromoService],
 })

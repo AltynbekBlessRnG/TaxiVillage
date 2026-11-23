@@ -165,4 +165,40 @@ describe('Launch promos E2E', () => {
     const stillFree = await createTaxiRide(ctx.http, passenger.accessToken);
     expect(stillFree.promoState).toBe('FREE');
   });
+
+  it('shows the office, day by day, who came back and paid without the promo', async () => {
+    const { passenger, driver } = await seed();
+    const admin = await seedVerifiedUserWithAccessToken(ctx.app, {
+      phone: buildPhone((Date.now() % 9000) + 5),
+      role: 'ADMIN',
+      fullName: 'Office',
+    });
+    // Yesterday: a first paid ride. Today: the free one, then a paid one.
+    const first = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
+    await ctx.prisma.ride.update({
+      where: { id: first.id },
+      data: { finishedAt: new Date(Date.now() - 24 * 3600 * 1000) },
+    });
+    await ctx.prisma.driverBonus.updateMany({
+      where: { rideId: first.id },
+      data: { createdAt: new Date(Date.now() - 24 * 3600 * 1000) },
+    });
+    const free = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
+    expect(free.promoState).toBe('FREE_DONE');
+    const paid = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
+    expect(paid.promoState).toBe('PAID_COUNTED');
+
+    const res = await ctx.http.get('/api/admin/ride-promo/daily?days=7').set(authHeader(admin.accessToken));
+    expect(res.status).toBe(200);
+    expect(res.body.days).toHaveLength(7);
+    const [today, yesterday] = res.body.days;
+    expect(today).toMatchObject({ rides: 2, drivers: 1, passengers: 1, newPassengers: 0, returningPaid: 1 });
+    // 500 for the free ride and 200 bonus for each of today's two rides.
+    expect(today.promoSpent).toBe(900);
+    expect(yesterday).toMatchObject({ rides: 1, newPassengers: 1, returningPaid: 0 });
+    expect(res.body.week).toMatchObject({ rides: 3, newPassengers: 1, returningPaid: 1, maxDrivers: 1 });
+
+    const passengerTry = await ctx.http.get('/api/admin/ride-promo/daily').set(authHeader(passenger.accessToken));
+    expect(passengerTry.status).toBe(403);
+  });
 });

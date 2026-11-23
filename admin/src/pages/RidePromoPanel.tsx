@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { AxiosInstance } from 'axios';
+import { LaunchMetrics } from './LaunchMetrics';
 
 interface Settings {
   enabled: boolean;
@@ -230,6 +231,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
 
   return (
     <>
+      <LaunchMetrics client={client} />
       <section className="card">
         <div className="section-heading">
           <div>

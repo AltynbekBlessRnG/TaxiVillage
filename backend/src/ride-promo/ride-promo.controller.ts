@@ -6,12 +6,14 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { HalykPayoutsService } from '../payouts/halyk-payouts.service';
 import { FortePayoutsService } from '../payouts/forte-payouts.service';
+import { LaunchMetricsService } from './launch-metrics.service';
 import { UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
@@ -166,6 +168,7 @@ export class RidePromoController {
     private readonly prisma: PrismaService,
     private readonly halykPayouts: HalykPayoutsService,
     private readonly fortePayouts: FortePayoutsService,
+    private readonly launchMetrics: LaunchMetricsService,
   ) {}
 
   // Not under rides/: RidesController's rides/:id would catch it.
@@ -206,6 +209,13 @@ export class RidePromoController {
   @UseGuards(AdminGuard)
   getAdminOverview() {
     return this.ridePromoService.getAdminOverview();
+  }
+
+  /** Rides, drivers and returning passengers per day, to judge the promo by. */
+  @Get('admin/ride-promo/daily')
+  @UseGuards(AdminGuard)
+  getDailyMetrics(@Query('days') days?: string) {
+    return this.launchMetrics.daily(Number(days) || 14);
   }
 
   @Patch('admin/ride-promo')
