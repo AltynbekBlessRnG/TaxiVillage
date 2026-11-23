@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -37,7 +38,11 @@ function routeAfterAuth(role: string) {
 }
 
 export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { flow, sessionId, phone, telegramBotUrl, debugCode } = route.params;
+  const { flow, sessionId, phone, telegramBotUrl, debugCode, sms } = route.params;
+  // SMS first when the server sent one; Telegram is the way out if it never comes.
+  const [smsMode, setSmsMode] = useState(sms === true);
+  const [code, setCode] = useState('');
+  const codeRef = useRef<TextInput>(null);
   const [botUrl, setBotUrl] = useState<string | null>(telegramBotUrl);
   const [localDebugCode, setLocalDebugCode] = useState<string | undefined>(debugCode);
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +61,13 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [resendCooldown]);
 
   const title = useMemo(
-    () => (flow === 'REGISTER' ? t("Подтвердите номер в Telegram") : t("Подтвердите вход в Telegram")),
-    [flow],
+    () =>
+      smsMode
+        ? t("Введите код из SMS")
+        : flow === 'REGISTER'
+          ? t("Подтвердите номер в Telegram")
+          : t("Подтвердите вход в Telegram"),
+    [flow, smsMode],
   );
 
   const completePath = flow === 'REGISTER' ? '/auth/register/complete' : '/auth/login/complete';
@@ -157,6 +167,32 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
     };
   }, [sessionId, finishAuth]);
 
+  const submitCode = async (value: string) => {
+    if (value.length !== 6 || submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const response = await apiClient.post('/auth/verify-code', { sessionId, code: value });
+      await finishAuth(response.data.verificationToken);
+    } catch (e: any) {
+      setError(extractApiError(e, t("Не удалось проверить код")));
+      setCode('');
+      codeRef.current?.focus();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onCodeChange = (text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, 6);
+    setCode(digits);
+    if (digits.length === 6) {
+      void submitCode(digits);
+    }
+  };
+
   const handleComplete = async () => {
     setSubmitting(true);
     setError(null);
@@ -174,6 +210,12 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
       if (response.data?.debugCode) {
         setLocalDebugCode(response.data.debugCode);
       }
+      if (smsMode && response.data?.sms === false) {
+        // No SMS this time (limit or a provider failure): Telegram instead.
+        setSmsMode(false);
+        setError(t("SMS сейчас не отправить. Подтвердите номер через Telegram."));
+      }
+      setCode('');
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e: any) {
       setError(extractApiError(e, t("Не удалось отправить запрос снова")));
@@ -199,59 +241,115 @@ export const VerifyPhoneScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.hero}>
             <View style={styles.tgCircle}>
-              <Ionicons name="paper-plane" size={34} color={colors.accent} />
+              <Ionicons name={smsMode ? 'chatbubble-ellipses' : 'paper-plane'} size={34} color={colors.accent} />
             </View>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.phoneValue}>{formatPhoneInput(phone)}</Text>
           </View>
 
-          <View style={styles.card}>
-            <View style={styles.step}>
-              <Text style={styles.stepNo}>1</Text>
-              <Text style={styles.stepText}>{t("Откройте Telegram кнопкой ниже")}</Text>
+          {smsMode ? (
+            <>
+              <TextInput
+                ref={codeRef}
+                style={styles.codeInput}
+                value={code}
+                onChangeText={onCodeChange}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={6}
+                autoFocus
+                editable={!submitting}
+                placeholder="••••••"
+                placeholderTextColor={colors.textTertiary}
+                accessibilityLabel={t("Код из SMS")}
+              />
+              {localDebugCode ? <Text style={styles.debugText}>{t("Тестовый код: {0}", [localDebugCode])}</Text> : null}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <TouchableOpacity
+                style={[styles.primaryButton, (code.length !== 6 || submitting) && styles.primaryButtonDisabled]}
+                onPress={() => void submitCode(code)}
+                disabled={code.length !== 6 || submitting}
+                accessibilityRole="button"
+              >
+                {submitting ? (
+                  <ActivityIndicator color={colors.onAccent} />
+                ) : (
+                  <Text style={styles.primaryButtonText}>{t("Войти")}</Text>
+                )}
+              </TouchableOpacity>
+              <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0} style={styles.linkRow}>
+                <Text style={styles.linkText}>
+                  {resending
+                    ? t("Отправляем…")
+                    : resendCooldown > 0
+                      ? t("Отправить ещё раз через {0} с", [resendCooldown])
+                      : t("Отправить код ещё раз")}
+                </Text>
+              </Pressable>
+              {botUrl ? (
+                <Pressable
+                  onPress={() => {
+                    setSmsMode(false);
+                    setError(null);
+                  }}
+                  style={styles.linkRow}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.linkText}>{t("Не приходит SMS? Подтвердить через Telegram")}</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : (
+            <>
+            <View style={styles.card}>
+              <View style={styles.step}>
+                <Text style={styles.stepNo}>1</Text>
+                <Text style={styles.stepText}>{t("Откройте Telegram кнопкой ниже")}</Text>
+              </View>
+              <View style={[styles.step, styles.stepDivider]}>
+                <Text style={styles.stepNo}>2</Text>
+                <Text style={styles.stepText}>{t("Нажмите «Поделиться номером»")}</Text>
+              </View>
             </View>
-            <View style={[styles.step, styles.stepDivider]}>
-              <Text style={styles.stepNo}>2</Text>
-              <Text style={styles.stepText}>{t("Нажмите «Поделиться номером»")}</Text>
-            </View>
-          </View>
 
-          {localDebugCode ? <Text style={styles.debugText}>{t("Тестовый код: {0}", [localDebugCode])}</Text> : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+            {localDebugCode ? <Text style={styles.debugText}>{t("Тестовый код: {0}", [localDebugCode])}</Text> : null}
+            {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          {botUrl ? (
+            {botUrl ? (
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={() => Linking.openURL(botUrl).catch(() => null)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.primaryButtonText}>{t("Открыть Telegram")}</Text>
+              </TouchableOpacity>
+            ) : null}
+
             <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={() => Linking.openURL(botUrl).catch(() => null)}
+              style={styles.waitingRow}
+              onPress={handleComplete}
+              disabled={submitting || checkingStatus}
               accessibilityRole="button"
+              accessibilityLabel={t("Проверить подтверждение сейчас")}
             >
-              <Text style={styles.primaryButtonText}>{t("Открыть Telegram")}</Text>
+              <ActivityIndicator size="small" color={colors.accent} />
+              <Text style={styles.waitingText}>
+                {submitting || checkingStatus ? t("Проверяем…") : t("Ждём подтверждения · проверить")}
+              </Text>
             </TouchableOpacity>
-          ) : null}
 
-          <TouchableOpacity
-            style={styles.waitingRow}
-            onPress={handleComplete}
-            disabled={submitting || checkingStatus}
-            accessibilityRole="button"
-            accessibilityLabel={t("Проверить подтверждение сейчас")}
-          >
-            <ActivityIndicator size="small" color={colors.accent} />
-            <Text style={styles.waitingText}>
-              {submitting || checkingStatus ? t("Проверяем…") : t("Ждём подтверждения · проверить")}
-            </Text>
-          </TouchableOpacity>
-
-          <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0}>
-            <Text style={styles.linkText}>
-              {resending
-                ? t("Отправляем…")
-                : resendCooldown > 0
-                  ? t("Отправить ещё раз через {0} с", [resendCooldown])
-                  : t("Отправить запрос ещё раз")}
-            </Text>
-          </Pressable>
-
+            <Pressable onPress={handleResend} disabled={resending || resendCooldown > 0}>
+              <Text style={styles.linkText}>
+                {resending
+                  ? t("Отправляем…")
+                  : resendCooldown > 0
+                    ? t("Отправить ещё раз через {0} с", [resendCooldown])
+                    : t("Отправить запрос ещё раз")}
+              </Text>
+            </Pressable>
+            </>
+          )}
           <View style={styles.spacerBottom} />
         </ScrollView>
       </View>
@@ -320,6 +418,20 @@ const styles = themed(() => StyleSheet.create({
     marginTop: 14,
   },
   primaryButtonText: { color: colors.onAccent, fontSize: 17, fontWeight: '900' },
+  primaryButtonDisabled: { opacity: 0.5 },
+  codeInput: {
+    backgroundColor: colors.sheetCard,
+    borderWidth: 1,
+    borderColor: colors.sheetBorder,
+    borderRadius: 20,
+    minHeight: 68,
+    color: colors.text,
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: 10,
+    textAlign: 'center',
+  },
+  linkRow: { minHeight: 44, justifyContent: 'center' },
   waitingRow: {
     flexDirection: 'row',
     alignItems: 'center',

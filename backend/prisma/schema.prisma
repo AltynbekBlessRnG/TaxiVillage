@@ -536,6 +536,20 @@ enum PhoneOtpChannel {
   TELEGRAM
 }
 
+/// Every SMS with a login code we paid for: limits per number, per day, and
+/// the pause before sending again are counted from here.
+model SmsSend {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  phone     String
+  sessionId String?
+  ok        Boolean
+  error     String?
+
+  @@index([phone, createdAt])
+  @@index([createdAt])
+}
+
 enum PhoneOtpPurpose {
   REGISTER
   LOGIN

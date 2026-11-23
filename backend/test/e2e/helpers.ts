@@ -81,6 +81,7 @@ export async function resetDatabase(prisma: PrismaService) {
     prisma.rideStop.deleteMany(),
     prisma.driverBonus.deleteMany(),
     prisma.driverPayoutCard.deleteMany(),
+    prisma.smsSend.deleteMany(),
     prisma.ride.deleteMany(),
     prisma.ridePromoPayout.deleteMany(),
     prisma.ridePromoSettings.deleteMany(),

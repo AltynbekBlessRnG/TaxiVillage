@@ -13,6 +13,8 @@ import { randomInt, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { TelegramOtpService } from './telegram-otp.service';
+import { SmsService } from './sms.service';
+import type { Lang } from '../i18n/translate';
 import { phonesMatch } from './telegram-phone.util';
 
 type PublicRegisterRole = 'PASSENGER' | 'DRIVER' | 'MERCHANT';
@@ -28,6 +30,8 @@ type VerificationSessionResponse = {
   expiresAt: string;
   telegramBotUrl: string | null;
   resendAfterSeconds: number;
+  /** The code went out by SMS: the app asks for it instead of Telegram. */
+  sms?: boolean;
   debugCode?: string;
 };
 
@@ -50,6 +54,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly telegramOtpService: TelegramOtpService,
+    private readonly smsService: SmsService,
   ) {
     this.otpTtlMinutes = Number(this.configService.get('OTP_TTL_MINUTES') || 10);
     this.otpResendSeconds = Number(this.configService.get('OTP_RESEND_SECONDS') || 45);
@@ -148,11 +153,14 @@ export class AuthService {
    * starts a login; an unknown one needs a name first, then starts a sign-up.
    * The two existing complete endpoints finish either session.
    */
-  async startPhoneVerification(input: {
-    phone: string;
-    fullName?: string;
-    role?: PublicRegisterRole;
-  }): Promise<
+  async startPhoneVerification(
+    input: {
+      phone: string;
+      fullName?: string;
+      role?: PublicRegisterRole;
+    },
+    lang: Lang = 'ru',
+  ): Promise<
     | { needsName: true }
     | (VerificationSessionResponse & { flow: 'LOGIN' | 'REGISTER' })
   > {
@@ -171,7 +179,8 @@ export class AuthService {
         purpose: PhoneOtpPurpose.LOGIN,
         payload: { userId: user.id, role: user.role },
       });
-      return { ...this.buildSessionResponse(session), flow: 'LOGIN' };
+      const sms = await this.sendSmsCode(session, lang);
+      return { ...this.buildSessionResponse(session), sms, flow: 'LOGIN' };
     }
 
     const fullName = input.fullName?.trim();
@@ -192,7 +201,8 @@ export class AuthService {
         fullName,
       },
     });
-    return { ...this.buildSessionResponse(session), flow: 'REGISTER' };
+    const sms = await this.sendSmsCode(session, lang);
+    return { ...this.buildSessionResponse(session), sms, flow: 'REGISTER' };
   }
 
   async reviewLogin(phone: string, password: string) {
@@ -220,7 +230,7 @@ export class AuthService {
     return { user: this.toSafeUser(user), ...tokens };
   }
 
-  async resendCode(sessionId: string) {
+  async resendCode(sessionId: string, lang: Lang = 'ru') {
     const session = await this.prisma.phoneOtpSession.findUnique({
       where: { id: sessionId },
     });
@@ -238,7 +248,15 @@ export class AuthService {
       );
     }
 
+    // Check the SMS pause before the code changes, or the code already
+    // sent by SMS would stop working while no new one goes out.
+    const smsWait = await this.smsService.secondsUntilNext(session.phone);
+    if (smsWait > 0) {
+      throw new BadRequestException(`Подождите ${smsWait} сек. перед повторной отправкой кода.`);
+    }
+
     const refreshed = await this.rotateSessionCode(session.id);
+    const sms = await this.sendSmsCode(refreshed, lang);
     if (refreshed.telegramChatId) {
       const delivered = await this.telegramOtpService.requestPhoneContact(
         refreshed.telegramChatId,
@@ -252,7 +270,19 @@ export class AuthService {
       }
     }
 
-    return this.buildSessionResponse(refreshed);
+    return { ...this.buildSessionResponse(refreshed), sms };
+  }
+
+  /** True when the code went out by SMS; false sends the person to Telegram. */
+  private async sendSmsCode(session: { id: string; phone: string; code: string }, lang: Lang) {
+    if (!this.smsService.enabled) return false;
+    const result = await this.smsService.sendCode({
+      phone: session.phone,
+      code: session.code,
+      sessionId: session.id,
+      lang,
+    });
+    return result.sent;
   }
 
   async getVerificationStatus(sessionId: string): Promise<VerificationStatusResponse> {

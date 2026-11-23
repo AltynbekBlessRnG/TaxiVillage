@@ -124,6 +124,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         sessionId: response.data.sessionId,
         phone: e164Phone,
         telegramBotUrl: response.data.telegramBotUrl ?? null,
+        sms: response.data.sms === true,
         debugCode: response.data.debugCode,
       });
     } catch (e: any) {

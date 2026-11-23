@@ -30,6 +30,7 @@ describe('AuthService.startPhoneVerification', () => {
       prisma as any,
       config as any,
       telegram as any,
+      { enabled: false, secondsUntilNext: async () => 0 } as any,
     );
     // Legacy-role migration is out of scope here.
     jest.spyOn(service as any, 'normalizeLegacyUser').mockResolvedValue(existingUser);

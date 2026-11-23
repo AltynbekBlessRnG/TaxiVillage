@@ -1,3 +1,4 @@
+import { parseLang } from '../i18n/translate';
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import {
@@ -168,7 +169,7 @@ export class AuthController {
       limit: 8,
       windowMs: 60_000,
     });
-    return this.authService.startPhoneVerification(dto);
+    return this.authService.startPhoneVerification(dto, parseLang(req.headers['x-lang']));
   }
 
   @Post('review-login')
@@ -206,7 +207,7 @@ export class AuthController {
       limit: 5,
       windowMs: 60_000,
     });
-    return this.authService.resendCode(dto.sessionId);
+    return this.authService.resendCode(dto.sessionId, parseLang(req.headers['x-lang']));
   }
 
   @Post('verification-status')

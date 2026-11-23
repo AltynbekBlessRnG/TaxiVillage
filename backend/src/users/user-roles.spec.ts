@@ -132,7 +132,7 @@ describe('account roles', () => {
     beforeEach(() => {
       jest.clearAllMocks();
       jwtService.sign.mockReturnValue('token');
-      service = new AuthService(usersService, jwtService, {} as any, configService, {} as any);
+      service = new AuthService(usersService, jwtService, {} as any, configService, {} as any, { enabled: false } as any);
     });
 
     it('refuses a role the account has no profile for', async () => {

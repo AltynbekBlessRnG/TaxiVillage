@@ -48,6 +48,8 @@ export type RootStackParamList = {
     sessionId: string;
     phone: string;
     telegramBotUrl: string | null;
+    /** The code went out by SMS; Telegram stays as the fallback. */
+    sms?: boolean;
     debugCode?: string;
   };
   PassengerHome: {

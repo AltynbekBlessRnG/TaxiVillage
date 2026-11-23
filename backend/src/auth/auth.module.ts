@@ -8,6 +8,7 @@ import { AdminGuard } from './admin.guard';
 import { UsersModule } from '../users/users.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TelegramOtpService } from './telegram-otp.service';
+import { SmsService } from './sms.service';
 import { getRequiredEnv } from '../common/required-env';
 
 @Module({
@@ -24,7 +25,7 @@ import { getRequiredEnv } from '../common/required-env';
     UsersModule,
     PrismaModule,
   ],
-  providers: [AuthService, JwtStrategy, AdminGuard, TelegramOtpService],
+  providers: [AuthService, JwtStrategy, AdminGuard, TelegramOtpService, SmsService],
   controllers: [AuthController],
   exports: [AdminGuard, JwtModule],
 })
