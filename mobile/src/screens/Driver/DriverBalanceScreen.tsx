@@ -11,6 +11,7 @@ import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { colors } from '../../theme/colors';
 import { extractNationalDigits, formatPhoneInput } from '../../utils/phone';
 import { FadeInScreen } from '../../components/FadeInScreen';
+import { HalykPayoutSheet, type HalykPayoutResult } from '../../components/Driver/HalykPayoutSheet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverBalance'>;
 
@@ -42,6 +43,8 @@ type PromoPayouts = {
   withdrawal?: {
     min: number;
     pending: { id: string; amount: number; createdAt: string } | null;
+    /** True when the money goes out through Halyk right away, no office. */
+    online?: boolean;
   };
   /** Today's ride bonus; null while the bonus is off. Missing on an older server. */
   bonus?: {
@@ -105,6 +108,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   const [modal, setModal] = useState({ visible: false, title: '', message: '' });
   const [copied, setCopied] = useState<'kaspi' | 'comment' | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [halykOpen, setHalykOpen] = useState(false);
 
   // Copied as plain digits, the way people type a number into a comment.
   const commentDigits = topUpInfo?.transferComment
@@ -150,6 +154,11 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     setWithdrawing(true);
     try {
       const { data } = await apiClient.post('/drivers/promo-payouts/withdraw');
+      if (promo?.withdrawal?.online) {
+        await loadData();
+        setHalykOpen(true);
+        return;
+      }
       setModal({
         visible: true,
         title: 'Заявка отправлена',
@@ -166,6 +175,35 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     } finally {
       setWithdrawing(false);
     }
+  };
+
+  const onHalykDone = (result: HalykPayoutResult | null, declined: boolean) => {
+    setHalykOpen(false);
+    loadData().catch(() => null);
+    // Halyk turned the card down without recording a transfer.
+    if (declined && (!result || result.state === 'NOT_STARTED')) {
+      setModal({
+        visible: true,
+        title: 'Выплата не прошла',
+        message: 'Банк отклонил перевод. Проверьте номер карты или попробуйте другую карту.',
+      });
+      return;
+    }
+    if (!result || result.state === 'NOT_STARTED') {
+      return;
+    }
+    const card = result.cardMask ? ` на карту ${result.cardMask.slice(-4).padStart(8, '•')}` : ' на карту';
+    setModal(
+      result.state === 'PAID'
+        ? { visible: true, title: 'Деньги отправлены', message: `${Math.round(result.amount)} ₸ ушли${card}. Обычно приходят за пару минут.` }
+        : result.state === 'PENDING'
+          ? { visible: true, title: 'Выплата обрабатывается', message: 'Halyk проводит перевод. Придёт уведомление, когда деньги уйдут.' }
+          : {
+              visible: true,
+              title: 'Выплата не прошла',
+              message: `${result.reason ? `${result.reason}. ` : ''}Проверьте карту и попробуйте ещё раз.`,
+            },
+    );
   };
 
   const ready = Boolean(topUpInfo?.canGoOnline);
@@ -211,7 +249,19 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
             <Text style={styles.promoDue}>{Math.round(promo.due)} ₸</Text>
             {promo.withdrawal ? (
               <>
-                {promo.withdrawal.pending ? (
+                {promo.withdrawal.pending && promo.withdrawal.online ? (
+                  <TouchableOpacity
+                    style={styles.withdraw}
+                    onPress={() => setHalykOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Получить ${Math.round(promo.withdrawal.pending.amount)} тенге на карту`}
+                  >
+                    <Ionicons name="card-outline" size={20} color={colors.onAccent} />
+                    <Text style={styles.withdrawText}>
+                      {`Получить ${Math.round(promo.withdrawal.pending.amount)} ₸ на карту`}
+                    </Text>
+                  </TouchableOpacity>
+                ) : promo.withdrawal.pending ? (
                   <View style={styles.pending}>
                     <Ionicons name="time-outline" size={18} color={colors.accentText} />
                     <Text style={styles.pendingText}>
@@ -312,6 +362,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
             .join(' ')}
         </Text>
 
+        <HalykPayoutSheet visible={halykOpen} onDone={onHalykDone} />
         <DarkAlertModal
           visible={modal.visible}
           title={modal.title}

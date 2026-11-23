@@ -31,6 +31,9 @@ import { IntercityRequestsScreen } from '../screens/IntercityDriver/IntercityReq
 import { IntercityMyTripsScreen } from '../screens/IntercityDriver/IntercityMyTripsScreen';
 import { IntercityDriverOrderScreen } from '../screens/IntercityDriver/IntercityDriverOrderScreen';
 import { RideHistoryScreen } from '../screens/RideHistoryScreen';
+import { CargoHomeScreen } from '../screens/Cargo/CargoHomeScreen';
+import { CargoOrderStatusScreen } from '../screens/Cargo/CargoOrderStatusScreen';
+import { CargoDriverScreen } from '../screens/Cargo/CargoDriverScreen';
 import { ChatScreen } from '../screens/Passenger/ChatScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { MessagesScreen } from '../screens/MessagesScreen';
@@ -124,6 +127,9 @@ export type RootStackParamList = {
   IntercityMyTrips: undefined;
   IntercityDriverOrder: { orderId: string };
   RideHistory: undefined;
+  CargoHome: undefined;
+  CargoOrderStatus: { orderId: string };
+  CargoDriver: undefined;
   Notifications: undefined;
   Messages: undefined;
 };
@@ -225,6 +231,8 @@ export const AppNavigator: React.FC = () => {
       <Stack.Screen name="IntercityRequests" component={IntercityRequestsScreen} options={sheetOptions} />
       <Stack.Screen name="IntercityMyTrips" component={IntercityMyTripsScreen} options={sheetOptions} />
       <Stack.Screen name="IntercityDriverOrder" component={IntercityDriverOrderScreen} options={sheetOptions} />
+      <Stack.Screen name="CargoOrderStatus" component={CargoOrderStatusScreen} options={sheetOptions} />
+      <Stack.Screen name="CargoDriver" component={CargoDriverScreen} options={sheetOptions} />
       <Stack.Screen
         name="RideHistory"
         component={RideHistoryScreen}

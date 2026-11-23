@@ -79,6 +79,7 @@ export const DriverSideMenu: React.FC<DriverSideMenuProps> = ({
       { label: 'Мой профиль', icon: 'person-outline', onPress: () => onNavigate('DriverProfile') },
       { label: 'Баланс', icon: 'wallet-outline', onPress: () => onNavigate('DriverBalance') },
       { label: 'История поездок', icon: 'time-outline', onPress: () => onNavigate('RideHistory') },
+      { label: 'Грузовые заказы', icon: 'cube-outline', onPress: () => onNavigate('CargoDriver') },
     ],
     [onNavigate, unreadMessagesCount, unreadNotificationsCount],
   );

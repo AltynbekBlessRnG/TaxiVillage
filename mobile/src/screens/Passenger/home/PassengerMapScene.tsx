@@ -9,7 +9,7 @@ type Props = {
   mapRef: React.RefObject<AppMapRef | null>;
   initialRegion: Region;
   screenState: 'IDLE' | 'SEARCH' | 'MAP_PICK' | 'ORDER_SETUP' | 'SEARCHING';
-  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
+  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
   userLocation?: { lat: number; lng: number } | null;
   nearbyDrivers: Array<{ id: string; lat: number; lng: number; fullName: string }>;
   activeRide?: any;

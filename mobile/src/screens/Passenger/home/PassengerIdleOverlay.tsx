@@ -9,9 +9,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../../theme/colors';
 
-type Service = 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
+type Service = 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
 
-const SERVICES: Service[] = ['Такси', 'Курьер', 'Еда', 'Межгород'];
+const SERVICES: Service[] = ['Такси', 'Курьер', 'Еда', 'Межгород', 'Грузовое'];
 
 /** Emoji render at the vendor's whim and read as stickers next to the UI. */
 const SERVICE_ICONS: Record<Service, keyof typeof Ionicons.glyphMap> = {
@@ -19,6 +19,7 @@ const SERVICE_ICONS: Record<Service, keyof typeof Ionicons.glyphMap> = {
   'Курьер': 'cube',
   'Еда': 'fast-food',
   'Межгород': 'trail-sign',
+  'Грузовое': 'bus',
 };
 
 interface Props {
@@ -264,17 +265,18 @@ const styles = StyleSheet.create({
   activeRideArrow: { color: colors.white, fontSize: 24, fontWeight: '300' },
   bottomAshenBar: {
     position: 'absolute',
-    left: 20,
-    right: 20,
+    left: 8,
+    right: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
-  servicePill: { alignItems: 'center', width: 72 },
+  // Five services share the width: each takes a fifth, the circle stays tappable.
+  servicePill: { alignItems: 'center', flex: 1 },
   serviceCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: 'rgba(24,24,27,0.92)',
     borderWidth: 1,
     borderColor: colors.border,

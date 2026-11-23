@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type PassengerScreenState = 'IDLE' | 'SEARCH' | 'MAP_PICK' | 'ORDER_SETUP' | 'SEARCHING';
-export type PassengerServiceType = 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
+export type PassengerServiceType = 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
 export type PassengerSearchMode = 'route' | 'stop';
 export type PassengerLocationPrecision = 'EXACT' | 'LANDMARK_TEXT';
 export type PassengerMapPickTarget = 'from' | 'to' | 'stop';

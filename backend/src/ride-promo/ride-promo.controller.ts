@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { HalykPayoutsService } from '../payouts/halyk-payouts.service';
 import { UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
@@ -162,6 +163,7 @@ export class RidePromoController {
   constructor(
     private readonly ridePromoService: RidePromoService,
     private readonly prisma: PrismaService,
+    private readonly halykPayouts: HalykPayoutsService,
   ) {}
 
   // Not under rides/: RidesController's rides/:id would catch it.
@@ -182,8 +184,10 @@ export class RidePromoController {
   @Get('drivers/promo-payouts')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.DRIVER)
-  getDriverSummary(@Req() req: any) {
-    return this.ridePromoService.getDriverSummary(req.user.userId);
+  async getDriverSummary(@Req() req: any) {
+    const summary = await this.ridePromoService.getDriverSummary(req.user.userId);
+    // The app offers "to my card now" only when Halyk payouts are switched on.
+    return { ...summary, withdrawal: { ...summary.withdrawal, online: this.halykPayouts.enabled } };
   }
 
   @Post('drivers/promo-payouts/withdraw')
@@ -219,13 +223,15 @@ export class RidePromoController {
 
   @Post('admin/ride-promo/payouts/:id/paid')
   @UseGuards(AdminGuard)
-  markWithdrawalPaid(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+  async markWithdrawalPaid(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    await this.halykPayouts.assertOfficeMayClose(id);
     return this.ridePromoService.markWithdrawalPaid(id, dto.note);
   }
 
   @Post('admin/ride-promo/payouts/:id/reject')
   @UseGuards(AdminGuard)
-  rejectWithdrawal(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+  async rejectWithdrawal(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    await this.halykPayouts.assertOfficeMayClose(id);
     return this.ridePromoService.rejectWithdrawal(id, dto.note);
   }
 

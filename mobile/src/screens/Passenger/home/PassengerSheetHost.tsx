@@ -18,7 +18,7 @@ import { colors } from '../../../theme/colors';
 
 interface Props {
   screenState: PassengerScreenState;
-  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
+  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
   loading: boolean;
   rideQuote: RideQuote | null;
   onRaiseRidePrice: (nextPrice: number) => Promise<void>;

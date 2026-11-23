@@ -78,6 +78,14 @@ function openNotificationTarget(data: Record<string, unknown>) {
     return navigateRoot('DriverHome', undefined);
   }
 
+  // Cargo: the client sees offers and progress, drivers the board.
+  if ((type === 'CARGO_OFFER' || type === 'CARGO_STATUS' || type === 'CARGO_REOPENED') && orderId) {
+    return navigateRoot('CargoOrderStatus', { orderId });
+  }
+  if (type === 'CARGO_NEW' || type === 'CARGO_ASSIGNED' || type === 'CARGO_DECLINED' || type === 'CARGO_CANCELED') {
+    return navigateRoot('CargoDriver', undefined);
+  }
+
   if (type === 'CHAT_MESSAGE' && rideId) {
     return navigateRoot('ChatScreen', { rideId });
   }

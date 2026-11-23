@@ -47,6 +47,7 @@ import { colors } from '../../theme/colors';
 import { RideCompletionModal } from '../../components/RideCompletionModal';
 import { BottomSheetScreen } from '../../components/BottomSheetScreen';
 import { FoodHomeScreen } from './FoodHomeScreen';
+import { CargoHomeScreen } from '../Cargo/CargoHomeScreen';
 import { IntercityHomeScreen } from './IntercityHomeScreen';
 
 const { width } = Dimensions.get('window');
@@ -106,7 +107,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   const [loading, setLoading] = useState(false);
   const [nearbyDrivers, setNearbyDrivers] = useState<Array<{ id: string; lat: number; lng: number; fullName: string }>>([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [serviceSheet, setServiceSheet] = useState<'food' | 'intercity' | null>(null);
+  const [serviceSheet, setServiceSheet] = useState<'food' | 'intercity' | 'cargo' | null>(null);
   // Putting the sheet away is going back to the map, so taxi is selected again.
   const closeServiceSheet = useCallback(() => {
     setServiceSheet(null);
@@ -583,7 +584,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
             !activeCourierOrder &&
             !!userLocation &&
             activeService !== 'Еда' &&
-            activeService !== 'Межгород'
+            activeService !== 'Межгород' &&
+            activeService !== 'Грузовое'
           }
         />
 
@@ -632,6 +634,8 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
               setServiceSheet('food');
             } else if (service === 'Межгород') {
               setServiceSheet('intercity');
+            } else if (service === 'Грузовое') {
+              setServiceSheet('cargo');
             } else if (service === 'Такси') {
               resetCourierDraft();
             }
@@ -820,6 +824,13 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         onClose={closeServiceSheet}
       >
         <IntercityHomeScreen navigation={navigation as any} route={{ key: 'IntercityHome', name: 'IntercityHome' } as any} />
+      </BottomSheetScreen>
+      <BottomSheetScreen
+        visible={serviceSheet === 'cargo'}
+        title="Грузовое"
+        onClose={closeServiceSheet}
+      >
+        <CargoHomeScreen navigation={navigation as any} route={{ key: 'CargoHome', name: 'CargoHome' } as any} />
       </BottomSheetScreen>
 
       {finishedRide ? (

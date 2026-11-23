@@ -51,6 +51,8 @@ interface DriverProfileData {
   supportsIntercity?: boolean;
   driverMode?: 'TAXI' | 'COURIER' | 'INTERCITY';
   courierTransportType?: 'CAR' | 'BIKE' | 'FOOT' | null;
+  supportsCargo?: boolean;
+  cargoVehicle?: CargoVehicle | null;
   car?: Car;
   documents?: Document[];
   documentsVerified?: boolean;
@@ -64,6 +66,13 @@ const TRANSPORT_LABELS = {
   BIKE: 'Байк',
   CAR: 'Авто',
 } as const;
+
+type CargoVehicle = 'PICKUP' | 'GAZELLE' | 'TRUCK';
+const CARGO_VEHICLE_LABELS: Record<CargoVehicle, string> = {
+  PICKUP: 'Легковая, пикап',
+  GAZELLE: 'Газель',
+  TRUCK: 'Грузовик',
+};
 
 type DocState = 'approved' | 'pending' | 'missing';
 
@@ -142,6 +151,7 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [updatingIntercity, setUpdatingIntercity] = useState(false);
+  const [updatingCargo, setUpdatingCargo] = useState(false);
   const [updatingCourier, setUpdatingCourier] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [roles, setRoles] = useState<RolesInfo | null>(null);
@@ -368,6 +378,20 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
     });
   };
 
+  // Turning cargo on without a vehicle picks the most common one here; the
+  // driver changes it with one tap below.
+  const saveCargo = async (supportsCargo: boolean, vehicle: CargoVehicle) => {
+    try {
+      setUpdatingCargo(true);
+      await apiClient.post('/cargo-orders/driver/capability', { supportsCargo, cargoVehicle: vehicle });
+      await loadProfile(true);
+    } catch (e: any) {
+      showAlert('Ошибка', e?.response?.data?.message || 'Не удалось обновить грузовые заказы');
+    } finally {
+      setUpdatingCargo(false);
+    }
+  };
+
   const toggleIntercity = async (next: boolean) => {
     try {
       setUpdatingIntercity(true);
@@ -546,6 +570,39 @@ export const DriverProfileScreen: React.FC<Props> = ({ navigation }) => {
               onToggle={(next) => toggleIntercity(next).catch(() => null)}
               blockers={intercityBlockers}
             />
+
+            <ServiceCard
+              title="Грузовые"
+              enabled={Boolean(profile?.supportsCargo)}
+              toggling={updatingCargo}
+              onToggle={(next) => saveCargo(next, profile?.cargoVehicle || 'GAZELLE').catch(() => null)}
+              blockers={intercityBlockers}
+            >
+              <Text style={styles.transportLabel}>Какая у вас машина</Text>
+              <View style={styles.transportRow}>
+                {(['PICKUP', 'GAZELLE', 'TRUCK'] as const).map((type) => {
+                  const active = (profile?.cargoVehicle || 'GAZELLE') === type;
+                  return (
+                    <TouchableOpacity
+                      key={type}
+                      style={[styles.pillButton, active && styles.pillButtonActive]}
+                      onPress={() => {
+                        if (!active && !updatingCargo) {
+                          saveCargo(true, type).catch(() => null);
+                        }
+                      }}
+                      disabled={updatingCargo}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: active, disabled: updatingCargo }}
+                    >
+                      <Text style={[styles.pillButtonText, active && styles.pillButtonTextActive]}>
+                        {CARGO_VEHICLE_LABELS[type]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ServiceCard>
           </View>
 
           <TouchableOpacity style={styles.linkRow} onPress={openDocuments} accessibilityRole="button">

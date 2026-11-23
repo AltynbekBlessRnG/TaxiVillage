@@ -24,6 +24,7 @@ import { HealthModule } from './health/health.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { GeoModule } from './geo/geo.module';
 import { PlacesModule } from './places/places.module';
+import { CargoOrdersModule } from './cargo-orders/cargo-orders.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { PlacesModule } from './places/places.module';
     IntercityChatModule,
     ModerationModule,
     PlacesModule,
+    CargoOrdersModule,
     GeoModule,
   ],
 })

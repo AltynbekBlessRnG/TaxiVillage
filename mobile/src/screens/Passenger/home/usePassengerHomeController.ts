@@ -23,7 +23,7 @@ const extractResponseMessage = (error: any, fallback: string) => {
 };
 
 interface UsePassengerHomeControllerParams {
-  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород';
+  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
   fromAddress: string;
   toAddress: string;
   fromCoord: PassengerCoordinates | null;

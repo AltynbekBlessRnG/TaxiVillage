@@ -70,6 +70,7 @@ model PassengerProfile {
   intercityOrders IntercityOrder[] @relation("PassengerIntercityOrders")
   intercityBookings IntercityBooking[] @relation("PassengerIntercityBookings")
   favoriteAddresses FavoriteAddress[]
+  cargoOrders CargoOrder[] @relation("PassengerCargoOrders")
 }
 
 /// Профиль водителя
@@ -86,6 +87,9 @@ model DriverProfile {
   supportsIntercity Boolean  @default(false)
   driverMode   DriverMode    @default(TAXI)
   courierTransportType CourierTransportType?
+  /// Takes cargo jobs (bids on them) and with what kind of vehicle.
+  supportsCargo Boolean      @default(false)
+  cargoVehicle CargoVehicle?
 
   lat          Float?
   lng          Float?
@@ -107,6 +111,8 @@ model DriverProfile {
   documents    DriverDocument[]
   promoPayouts RidePromoPayout[]
   bonuses      DriverBonus[]
+  cargoOrders  CargoOrder[]  @relation("DriverCargoOrders")
+  cargoOffers  CargoOffer[]
 }
 
 /// Заведение / merchant profile
@@ -291,6 +297,18 @@ model RidePromoPayout {
   paidAt    DateTime?
   rides     Ride[]
   bonuses   DriverBonus[]
+
+  /// Online payout through Halyk ePay (OCT): the driver enters a card on
+  /// Halyk's own page. invoiceId is ours, 6-15 digits, unique per payout.
+  providerInvoiceId String?  @unique
+  /// When this invoice number was handed out; a Halyk transaction older than
+  /// this is not ours.
+  providerStartedAt DateTime?
+  /// Last state Halyk reported: PENDING, PAID or FAILED.
+  providerStatus    String?
+  providerReason    String?
+  /// Masked receiving card, e.g. 440563...5096, as Halyk returns it.
+  cardMask          String?
 
   @@index([driverId, createdAt])
   @@index([status, createdAt])
@@ -992,4 +1010,89 @@ model Place {
 
   @@index([lat, lng])
   @@index([kind, isActive])
+}
+
+enum CargoVehicle {
+  ANY
+  PICKUP
+  GAZELLE
+  TRUCK
+}
+
+enum CargoOrderStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+}
+
+enum CargoOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+/// Грузоперевозка с торгом: клиент называет цену, водители грузовых машин
+/// предлагают свои, клиент выбирает одного.
+model CargoOrder {
+  id             String           @id @default(cuid())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  passengerId    String
+  passenger      PassengerProfile @relation("PassengerCargoOrders", fields: [passengerId], references: [id])
+  driverId       String?
+  driver         DriverProfile?   @relation("DriverCargoOrders", fields: [driverId], references: [id])
+
+  status         CargoOrderStatus @default(OPEN)
+
+  pickupAddress  String
+  pickupLat      Float?
+  pickupLng      Float?
+  dropoffAddress String
+  dropoffLat     Float?
+  dropoffLng     Float?
+
+  /// What to carry, in the client's words.
+  description    String
+  vehicle        CargoVehicle     @default(ANY)
+  /// How many loaders the client wants; 0 = none.
+  loaders        Int              @default(0)
+  /// Null = as soon as possible.
+  scheduledAt    DateTime?
+  /// The client's price.
+  price          Decimal          @db.Decimal(10, 2)
+  /// The price of the offer the client chose.
+  finalPrice     Decimal?         @db.Decimal(10, 2)
+
+  assignedAt     DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  canceledAt     DateTime?
+
+  offers         CargoOffer[]
+
+  @@index([status, createdAt])
+  @@index([passengerId, createdAt])
+  @@index([driverId, status])
+}
+
+model CargoOffer {
+  id        String           @id @default(cuid())
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  orderId   String
+  order     CargoOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  driverId  String
+  driver    DriverProfile    @relation(fields: [driverId], references: [id])
+
+  price     Decimal          @db.Decimal(10, 2)
+  comment   String?
+  status    CargoOfferStatus @default(PENDING)
+
+  @@unique([orderId, driverId])
+  @@index([driverId, status])
 }
