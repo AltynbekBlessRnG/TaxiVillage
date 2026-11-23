@@ -25,6 +25,7 @@ import { ModerationModule } from './moderation/moderation.module';
 import { GeoModule } from './geo/geo.module';
 import { PlacesModule } from './places/places.module';
 import { CargoOrdersModule } from './cargo-orders/cargo-orders.module';
+import { I18nModule } from './i18n/i18n.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { CargoOrdersModule } from './cargo-orders/cargo-orders.module';
     RedisModule,
     HealthModule,
     PrismaModule,
+    I18nModule,
     AuthModule,
     UsersModule,
     RidesModule,

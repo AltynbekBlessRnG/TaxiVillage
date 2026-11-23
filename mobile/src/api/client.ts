@@ -8,6 +8,7 @@ import { resetNotificationsInbox } from '../storage/notificationsInbox';
 import { stopDriverBackgroundTracking } from '../location/backgroundTracking';
 import { resetRoot } from '../navigation/rootNavigation';
 import { apiClient, BASE_URL } from './instance';
+import { currentLanguage } from '../i18n';
 
 export { apiClient };
 
@@ -24,6 +25,8 @@ let refreshPromise: Promise<RefreshResult> | null = null;
 
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    // The server answers errors in it and sends later pushes in it.
+    config.headers['X-Lang'] = currentLanguage();
     if (config.headers.Authorization) {
       return config;
     }

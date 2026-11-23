@@ -19,6 +19,8 @@ model User {
   phoneVerifiedAt DateTime?
   refreshTokenHash String?
   pushToken String?
+  /// "ru" or "kk": the language of pushes and server messages; the app reports it.
+  language  String   @default("ru")
   avatarUrl String?
   isDeleted Boolean  @default(false)
   deletedAt DateTime?
