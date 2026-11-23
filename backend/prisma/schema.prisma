@@ -113,6 +113,7 @@ model DriverProfile {
   bonuses      DriverBonus[]
   cargoOrders  CargoOrder[]  @relation("DriverCargoOrders")
   cargoOffers  CargoOffer[]
+  payoutCard   DriverPayoutCard?
 }
 
 /// Заведение / merchant profile
@@ -298,8 +299,11 @@ model RidePromoPayout {
   rides     Ride[]
   bonuses   DriverBonus[]
 
-  /// Online payout through Halyk ePay (OCT): the driver enters a card on
-  /// Halyk's own page. invoiceId is ours, 6-15 digits, unique per payout.
+  /// Which online service paid it out: "halyk" (driver types the card on
+  /// Halyk's page each time) or "forte" (to the card bound once). Null for
+  /// payouts the office made by hand.
+  provider          String?
+  /// Our id for the online attempt: Halyk's invoiceID or Forte's tracking_id.
   providerInvoiceId String?  @unique
   /// When this invoice number was handed out; a Halyk transaction older than
   /// this is not ours.
@@ -1095,4 +1099,22 @@ model CargoOffer {
 
   @@unique([orderId, driverId])
   @@index([driverId, status])
+}
+
+/// The card a driver bound once for withdrawals. Only the payment service's
+/// token and the last four digits are kept; the card number never reaches us.
+model DriverPayoutCard {
+  id                  String        @id @default(cuid())
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  driverId            String        @unique
+  driver              DriverProfile @relation(fields: [driverId], references: [id])
+  provider            String
+  /// Set once binding succeeded.
+  token               String?
+  last4               String?
+  brand               String?
+  /// The binding in progress: the service's checkout token to ask about.
+  pendingCheckout     String?
+  pendingStartedAt    DateTime?
 }

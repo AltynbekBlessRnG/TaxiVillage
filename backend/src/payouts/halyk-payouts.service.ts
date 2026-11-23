@@ -73,6 +73,9 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
    */
   async payoutPage(driverUserId: string, baseUrl: string): Promise<string> {
     const payout = await this.pendingPayoutFor(driverUserId);
+    if (payout.provider === 'forte') {
+      throw new ConflictException('Эта заявка выплачивается через ForteBank');
+    }
 
     if (payout.providerInvoiceId) {
       const state = await this.settle(payout.id);
@@ -95,7 +98,13 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
       invoiceId = await this.nextInvoiceId();
       await this.prisma.ridePromoPayout.update({
         where: { id: payout.id },
-        data: { providerInvoiceId: invoiceId, providerStartedAt: new Date(), providerStatus: null, providerReason: null },
+        data: {
+          provider: 'halyk',
+          providerInvoiceId: invoiceId,
+          providerStartedAt: new Date(),
+          providerStatus: null,
+          providerReason: null,
+        },
       });
     }
 
@@ -131,7 +140,7 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException('Driver profile not found');
     }
     const payout = await this.prisma.ridePromoPayout.findFirst({
-      where: { driverId: driver.id, providerInvoiceId: { not: null } },
+      where: { driverId: driver.id, providerInvoiceId: { not: null }, provider: 'halyk' },
       orderBy: { createdAt: 'desc' },
     });
     if (!payout) {
@@ -171,7 +180,7 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
    */
   async assertOfficeMayClose(payoutId: string) {
     const payout = await this.prisma.ridePromoPayout.findUnique({ where: { id: payoutId } });
-    if (!payout?.providerInvoiceId || !this.halyk.enabled) {
+    if (!payout?.providerInvoiceId || payout.provider === 'forte' || !this.halyk.enabled) {
       return;
     }
     const state = await this.settle(payoutId);
@@ -186,7 +195,7 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
   /** Asks Halyk about one payout and records the answer. */
   async settle(payoutId: string): Promise<HalykPayoutState> {
     const payout = await this.prisma.ridePromoPayout.findUnique({ where: { id: payoutId } });
-    if (!payout?.providerInvoiceId) {
+    if (!payout?.providerInvoiceId || payout.provider === 'forte') {
       return { state: 'NOT_FOUND' };
     }
     if (payout.status === PromoPayoutStatus.PAID) {
@@ -229,6 +238,7 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
       where: {
         status: PromoPayoutStatus.REQUESTED,
         providerInvoiceId: { not: null },
+        provider: 'halyk',
         OR: [{ providerStatus: null }, { providerStatus: 'PENDING' }],
       },
       select: { id: true },

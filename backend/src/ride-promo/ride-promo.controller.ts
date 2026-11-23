@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { HalykPayoutsService } from '../payouts/halyk-payouts.service';
+import { FortePayoutsService } from '../payouts/forte-payouts.service';
 import { UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
@@ -164,6 +165,7 @@ export class RidePromoController {
     private readonly ridePromoService: RidePromoService,
     private readonly prisma: PrismaService,
     private readonly halykPayouts: HalykPayoutsService,
+    private readonly fortePayouts: FortePayoutsService,
   ) {}
 
   // Not under rides/: RidesController's rides/:id would catch it.
@@ -186,8 +188,11 @@ export class RidePromoController {
   @Roles(UserRole.DRIVER)
   async getDriverSummary(@Req() req: any) {
     const summary = await this.ridePromoService.getDriverSummary(req.user.userId);
-    // The app offers "to my card now" only when Halyk payouts are switched on.
-    return { ...summary, withdrawal: { ...summary.withdrawal, online: this.halykPayouts.enabled } };
+    // How money leaves, in order of preference: to the card bound once
+    // (ForteBank), through Halyk's page each time, or by the office by hand.
+    const method = this.fortePayouts.enabled ? 'card' : this.halykPayouts.enabled ? 'page' : null;
+    const card = method === 'card' ? await this.fortePayouts.cardFor(req.user.userId) : null;
+    return { ...summary, withdrawal: { ...summary.withdrawal, online: Boolean(method), method, card } };
   }
 
   @Post('drivers/promo-payouts/withdraw')
@@ -225,6 +230,7 @@ export class RidePromoController {
   @UseGuards(AdminGuard)
   async markWithdrawalPaid(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
     await this.halykPayouts.assertOfficeMayClose(id);
+    await this.fortePayouts.assertOfficeMayClose(id);
     return this.ridePromoService.markWithdrawalPaid(id, dto.note);
   }
 
@@ -232,6 +238,7 @@ export class RidePromoController {
   @UseGuards(AdminGuard)
   async rejectWithdrawal(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
     await this.halykPayouts.assertOfficeMayClose(id);
+    await this.fortePayouts.assertOfficeMayClose(id);
     return this.ridePromoService.rejectWithdrawal(id, dto.note);
   }
 

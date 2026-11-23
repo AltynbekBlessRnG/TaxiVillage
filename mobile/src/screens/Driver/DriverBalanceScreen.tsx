@@ -12,6 +12,7 @@ import { colors, themed } from '../../theme/colors';
 import { extractNationalDigits, formatPhoneInput } from '../../utils/phone';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { HalykPayoutSheet, type HalykPayoutResult } from '../../components/Driver/HalykPayoutSheet';
+import { CardBindSheet, type CardBindResult } from '../../components/Driver/CardBindSheet';
 import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriverBalance'>;
@@ -46,6 +47,9 @@ type PromoPayouts = {
     pending: { id: string; amount: number; createdAt: string } | null;
     /** True when the money goes out through Halyk right away, no office. */
     online?: boolean;
+    /** card: to the card bound once (ForteBank); page: Halyk's page each time. */
+    method?: 'card' | 'page' | null;
+    card?: { last4: string | null; brand: string | null } | null;
   };
   /** Today's ride bonus; null while the bonus is off. Missing on an older server. */
   bonus?: {
@@ -105,6 +109,10 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   const [copied, setCopied] = useState<'kaspi' | 'comment' | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [halykOpen, setHalykOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
+  const isCard = promo?.withdrawal?.method === 'card';
+  const boundCard = promo?.withdrawal?.card ?? null;
+  const cardMask = boundCard?.last4 ? `•••• ${boundCard.last4}` : '';
 
   // Copied as plain digits, the way people type a number into a comment.
   const commentDigits = topUpInfo?.transferComment
@@ -149,7 +157,16 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
   const requestWithdrawal = async () => {
     setWithdrawing(true);
     try {
+      if (isCard && !boundCard) {
+        // First the card, then the money: the request waits for it.
+        setCardOpen(true);
+        return;
+      }
       const { data } = await apiClient.post('/drivers/promo-payouts/withdraw');
+      if (isCard) {
+        await sendToCard();
+        return;
+      }
       if (promo?.withdrawal?.online) {
         await loadData();
         setHalykOpen(true);
@@ -173,6 +190,54 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     }
   };
 
+  /** One tap: the open request goes to the bound card; the answer is the bank's. */
+  const sendToCard = async () => {
+    setWithdrawing(true);
+    try {
+      const { data } = await apiClient.post<HalykPayoutResult>('/drivers/promo-payouts/card-withdraw');
+      showPayoutResult(data, t('ForteBank проводит перевод. Придёт уведомление, когда деньги уйдут.'));
+    } catch (error: any) {
+      const message = error?.response?.data?.message || t('Не получилось отправить заявку');
+      setModal({ visible: true, title: t('Вывод'), message: Array.isArray(message) ? message.join(', ') : String(message) });
+    } finally {
+      setWithdrawing(false);
+      loadData().catch(() => null);
+    }
+  };
+
+  const onCardBound = (result: CardBindResult | null) => {
+    setCardOpen(false);
+    loadData().catch(() => null);
+    if (result?.state === 'BOUND') {
+      setModal({
+        visible: true,
+        title: t('Карта привязана'),
+        message: t('Теперь деньги выводятся на карту {0} одной кнопкой.', [result.card?.last4 ? `•••• ${result.card.last4}` : '']),
+      });
+    } else if (result?.state === 'FAILED') {
+      setModal({
+        visible: true,
+        title: t('Карта не привязалась'),
+        message: t('{0}Проверьте карту и попробуйте ещё раз.', [result.reason ? `${result.reason}. ` : '']),
+      });
+    }
+  };
+
+  const showPayoutResult = (result: HalykPayoutResult, pendingText: string) => {
+    const card = result.cardMask ? t(" на карту {0}", [result.cardMask.slice(-4).padStart(8, '•')]) : t(" на карту");
+    setModal(
+      result.state === 'PAID'
+        ? { visible: true, title: t("Деньги отправлены"), message: t("{0} ₸ ушли{1}. Обычно приходят за пару минут.", [Math.round(result.amount), card]) }
+        : result.state === 'PENDING'
+          ? { visible: true, title: t("Выплата обрабатывается"), message: pendingText }
+          : {
+              visible: true,
+              title: t("Выплата не прошла"),
+              message: t("{0}Проверьте карту и попробуйте ещё раз.", [result.reason ? `${result.reason}. ` : '']),
+            },
+    );
+  };
+
   const onHalykDone = (result: HalykPayoutResult | null, declined: boolean) => {
     setHalykOpen(false);
     loadData().catch(() => null);
@@ -188,18 +253,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
     if (!result || result.state === 'NOT_STARTED') {
       return;
     }
-    const card = result.cardMask ? t(" на карту {0}", [result.cardMask.slice(-4).padStart(8, '•')]) : t(" на карту");
-    setModal(
-      result.state === 'PAID'
-        ? { visible: true, title: t("Деньги отправлены"), message: t("{0} ₸ ушли{1}. Обычно приходят за пару минут.", [Math.round(result.amount), card]) }
-        : result.state === 'PENDING'
-          ? { visible: true, title: t("Выплата обрабатывается"), message: t("Halyk проводит перевод. Придёт уведомление, когда деньги уйдут.") }
-          : {
-              visible: true,
-              title: t("Выплата не прошла"),
-              message: t("{0}Проверьте карту и попробуйте ещё раз.", [result.reason ? `${result.reason}. ` : '']),
-            },
-    );
+    showPayoutResult(result, t("Halyk проводит перевод. Придёт уведомление, когда деньги уйдут."));
   };
 
   const ready = Boolean(topUpInfo?.canGoOnline);
@@ -248,13 +302,16 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                 {promo.withdrawal.pending && promo.withdrawal.online ? (
                   <TouchableOpacity
                     style={styles.withdraw}
-                    onPress={() => setHalykOpen(true)}
+                    onPress={() => (isCard ? (boundCard ? sendToCard() : setCardOpen(true)) : setHalykOpen(true))}
+                    disabled={withdrawing}
                     accessibilityRole="button"
                     accessibilityLabel={t("Получить {0} тенге на карту", [Math.round(promo.withdrawal.pending.amount)])}
                   >
                     <Ionicons name="card-outline" size={20} color={colors.onAccent} />
                     <Text style={styles.withdrawText}>
-                      {t("Получить {0} ₸ на карту", [Math.round(promo.withdrawal.pending.amount)])}
+                      {withdrawing
+                        ? t("Отправляем…")
+                        : t("Получить {0} ₸ на карту", [Math.round(promo.withdrawal.pending.amount)]) + (cardMask ? ` ${cardMask}` : '')}
                     </Text>
                   </TouchableOpacity>
                 ) : promo.withdrawal.pending ? (
@@ -272,8 +329,24 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                   >
                     <Ionicons name="card-outline" size={20} color={colors.onAccent} />
                     <Text style={styles.withdrawText}>
-                      {withdrawing ? t("Отправляем…") : t("Вывести {0} ₸ на карту", [Math.round(promo.due)])}
+                      {withdrawing
+                        ? t("Отправляем…")
+                        : t("Вывести {0} ₸ на карту", [Math.round(promo.due)]) + (cardMask ? ` ${cardMask}` : '')}
                     </Text>
+                  </TouchableOpacity>
+                ) : null}
+                {isCard ? (
+                  <TouchableOpacity
+                    style={styles.cardRow}
+                    onPress={() => setCardOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={boundCard ? t('Сменить карту для выплат') : t('Привязать карту для выплат')}
+                  >
+                    <Ionicons name="card-outline" size={18} color={colors.accentText} />
+                    <Text style={styles.cardRowText}>
+                      {boundCard ? t('Карта для выплат: {0}', [cardMask]) : t('Привязать карту для выплат')}
+                    </Text>
+                    <Text style={styles.cardRowAction}>{boundCard ? t('Сменить') : t('Привязать')}</Text>
                   </TouchableOpacity>
                 ) : null}
                 <Text style={styles.promoNote}>
@@ -355,6 +428,7 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
         </Text>
 
         <HalykPayoutSheet visible={halykOpen} onDone={onHalykDone} />
+        <CardBindSheet visible={cardOpen} onDone={onCardBound} />
         <DarkAlertModal
           visible={modal.visible}
           title={modal.title}
@@ -438,6 +512,9 @@ const styles = themed(() => StyleSheet.create({
     marginBottom: 4,
   },
   withdrawBusy: { opacity: 0.6 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 44 },
+  cardRowText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+  cardRowAction: { color: colors.accentText, fontSize: 14, fontWeight: '800' },
   withdrawText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
   pending: {
     flexDirection: 'row',

@@ -80,6 +80,7 @@ export async function resetDatabase(prisma: PrismaService) {
     prisma.rideStatusHistory.deleteMany(),
     prisma.rideStop.deleteMany(),
     prisma.driverBonus.deleteMany(),
+    prisma.driverPayoutCard.deleteMany(),
     prisma.ride.deleteMany(),
     prisma.ridePromoPayout.deleteMany(),
     prisma.ridePromoSettings.deleteMany(),
