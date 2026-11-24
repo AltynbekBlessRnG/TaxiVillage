@@ -76,13 +76,13 @@ const styles = themed(() => StyleSheet.create({
     right: 0,
     paddingHorizontal: 16,
     paddingBottom: 8,
-    backgroundColor: 'rgba(127,29,29,0.96)',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dangerStrong,
+    // A solid fill and white text read the same in the light and dark
+    // themes; the old translucent dark red with red text vanished in light.
+    backgroundColor: colors.dangerStrong,
     zIndex: 200,
   },
   text: {
-    color: colors.dangerText,
+    color: colors.white,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
