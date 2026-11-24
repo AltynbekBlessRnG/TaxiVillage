@@ -41,6 +41,8 @@ import { setAuthToken } from '../api/client';
 import { registerPushToken } from '../utils/notifications';
 import { colors } from '../theme/colors';
 
+import { GuideScreen, type GuideRole } from '../screens/GuideScreen';
+
 export type RootStackParamList = {
   Login: undefined;
   VerifyPhone: {
@@ -133,6 +135,7 @@ export type RootStackParamList = {
   CargoDriver: undefined;
   Notifications: undefined;
   Messages: undefined;
+  Guide: { role: GuideRole } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -249,6 +252,7 @@ export const AppNavigator: React.FC = () => {
         component={MessagesScreen}
         options={sheetOptions}
       />
+      <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade' }} />
     </Stack.Navigator>
   );
 };

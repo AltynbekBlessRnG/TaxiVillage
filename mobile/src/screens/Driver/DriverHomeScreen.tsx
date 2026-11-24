@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { showGuideOnce } from '../GuideScreen';
 import {
   ActivityIndicator,
   AppState,
@@ -152,6 +153,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
   // An offer sent while the app was in the background (or closed) reached the
   // driver only as a push. The socket will not resend it, so ask the server
   // for one that is still open whenever this screen comes back to the front.
+  // The first time here in this role, walk the person through the app.
+  useEffect(() => {
+    void showGuideOnce((screen, params) => navigation.navigate(screen, params), 'DRIVER');
+  }, [navigation]);
+
   useEffect(() => {
     if (!isFocused || !isOnline || currentRide) {
       return undefined;
@@ -1424,6 +1430,10 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         unreadMessagesCount={unreadMessagesCount}
         onNavigate={(screen) => {
           setIsMenuOpen(false);
+          if (screen === 'Guide') {
+            navigation.navigate('Guide', { role: 'DRIVER' });
+            return;
+          }
           navigation.navigate(screen as never);
         }}
         onLogout={handleLogout}

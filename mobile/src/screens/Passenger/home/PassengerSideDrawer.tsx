@@ -38,6 +38,7 @@ interface Props {
   onOpenMessages: () => void;
   onOpenRideHistory: () => void;
   onOpenFavoriteAddresses: () => void;
+  onOpenGuide: () => void;
   onLogout: () => Promise<void> | void;
 }
 
@@ -56,6 +57,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
   onOpenMessages,
   onOpenRideHistory,
   onOpenFavoriteAddresses,
+  onOpenGuide,
   onLogout,
 }) => {
   const insets = useSafeAreaInsets();
@@ -87,6 +89,7 @@ export const PassengerSideDrawer: React.FC<Props> = ({
     { label: t("Сообщения"), icon: 'chatbubble-outline', unread: unreadMessagesCount, onPress: onOpenMessages },
     { label: t("История заказов"), icon: 'time-outline', unread: 0, onPress: onOpenRideHistory },
     { label: t("Мои адреса"), icon: 'location-outline', unread: 0, onPress: onOpenFavoriteAddresses },
+    { label: t("Как пользоваться"), icon: 'help-circle-outline', unread: 0, onPress: onOpenGuide },
   ];
 
   return (

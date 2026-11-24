@@ -28,6 +28,7 @@ type Props = {
   onOpenOrders: () => void;
   onOpenPreview: () => void;
   onOpenSettings: () => void;
+  onOpenGuide: () => void;
   onLogout: () => void;
 };
 
@@ -43,6 +44,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
   onOpenOrders,
   onOpenPreview,
   onOpenSettings,
+  onOpenGuide,
   onLogout,
 }) => {
   const { width } = useWindowDimensions();
@@ -103,6 +105,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
               ['grid-outline', 'Меню', onOpenMenuEditor],
               ['eye-outline', 'Как видит клиент', onOpenPreview],
               ['settings-outline', 'Настройки', onOpenSettings],
+              ['help-circle-outline', t("Как пользоваться"), onOpenGuide],
             ] as const
           ).map(([icon, label, onPress]) => (
             <TouchableOpacity key={label} style={styles.drawerItem} onPress={onPress} accessibilityRole="button">

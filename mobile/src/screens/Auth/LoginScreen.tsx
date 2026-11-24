@@ -151,8 +151,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.subtitle}>{t("Этот номер у нас впервые. Как к вам обращаться?")}</Text>
         ) : (
           <View style={styles.telegramRow}>
-            <Ionicons name="paper-plane" size={17} color={colors.accent} />
-            <Text style={styles.subtitle}>{t("Подтвердим в Telegram, без СМС")}</Text>
+            <Ionicons name="chatbubble-ellipses" size={17} color={colors.accent} />
+            <Text style={styles.subtitle}>{t("Пришлём код для входа")}</Text>
           </View>
         )}
       </View>
@@ -259,7 +259,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
         {!isReviewPhone ? (
           <Text style={styles.footnote}>
-            {t("Нужен Telegram на этом же номере")}</Text>
+            {t("Код придёт по SMS, а если нет — в Telegram")}</Text>
         ) : null}
       </View>
     </AuthScreenLayout>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { showGuideOnce } from '../GuideScreen';
 import {
   ActivityIndicator,
   Animated,
@@ -116,6 +117,11 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [setActiveService]);
   // The cross on a step inside food or intercity comes back here with this.
   const closeSheetRequested = route.params?.closeServiceSheet;
+  // The first time here in this role, walk the person through the app.
+  useEffect(() => {
+    void showGuideOnce((screen, params) => navigation.navigate(screen, params), 'PASSENGER');
+  }, [navigation]);
+
   useEffect(() => {
     if (closeSheetRequested) {
       closeServiceSheet();
@@ -801,6 +807,10 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         onOpenFavoriteAddresses={() => {
           toggleMenu(false);
           navigation.navigate('FavoriteAddresses');
+        }}
+        onOpenGuide={() => {
+          toggleMenu(false);
+          navigation.navigate('Guide', { role: 'PASSENGER' });
         }}
         onLogout={async () => {
           toggleMenu(false);

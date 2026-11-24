@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { showGuideOnce } from '../GuideScreen';
 import {
   ActivityIndicator,
   Animated,
@@ -123,6 +124,11 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
       loadProfile();
     }, [loadProfile]),
   );
+
+  // The first time here in this role, walk the person through the app.
+  useEffect(() => {
+    if (!settingsMode) void showGuideOnce((screen, params) => navigation.navigate(screen, params), 'MERCHANT');
+  }, [navigation, settingsMode]);
 
   useEffect(() => {
     Animated.parallel([
@@ -558,6 +564,10 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
         onOpenSettings={() => {
           setIsMenuOpen(false);
           navigation.navigate('MerchantSettings');
+        }}
+        onOpenGuide={() => {
+          setIsMenuOpen(false);
+          navigation.navigate('Guide', { role: 'MERCHANT' });
         }}
         onLogout={() => {
           setIsMenuOpen(false);
