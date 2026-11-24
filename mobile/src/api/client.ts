@@ -9,6 +9,7 @@ import { stopDriverBackgroundTracking } from '../location/backgroundTracking';
 import { resetRoot } from '../navigation/rootNavigation';
 import { apiClient, BASE_URL } from './instance';
 import { currentLanguage } from '../i18n';
+import { reportRequestFailure, reportServerReached } from './serverStatus';
 
 export { apiClient };
 
@@ -41,8 +42,12 @@ apiClient.interceptors.request.use(
 );
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    reportServerReached();
+    return response;
+  },
   async (error: AxiosError) => {
+    reportRequestFailure(error);
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined;

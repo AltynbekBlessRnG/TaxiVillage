@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { checkServerNow, useServerDown } from '../api/serverStatus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../theme/colors';
 import { t } from '../i18n';
@@ -14,8 +15,10 @@ interface Props {
  */
 export const ConnectionBanner: React.FC<Props> = ({ visible }) => {
   const insets = useSafeAreaInsets();
+  const serverDown = useServerDown();
 
-  if (!visible) {
+  // When the server itself is down the app-wide banner already says so.
+  if (!visible || serverDown) {
     return null;
   }
 
@@ -26,6 +29,42 @@ export const ConnectionBanner: React.FC<Props> = ({ visible }) => {
     >
       <Text style={styles.text}>{t("Нет соединения. Ждём сеть...")}</Text>
     </View>
+  );
+};
+
+/**
+ * App-wide: shown on every screen, the login screen included, while the
+ * server gives no answer. Without it, buttons looked dead — a store reviewer
+ * rejected the app for exactly that. Tap to check again; it also checks by
+ * itself and disappears as soon as the server answers.
+ */
+export const ServerDownBanner: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  const serverDown = useServerDown();
+  const [checking, setChecking] = useState(false);
+
+  if (!serverDown) {
+    return null;
+  }
+
+  const retry = async () => {
+    if (checking) return;
+    setChecking(true);
+    await checkServerNow();
+    setChecking(false);
+  };
+
+  return (
+    <Pressable
+      onPress={retry}
+      accessibilityRole="button"
+      accessibilityLabel={t("Нет связи с сервером. Нажмите, чтобы проверить ещё раз.")}
+      style={[styles.banner, { paddingTop: Math.max(insets.top, 12) + 6 }]}
+    >
+      <Text style={styles.text}>
+        {checking ? t("Проверяем связь…") : t("Нет связи с сервером. Нажмите, чтобы проверить ещё раз.")}
+      </Text>
+    </Pressable>
   );
 };
 

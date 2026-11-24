@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { AlertHost } from './src/components/AppAlert';
+import { ServerDownBanner } from './src/components/ConnectionBanner';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { RootStackParamList } from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/rootNavigation';
@@ -100,6 +101,7 @@ export default function App() {
         >
           <AppNavigator />
         </NavigationContainer>
+        <ServerDownBanner />
         <AlertHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
