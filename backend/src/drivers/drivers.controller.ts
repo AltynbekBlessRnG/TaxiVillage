@@ -11,7 +11,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsBoolean, IsEnum, IsNumber, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsLatitude, IsLongitude, IsNumber, IsString } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { memoryStorage } from 'multer'; // ИЗМЕНЕНО: используем память вместо диска
 import { DriversService } from './drivers.service';
@@ -42,9 +42,11 @@ class SetStatusDto {
 
 class UpdateLocationDto {
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   lat!: number;
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   lng!: number;
 }

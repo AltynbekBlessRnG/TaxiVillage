@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { IsBoolean, IsNumber } from 'class-validator';
+import { IsBoolean, IsLatitude, IsLongitude, IsNumber } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
@@ -14,10 +14,12 @@ class SetStatusDto {
 
 class UpdateLocationDto {
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   lat!: number;
 
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   lng!: number;
 }

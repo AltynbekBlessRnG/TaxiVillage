@@ -772,10 +772,14 @@ export class RidesService implements OnModuleDestroy {
         throw new ConflictException('Ride is already completed');
       }
 
+      // The driver may knock the price down at the end, never push it up:
+      // the passenger agreed to the estimate, and a free promo ride is paid
+      // back to the driver from it.
+      const agreed = Number(ride.estimatedPrice ?? 0);
       const finalPriceValue =
-        finalPriceOverride && finalPriceOverride > 0
+        finalPriceOverride && finalPriceOverride > 0 && (agreed <= 0 || finalPriceOverride <= agreed)
           ? finalPriceOverride
-          : Number(ride.estimatedPrice ?? 0);
+          : agreed;
       const finalPrice = new Prisma.Decimal(finalPriceValue);
       const commissionPercent = ride.tariff?.systemCommissionPercent ?? 10;
       const commissionAmount = new Prisma.Decimal(

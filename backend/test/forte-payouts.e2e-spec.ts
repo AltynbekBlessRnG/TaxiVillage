@@ -209,4 +209,35 @@ describe('Withdrawals to a card bound at ForteBank', () => {
     const withdraw = await ctx.http.post('/api/drivers/promo-payouts/card-withdraw').set(authHeader(driver.accessToken));
     expect(withdraw.status).toBe(400);
   });
+
+  it('ten withdraw taps at once pay out once', async () => {
+    const driver = await driverWithEarnings(3700);
+    await bindCard(driver.accessToken);
+    await ctx.http.post('/api/drivers/promo-payouts/withdraw').set(authHeader(driver.accessToken)).expect(201);
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        ctx.http.post('/api/drivers/promo-payouts/card-withdraw').set(authHeader(driver.accessToken)),
+      ),
+    );
+    expect(results.map((r) => r.status)).not.toContain(500);
+    expect(bank.payoutCalls).toBe(1);
+    expect(bank.payouts.reduce((sum, tx) => sum + tx.amount, 0)).toBe(3700 * 100);
+    const payouts = await ctx.prisma.ridePromoPayout.findMany();
+    expect(payouts).toHaveLength(1);
+  });
+
+  it('a forged "bank paid" notice changes nothing', async () => {
+    const driver = await driverWithEarnings(3700);
+    await bindCard(driver.accessToken);
+    bank.nextPayout = 'failed';
+    await ctx.http.post('/api/drivers/promo-payouts/withdraw').set(authHeader(driver.accessToken)).expect(201);
+    await ctx.http.post('/api/drivers/promo-payouts/card-withdraw').set(authHeader(driver.accessToken));
+    const before = await ctx.prisma.ridePromoPayout.findMany();
+    const forged = await ctx.http.post('/api/payouts/forte/notify').send({
+      transaction: { uid: 'p-0', tracking_id: before[0]?.id ?? 'x', status: 'successful', type: 'payout' },
+    });
+    expect(forged.status).not.toBe(500);
+    const after = await ctx.prisma.ridePromoPayout.findMany();
+    expect(after.map((p) => p.status)).toEqual(before.map((p) => p.status));
+  });
 });
