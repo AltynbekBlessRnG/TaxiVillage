@@ -18,6 +18,9 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsLatitude,
+  IsLongitude,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard } from '@nestjs/passport';
@@ -33,6 +36,7 @@ class FoodOrderItemDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(99)
   qty!: number;
 }
 
@@ -47,11 +51,13 @@ class CreateFoodOrderDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLatitude()
   deliveryLat?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLongitude()
   deliveryLng?: number;
 
   @IsOptional()

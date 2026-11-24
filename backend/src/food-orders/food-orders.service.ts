@@ -155,6 +155,11 @@ export class FoodOrdersService {
         });
         if (existing) return existing;
       }
+      // Two orders sent at once with a one-per-person code: the second one
+      // trips the unique redemption, which is a refusal, not a crash.
+      if (priced.promo && this.isUniqueConstraintError(error)) {
+        throw new ConflictException('Этот промокод вы уже использовали');
+      }
       throw error;
     }
   }

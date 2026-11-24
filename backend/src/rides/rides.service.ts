@@ -241,7 +241,7 @@ export class RidesService implements OnModuleDestroy {
       pickupLocationPrecision?: AddressPrecision;
       dropoffLocationPrecision?: AddressPrecision;
       comment?: string;
-      stops?: Array<{ address: string; lat: number; lng: number }>;
+      stops?: Array<{ address?: string; lat: number; lng: number }>;
       paymentMethod?: 'CARD' | 'CASH';
       estimatedPrice?: number;
     },
@@ -331,7 +331,7 @@ export class RidesService implements OnModuleDestroy {
         await tx.rideStop.create({
           data: {
             rideId: created.id,
-            address: stop.address,
+            address: stop.address ?? '',
             lat: stop.lat,
             lng: stop.lng,
           },
@@ -700,10 +700,14 @@ export class RidesService implements OnModuleDestroy {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.ride.update({
-        where: { id: rideId },
+      // Only the first rating sticks, even when several arrive at once.
+      const rated = await tx.ride.updateMany({
+        where: { id: rideId, driverRating: null },
         data: { driverRating: stars },
       });
+      if (rated.count !== 1) {
+        throw new ConflictException('Ride already rated');
+      }
 
       const driverRides = await tx.ride.findMany({
         where: {

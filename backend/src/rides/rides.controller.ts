@@ -1,11 +1,46 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { IsEnum, IsInt, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { RidesService } from './rides.service';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AddressPrecision, RideStatus, UserRole } from '@prisma/client';
 import { AuthGuard } from '@nestjs/passport';
+
+/** Far above any taxi fare here, far below what the price column can hold. */
+const MAX_RIDE_PRICE = 1_000_000;
+
+/** A stop on the way. The estimate sends only coordinates; an order adds the address. */
+class RideStopDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  address?: string;
+
+  @IsNumber()
+  @IsLatitude()
+  @Type(() => Number)
+  lat!: number;
+
+  @IsNumber()
+  @IsLongitude()
+  @Type(() => Number)
+  lng!: number;
+}
 
 class CreateRideDto {
   @IsString()
@@ -16,21 +51,25 @@ class CreateRideDto {
 
   @IsOptional()
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   fromLat?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   fromLng?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   toLat?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   toLng?: number;
 
@@ -44,6 +83,8 @@ class CreateRideDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(MAX_RIDE_PRICE)
   @Type(() => Number)
   estimatedPrice?: number;
 
@@ -53,37 +94,50 @@ class CreateRideDto {
   comment?: string;
 
   @IsOptional()
-  stops?: any[]; // Остановки
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => RideStopDto)
+  stops?: RideStopDto[];
 }
 
 class EstimateRideDto {
   @IsOptional()
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   fromLat?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   fromLng?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLatitude()
   @Type(() => Number)
   toLat?: number;
 
   @IsOptional()
   @IsNumber()
+  @IsLongitude()
   @Type(() => Number)
   toLng?: number;
 
   @IsOptional()
-  stops?: any[];
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => RideStopDto)
+  stops?: RideStopDto[];
 }
 
 class RaiseRidePriceDto {
   @IsNumber()
   @Min(0)
+  @Max(MAX_RIDE_PRICE)
   @Type(() => Number)
   estimatedPrice!: number;
 }
@@ -95,6 +149,8 @@ class UpdateRideStatusDto {
 
 class RateRideDto {
   @IsInt()
+  @Min(1)
+  @Max(5)
   @Type(() => Number)
   stars!: number;
 }
@@ -103,6 +159,7 @@ class CompleteRideDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  @Max(MAX_RIDE_PRICE)
   @Type(() => Number)
   finalPrice?: number;
 }
