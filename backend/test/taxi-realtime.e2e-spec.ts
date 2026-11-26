@@ -277,14 +277,16 @@ describe('Taxi realtime E2E', () => {
         .set(authHeader(driverLogin.accessToken))
         .send({});
 
+      // A dropped signal mid-ride must not take the driver off the line.
       driverSocket.disconnect();
-      await waitForCondition(async () => {
-        const driverProfile = await ctx.prisma.driverProfile.findUnique({
-          where: { userId: driverLogin.user.id },
-          select: { isOnline: true },
-        });
-        return driverProfile?.isOnline === false;
+      await waitForCondition(
+        async () => !(await ctx.redis.isUserOnline(driverLogin.user.id)),
+      );
+      const driverProfile = await ctx.prisma.driverProfile.findUnique({
+        where: { userId: driverLogin.user.id },
+        select: { isOnline: true },
       });
+      expect(driverProfile?.isOnline).toBe(true);
 
       driverSocket = await connectSocket(ctx.baseUrl, driverLogin.accessToken);
 
