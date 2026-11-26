@@ -327,7 +327,7 @@ export const SearchSheet: React.FC<Props> = ({
 
   const handleToSubmit = () => {
     if (isStopSelectionMode && stopAddress.trim()) {
-      showAlert(t("Выберите адрес"), t("Выберите адрес из подсказок Google или укажите точку на карте."));
+      showAlert(t("Выберите адрес"), t("Выберите адрес из подсказок или укажите точку на карте."));
       return;
     }
     onSubmit();

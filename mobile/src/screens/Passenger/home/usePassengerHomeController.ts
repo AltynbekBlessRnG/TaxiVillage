@@ -240,7 +240,7 @@ export const usePassengerHomeController = ({
       toLocationPrecision === 'EXACT' &&
       (!hasExactPickup || !hasExactDropoff)
     ) {
-      throw new Error(t("Выберите адрес из подсказок Google или укажите точку на карте."));
+      throw new Error(t("Выберите адрес из подсказок или укажите точку на карте."));
     }
 
     if (stops.some((stop) => !hasValidCoordinates(stop))) {
@@ -387,7 +387,7 @@ export const usePassengerHomeController = ({
 
     if (searchMode === 'stop') {
       if (!hasValidCoordinates({ lat, lng })) {
-        throw new Error(t("Выберите адрес из подсказок Google или укажите точку на карте."));
+        throw new Error(t("Выберите адрес из подсказок или укажите точку на карте."));
       }
       setStops((current) => [...current, { address, lat, lng }]);
       setSearchMode('route');

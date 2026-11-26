@@ -130,7 +130,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     if (!hasValidCoordinates(formData.lat, formData.lng)) {
-      showAlert(t("Нужна точка"), t("Выберите адрес из подсказок Google. Сохранять адрес без координат нельзя."));
+      showAlert(t("Нужна точка"), t("Выберите адрес из подсказок. Сохранять адрес без координат нельзя."));
       return;
     }
 
@@ -318,7 +318,7 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
               />
               <TextInput
                 style={styles.input}
-                placeholder={t("Найдите адрес через Google")}
+                placeholder={t("Найдите адрес")}
                 placeholderTextColor={colors.textTertiary}
                 value={formData.address}
                 onChangeText={handleAddressInputChange}
