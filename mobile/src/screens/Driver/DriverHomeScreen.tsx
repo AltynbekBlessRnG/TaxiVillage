@@ -60,6 +60,7 @@ const LOCATION_JITTER_METERS = 5;
  */
 const IDLE_LOCATION_INTERVAL_MS = 15000;
 const TRIP_LOCATION_INTERVAL_MS = 5000;
+const NO_LOCATION = 'no-location';
 
 interface RideOffer {
   id: string;
@@ -104,6 +105,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [incomingOffer, setIncomingOffer] = useState<RideOffer | null>(null);
+  // Read by the socket handlers. Having the offer in that effect's deps tore
+  // the socket down and rebuilt it with every offer, and an offer sent in
+  // that gap never reached the driver.
+  const incomingOfferIdRef = useRef<string | null>(null);
+  incomingOfferIdRef.current = incomingOffer?.id ?? null;
   const [socketState, setSocketState] = useState<SocketState>('disconnected');
   const [currentIntercityTrip, setCurrentIntercityTrip] = useState<any>(null);
   const switchingModeRef = useRef(false);
@@ -446,12 +452,17 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           return;
         }
 
+        // Set once the server has the driver on the line, so a failure after
+        // that (no GPS fix, say) takes them off again instead of leaving them
+        // getting orders the app says they are not taking.
+        let serverOnline = false;
         try {
           const auth = await loadAuth();
           if (auth?.accessToken) {
             setAuthToken(auth.accessToken);
           }
           await apiClient.post('/drivers/status', { isOnline: true });
+          serverOnline = true;
           // On iOS, without "Всегда" the background task cannot start, and
           // trying would throw and take the driver off the line over something
           // optional. Android starts it from the foreground service instead.
@@ -463,7 +474,11 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           }
           const [profileRes, currentPosition] = await Promise.all([
             apiClient.get('/drivers/profile'),
-            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(
+              () => {
+                throw new Error(NO_LOCATION);
+              },
+            ),
           ]);
 
           const nextLocation = {
@@ -490,7 +505,13 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           );
           setIsOnline(true);
         } catch (e: any) {
-          let errorMessage = e?.response?.data?.message || t("Не удалось выйти на линию");
+          if (serverOnline) {
+            apiClient.post('/drivers/status', { isOnline: false }).catch(() => {});
+          }
+          let errorMessage =
+            e?.message === NO_LOCATION
+              ? t("Не удалось определить, где вы. Включите геолокацию и попробуйте ещё раз.")
+              : e?.response?.data?.message || t("Не удалось выйти на линию");
           if (e?.response?.status === 401) {
             errorMessage = 'Сессия устарела. Откройте приложение заново или войдите ещё раз.';
           }
@@ -525,6 +546,12 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
               primaryLabel: t("Добавить машину"),
               secondaryLabel: t("Позже"),
               onPrimary: () => navigation.navigate('DriverDocuments', { focus: 'car' }),
+            });
+          } else if (e?.message === NO_LOCATION || !e?.response) {
+            openDriverModal({
+              title: t("Не удалось выйти на линию"),
+              message: errorMessage,
+              primaryLabel: t("Понятно"),
             });
           } else {
             openProfileActionModal(t("Профиль не готов"), errorMessage);
@@ -853,6 +880,18 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           }
           setSocketState('connected');
           joinRideChatRoom(currentRideIdRef.current);
+          // Anything offered while the socket was down is still waiting on
+          // the server; pick it up rather than let it time out unseen.
+          if (!currentRideIdRef.current) {
+            apiClient
+              .get('/rides/offer/current')
+              .then((res) => {
+                if (mounted && res.data?.id) {
+                  setIncomingOffer((current) => current ?? res.data);
+                }
+              })
+              .catch(() => null);
+          }
         };
         const handleDisconnect = () => mounted && setSocketState('disconnected');
         const handleConnectError = () => mounted && setSocketState('reconnecting');
@@ -886,7 +925,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           }
 
           if (ride.status === 'CANCELED') {
-            if (incomingOffer?.id === ride.id) {
+            if (incomingOfferIdRef.current === ride.id) {
               setIncomingOffer(null);
               openDriverModal({
                 title: t("Заказ отменен"),
@@ -936,7 +975,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       ridesSocketRef.current = null;
       socket?.disconnect();
     };
-  }, [incomingOffer?.id, isOnline, joinRideChatRoom, navigation, openDriverModal, profile?.driverMode]);
+  }, [isOnline, joinRideChatRoom, navigation, openDriverModal, profile?.driverMode]);
 
   useEffect(() => {
     let socket: ReturnType<typeof createCourierOrdersSocket> | null = null;
