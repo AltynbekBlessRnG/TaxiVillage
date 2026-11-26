@@ -1,5 +1,14 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsEnum,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard } from '@nestjs/passport';
 import { CourierOrderStatus, UserRole } from '@prisma/client/index';
@@ -17,21 +26,25 @@ class CreateCourierOrderDto {
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
+  @IsLatitude()
   pickupLat?: number;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
+  @IsLongitude()
   pickupLng?: number;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
+  @IsLatitude()
   dropoffLat?: number;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
+  @IsLongitude()
   dropoffLng?: number;
 
   @IsString()
@@ -52,6 +65,8 @@ class CreateCourierOrderDto {
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
+  @Min(0)
+  @Max(1_000_000)
   estimatedPrice?: number;
 }
 

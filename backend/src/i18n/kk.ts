@@ -5,6 +5,7 @@
  * "болдырмау" for cancel, "өтінім" for a request, "мәртебе" for status.
  */
 export const kk: Record<string, string> = {
+  'Слишком большое значение': 'Тым үлкен мән',
   // Words that arrive as parts of a template
   Водитель: 'Жүргізуші',
   Пассажир: 'Жолаушы',

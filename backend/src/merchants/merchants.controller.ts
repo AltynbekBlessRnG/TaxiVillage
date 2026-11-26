@@ -13,7 +13,17 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsBoolean, IsNumber, IsObject, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { memoryStorage } from 'multer';
 import { AuthGuard } from '@nestjs/passport';
@@ -55,31 +65,41 @@ class UpdateMerchantProfileDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLatitude()
   lat?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLongitude()
   lng?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(600)
   etaMinutes?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   minOrder?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(200)
   deliveryRadiusKm?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   deliveryFee?: number;
 
   @IsOptional()
@@ -124,6 +144,8 @@ class CreateMenuItemDto {
 
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   price!: number;
 
   @IsOptional()
@@ -147,6 +169,8 @@ class UpdateMenuItemDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   price?: number;
 
   @IsOptional()

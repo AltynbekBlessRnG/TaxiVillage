@@ -221,4 +221,78 @@ describe('Passengers trying to cheat (E2E)', () => {
       expect([401, 403]).toContain(moved.status);
     });
   });
+
+  describe('intercity', () => {
+    async function trip(driverToken: string, seatCapacity = 3) {
+      const res = await post('/api/intercity-trips', driverToken, {
+        fromCity: 'Ушарал', toCity: 'Талдыкорган',
+        departureAt: new Date(Date.now() + 24 * 3600_000).toISOString(),
+        pricePerSeat: 5000, seatCapacity,
+      });
+      expect(res.status).toBe(201);
+      return res.body;
+    }
+    async function intercityDriver() {
+      const d = await user('DRIVER');
+      await ctx.prisma.driverProfile.update({ where: { userId: d.user.id }, data: { supportsIntercity: true } });
+      return d;
+    }
+
+    it('cannot book more seats than the car has, or a huge number', async () => {
+      const d = await intercityDriver();
+      const t = await trip(d.accessToken, 3);
+      const p = await user('PASSENGER');
+      const bad = await Promise.all([
+        post(`/api/intercity-trips/${t.id}/book`, p.accessToken, { bookingType: 'SEAT', seatsBooked: 4 }),
+        post(`/api/intercity-trips/${t.id}/book`, p.accessToken, { bookingType: 'SEAT', seatsBooked: 1e9 }),
+        post(`/api/intercity-trips/${t.id}/book`, p.accessToken, { bookingType: 'SEAT', seatsBooked: -1 }),
+      ]);
+      expect(bad.map((r) => r.status)).not.toContain(500);
+      for (const res of bad) expect(res.status).toBeGreaterThanOrEqual(400);
+    });
+
+    it('a driver cannot set a negative price or a million seats', async () => {
+      const d = await intercityDriver();
+      const bad = await Promise.all([
+        post('/api/intercity-trips', d.accessToken, {
+          fromCity: 'A', toCity: 'B', departureAt: new Date(Date.now() + 3600_000).toISOString(), pricePerSeat: -5000, seatCapacity: 3,
+        }),
+        post('/api/intercity-trips', d.accessToken, {
+          fromCity: 'A', toCity: 'B', departureAt: new Date(Date.now() + 3600_000).toISOString(), pricePerSeat: 5000, seatCapacity: 1000000,
+        }),
+        post('/api/intercity-trips', d.accessToken, {
+          fromCity: 'A', toCity: 'B', departureAt: new Date(Date.now() + 3600_000).toISOString(), pricePerSeat: 1e15, seatCapacity: 3,
+        }),
+      ]);
+      expect(bad.map((r) => r.status)).not.toContain(500);
+      for (const res of bad) expect(res.status).toBeGreaterThanOrEqual(400);
+    });
+
+    it("another driver cannot change seats, remove passengers or finish someone else's trip", async () => {
+      const owner = await intercityDriver();
+      const rival = await intercityDriver();
+      const t = await trip(owner.accessToken);
+      const p = await user('PASSENGER');
+      const booking = await post(`/api/intercity-trips/${t.id}/book`, p.accessToken, { bookingType: 'SEAT', seatsBooked: 1 });
+      expect(booking.status).toBe(201);
+      const results = [
+        await ctx.http.patch(`/api/intercity-trips/${t.id}/offline-seats`).set(authHeader(rival.accessToken)).send({ offlineSeats: 3 }),
+        await post(`/api/intercity-trips/${t.id}/bookings/${booking.body.id}/remove`, rival.accessToken),
+        await ctx.http.patch(`/api/intercity-trips/${t.id}/status`).set(authHeader(rival.accessToken)).send({ status: 'COMPLETED' }),
+      ];
+      for (const res of results) expect(res.status).toBeGreaterThanOrEqual(400);
+    });
+
+    it("a passenger cannot cancel someone else's booking", async () => {
+      const d = await intercityDriver();
+      const t = await trip(d.accessToken);
+      const a = await user('PASSENGER');
+      const b = await user('PASSENGER');
+      const booking = await post(`/api/intercity-trips/${t.id}/book`, a.accessToken, { bookingType: 'SEAT', seatsBooked: 1 });
+      const cancel = await post(`/api/intercity-bookings/${booking.body.id}/cancel`, b.accessToken);
+      expect(cancel.status).toBeGreaterThanOrEqual(400);
+      const read = await ctx.http.get(`/api/intercity-bookings/${booking.body.id}`).set(authHeader(b.accessToken));
+      expect(read.status).toBeGreaterThanOrEqual(400);
+    });
+  });
 });

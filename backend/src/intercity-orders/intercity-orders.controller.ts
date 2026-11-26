@@ -1,5 +1,19 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard } from '@nestjs/passport';
 import { IntercityOrderStatus, UserRole } from '@prisma/client/index';
@@ -20,6 +34,7 @@ class CreateIntercityOrderDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(30)
   seats!: number;
 
   @IsOptional()
@@ -38,15 +53,19 @@ class CreateIntercityOrderDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLatitude()
   pickupLat?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLongitude()
   pickupLng?: number;
 
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   price!: number;
 
   @IsOptional()

@@ -1,14 +1,17 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
+  IsLatitude,
+  IsLongitude,
   IsNumber,
   IsOptional,
-  IsArray,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -34,11 +37,15 @@ class CreateIntercityTripDto {
 
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
   pricePerSeat!: number;
 
+  // A minibus at most.
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(30)
   seatCapacity!: number;
 
   @IsOptional()
@@ -92,11 +99,13 @@ class BookIntercityTripDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLatitude()
   pickupLat?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @IsLongitude()
   pickupLng?: number;
 }
 
