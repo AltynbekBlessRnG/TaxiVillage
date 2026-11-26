@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { apiClient } from '../../../api/client';
+import { markRideCancelledHere } from './usePassengerRideState';
 import { geocodeAddressWithGoogle } from '../../../utils/googleMaps';
 import type {
   PassengerCoordinates,
@@ -348,6 +349,7 @@ export const usePassengerHomeController = ({
 
     setLoading(true);
     try {
+      markRideCancelledHere(rideIdToCancel);
       await apiClient.post(`/rides/${rideIdToCancel}/cancel`);
       setCurrentRideId(null);
       setActiveRideId(null);

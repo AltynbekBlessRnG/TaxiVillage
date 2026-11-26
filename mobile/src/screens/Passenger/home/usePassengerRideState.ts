@@ -5,6 +5,15 @@ import { loadAuth } from '../../../storage/authStorage';
 import { createRidesSocket } from '../../../api/socket';
 import { buildRouteCoordinates } from '../../../utils/map';
 import { resolveRideRoute } from '../../../utils/rideRoute';
+import { showAlert } from '../../../components/AppAlert';
+import { t } from '../../../i18n';
+
+// The ride the passenger is cancelling from this phone. Its CANCELED event
+// needs no explanation; any other cancel does, or the car just vanishes.
+let cancellingHere: string | null = null;
+export function markRideCancelledHere(rideId: string) {
+  cancellingHere = rideId;
+}
 
 const ACTIVE_RIDE_STATUSES = [
   'SEARCHING_DRIVER',
@@ -77,6 +86,8 @@ export function usePassengerRideState(params: {
   // nothing ever called /rides/:id/rate and every driver stayed at 5.0.
   const [finishedRide, setFinishedRide] = useState<FinishedRide | null>(null);
   const socketRef = useRef<ReturnType<typeof createRidesSocket> | null>(null);
+  const activeRideStatusRef = useRef<string | null>(null);
+  activeRideStatusRef.current = activeRide?.status ?? null;
 
   // `message:sent` only reaches sockets that joined the ride's chat room, and
   // the chat screen was the only thing that ever joined it - a passenger
@@ -197,8 +208,19 @@ export function usePassengerRideState(params: {
           }
 
           if (updatedRide.status === 'CANCELED') {
+            const byPassenger = cancellingHere === updatedRide.id;
+            const hadDriver =
+              !!activeRideStatusRef.current && activeRideStatusRef.current !== 'SEARCHING_DRIVER';
             clearRideState();
             onReturnedToIdleRef.current?.();
+            if (!byPassenger) {
+              showAlert(
+                hadDriver ? t("Водитель отменил поездку") : t("Водитель не нашёлся"),
+                hadDriver
+                  ? t("Закажите ещё раз: заказ увидят другие водители.")
+                  : t("Сейчас никто не принял заказ. Попробуйте ещё раз или предложите цену выше."),
+              );
+            }
             return;
           }
 
