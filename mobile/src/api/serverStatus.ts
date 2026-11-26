@@ -59,12 +59,12 @@ export function reportRequestFailure(error: AxiosError) {
     set(true);
     return;
   }
-  // 502–504 and Render's own "service suspended / unavailable" pages are not
-  // answers from our API. Our API always replies with JSON.
+  // Render's gateway and "service suspended" pages are not answers from our
+  // API, which always replies with JSON. A JSON 503 is our server answering
+  // that something behind it (the route service, say) is unavailable, so the
+  // server itself is up.
   const contentType = String(error.response.headers?.['content-type'] ?? '');
-  if (status && status >= 502 && status <= 504) {
-    set(true);
-  } else if (status && status >= 500 && !contentType.includes('json')) {
+  if (status && status >= 500 && !contentType.includes('json')) {
     set(true);
   } else {
     set(false);
