@@ -9,6 +9,7 @@ import {
   resetDatabase,
   resetRedis,
   seedVerifiedUserWithAccessToken,
+  waitForCondition,
 } from './e2e/helpers';
 
 /**
@@ -81,6 +82,26 @@ describe('Drivers trying to cheat (E2E)', () => {
     const done = await post(`/api/rides/${ride.id}/complete`, d.accessToken, { finalPrice: 99999 });
     const saved = await ctx.prisma.ride.findUniqueOrThrow({ where: { id: ride.id } });
     expect(done.status === 201 ? Number(saved.finalPrice) : 0).toBeLessThanOrEqual(Number(ride.estimatedPrice));
+  });
+
+  it('a driver whose position is unknown is not told the passenger is 9000 km away', async () => {
+    const p = await passenger();
+    const d = await driver();
+    await ctx.prisma.driverProfile.update({
+      where: { userId: d.user.id },
+      data: { isOnline: true, lat: null, lng: null },
+    });
+    await ctx.redis.clearCachedLocation('driver', d.user.id);
+
+    await createTaxiRide(ctx.http, p.accessToken);
+    let offer: any = null;
+    await waitForCondition(async () => {
+      const res = await ctx.http.get('/api/rides/offer/current').set(authHeader(d.accessToken));
+      offer = res.body;
+      return Boolean(offer?.id);
+    });
+    expect(offer.pickupDistanceKm).toBeUndefined();
+    expect(offer.pickupEtaMinutes).toBeUndefined();
   });
 
   it('only one of two drivers racing for a ride gets it', async () => {

@@ -977,7 +977,11 @@ export class RidesService implements OnModuleDestroy {
       distance:
         rideWithUsers.fromLat === 0 && rideWithUsers.fromLng === 0
           ? 0
-          : haversineDistance(
+          : driver.lat == null || driver.lng == null
+            ? // No position yet: measuring from 0,0 told the driver the
+              // passenger was 9000 km away. Last in line, distance unknown.
+              Infinity
+            : haversineDistance(
               rideWithUsers.fromLat,
               rideWithUsers.fromLng,
               driver.lat!,
@@ -1008,8 +1012,12 @@ export class RidesService implements OnModuleDestroy {
     // along with the deadline the offer cycle is already enforcing.
     const offer = {
       ...rideWithUsers,
-      pickupDistanceKm: Math.round(selectedDriver.distance * 10) / 10,
-      pickupEtaMinutes: Math.max(1, Math.ceil(selectedDriver.distance / 0.5)),
+      pickupDistanceKm: Number.isFinite(selectedDriver.distance)
+        ? Math.round(selectedDriver.distance * 10) / 10
+        : undefined,
+      pickupEtaMinutes: Number.isFinite(selectedDriver.distance)
+        ? Math.max(1, Math.ceil(selectedDriver.distance / 0.5))
+        : undefined,
       offerExpiresInSeconds: Math.round(this.OFFER_TIMEOUT / 1000),
     };
     this.ridesGateway.emitRideOffer(selectedDriver.driver.userId, offer);
