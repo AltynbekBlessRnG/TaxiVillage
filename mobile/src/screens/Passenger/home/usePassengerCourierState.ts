@@ -58,10 +58,10 @@ export function usePassengerCourierState(params: {
       }
       return res.data ?? null;
     } catch {
-      clearCourierState();
-      return null;
+      // No answer is not "no order": keep it on screen until the server says.
+      return undefined;
     }
-  }, [clearCourierState]);
+  }, []);
 
   useEffect(() => {
     let socket: ReturnType<typeof createCourierOrdersSocket> | null = null;

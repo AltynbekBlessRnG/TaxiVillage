@@ -25,6 +25,7 @@ import { buildRegion, buildRouteCoordinates, toMapPoint } from '../../utils/map'
 import { resolveAddressForPoint } from '../../api/places';
 import { DEFAULT_LOCATION } from '../../utils/defaultRegion';
 import { ConnectionBanner } from '../../components/ConnectionBanner';
+import { useServerDown } from '../../api/serverStatus';
 import { resolveRideRoute } from '../../utils/rideRoute';
 import { saveRecentAddress } from '../../storage/recentAddresses';
 import { PassengerMapScene } from './home/PassengerMapScene';
@@ -62,6 +63,7 @@ const hasValidCoordinates = (coords?: { lat: number; lng: number } | null) =>
 export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  const serverDown = useServerDown();
   const {
     screenState,
     setScreenState,
@@ -300,6 +302,10 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
       Promise.all([refreshActiveRide(), refreshActiveCourierOrder()])
         .then(([activeRideItem, activeCourierItem]) => {
           const flow = usePassengerFlowStore.getState();
+          if (activeRideItem === undefined || activeCourierItem === undefined) {
+            // The server did not answer: change nothing until it does.
+            return;
+          }
           if (activeRideItem || activeCourierItem) {
             if (flow.screenState === 'IDLE') {
               if (!activeRideItem && activeCourierItem) {
@@ -321,7 +327,11 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         })
         .catch(() => {});
 
-    void syncWithServer();
+    // Runs again when the server answers after an outage (serverDown is a
+    // dependency), so a ride that moved on meanwhile shows as it is now.
+    if (!serverDown) {
+      void syncWithServer();
+    }
 
     const unsubscribe = navigation.addListener('focus', () => {
       void syncWithServer();
@@ -343,6 +353,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
     refreshProfile,
     refreshMessagesSummary,
     refreshThreadUnread,
+    serverDown,
     setActiveService,
     setScreenState,
     setShowSearchingDetails,

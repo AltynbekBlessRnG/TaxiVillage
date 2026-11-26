@@ -131,10 +131,13 @@ export function usePassengerRideState(params: {
 
       return active ?? null;
     } catch {
-      clearRideState();
-      return null;
+      // No answer is not "no ride". Clearing here dropped a passenger who
+      // was sitting in the car back to «Куда едем?» whenever the signal went,
+      // and nothing brought the ride back. Keep what we know; undefined tells
+      // callers the server could not be asked.
+      return undefined;
     }
-  }, [clearRideState, joinRideChatRoom]);
+  }, [joinRideChatRoom]);
 
   useEffect(() => {
     let socket: ReturnType<typeof createRidesSocket> | null = null;
@@ -156,6 +159,11 @@ export function usePassengerRideState(params: {
         }
         setSocketState('connected');
         joinRideChatRoom(activeRideIdRef.current ?? currentRideIdRef.current);
+        // Updates sent while the socket was down are lost; ask for the ride
+        // as it is now.
+        if (activeRideIdRef.current ?? currentRideIdRef.current) {
+          void refreshActiveRide();
+        }
       };
       socket.on('connect', handleConnected);
       socket.on('disconnect', () => mounted && setSocketState('disconnected'));
