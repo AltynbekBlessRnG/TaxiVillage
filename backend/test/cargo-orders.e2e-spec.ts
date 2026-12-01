@@ -199,6 +199,36 @@ describe('Cargo with bidding E2E', () => {
     expect(cancel.body.status).toBe('CANCELED');
   });
 
+  it('keeps an order cancelled when the client and the driver cancel at the same moment', async () => {
+    const { client, cheap } = await seed();
+    await ctx.http
+      .post('/api/cargo-orders/driver/capability')
+      .set(authHeader(cheap.accessToken))
+      .send({ supportsCargo: true, cargoVehicle: 'GAZELLE' });
+    for (let round = 0; round < 5; round++) {
+      const orderId = (await createOrder(client.accessToken)).body.id;
+      const offer = await ctx.http
+        .post(`/api/cargo-orders/driver/${orderId}/offer`)
+        .set(authHeader(cheap.accessToken))
+        .send({ price: 8000 });
+      await ctx.http
+        .post(`/api/cargo-orders/${orderId}/offers/${offer.body.id}/accept`)
+        .set(authHeader(client.accessToken));
+
+      const [byClient] = await Promise.all([
+        ctx.http.post(`/api/cargo-orders/${orderId}/cancel`).set(authHeader(client.accessToken)),
+        ctx.http.post(`/api/cargo-orders/driver/${orderId}/cancel`).set(authHeader(cheap.accessToken)),
+      ]);
+      const order = await ctx.prisma.cargoOrder.findUniqueOrThrow({ where: { id: orderId } });
+      if (byClient.status === 201) {
+        expect(order.status).toBe('CANCELED');
+      }
+      if (order.status === 'OPEN') {
+        await ctx.http.post(`/api/cargo-orders/${orderId}/cancel`).set(authHeader(client.accessToken));
+      }
+    }
+  });
+
   it('refuses an offer on a job that is no longer open', async () => {
     const { client, cheap } = await seed();
     await ctx.http

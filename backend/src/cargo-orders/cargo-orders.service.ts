@@ -405,20 +405,25 @@ export class CargoOrdersService {
     if (order.status !== CargoOrderStatus.ASSIGNED) {
       throw new ConflictException('Начатую перевозку отменить нельзя, завершите её');
     }
-    await this.prisma.$transaction([
-      this.prisma.cargoOrder.update({
-        where: { id: order.id },
+    // Reopen only if it is still this driver's and still waiting: a client
+    // who cancelled at the same moment must not find the order back on the board.
+    await this.prisma.$transaction(async (tx) => {
+      const reopened = await tx.cargoOrder.updateMany({
+        where: { id: order.id, driverId: driver.id, status: CargoOrderStatus.ASSIGNED },
         data: { status: CargoOrderStatus.OPEN, driverId: null, finalPrice: null, assignedAt: null },
-      }),
-      this.prisma.cargoOffer.updateMany({
+      });
+      if (reopened.count === 0) {
+        throw new ConflictException('Заказ уже изменился, обновите экран');
+      }
+      await tx.cargoOffer.updateMany({
         where: { orderId: order.id, driverId: driver.id },
         data: { status: CargoOfferStatus.WITHDRAWN },
-      }),
-      this.prisma.cargoOffer.updateMany({
+      });
+      await tx.cargoOffer.updateMany({
         where: { orderId: order.id, status: CargoOfferStatus.DECLINED },
         data: { status: CargoOfferStatus.PENDING },
-      }),
-    ]);
+      });
+    });
     await this.notificationsService
       .sendPush(order.passenger.user.pushToken, {
         title: 'Водитель отказался от заказа',
