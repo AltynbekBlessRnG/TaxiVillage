@@ -911,6 +911,12 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           }
 
           setIncomingOffer(ride);
+          // The offer card lives on this screen. A driver on the line who is
+          // looking at the balance or documents would only hear the ring, so
+          // bring the card into view.
+          if (!navigation.isFocused()) {
+            navigation.navigate('DriverHome');
+          }
         });
 
         socket.on('ride:created', (ride: { id: string }) => {
