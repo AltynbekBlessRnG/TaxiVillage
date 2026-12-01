@@ -25,7 +25,9 @@ interface OsmSuggestion {
 async function searchOsm(query: string, near?: { lat: number; lng: number } | null) {
   const { data } = await apiClient.get<OsmSuggestion[]>('/geo/search', {
     params: { q: query, ...(near ? { lat: near.lat, lng: near.lng } : {}) },
-    timeout: 6000,
+    // Longer than the server waits for Geoapify (6 s), so a slow lookup ends
+    // in the server's answer, not in a dropped request that reads as no connection.
+    timeout: 10000,
   });
   return Array.isArray(data) ? data : [];
 }
@@ -192,18 +194,32 @@ export async function searchGooglePlaces(
   query: string,
   userLocation?: { lat: number; lng: number } | null,
 ): Promise<GoogleAutocompletePrediction[]> {
+  let osmAnswered = false;
   try {
     const results = await searchOsm(query, userLocation ?? DEFAULT_LOCATION);
-    // An OSM answer carries its coordinates; the place id keeps them so the
-    // details lookup below needs no second request.
-    return results.map((item) => ({
-      description: item.subtitle ? `${item.title}, ${item.subtitle}` : item.title,
-      place_id: placeIdForPoint(item.lat, item.lng),
-      structured_formatting: { main_text: item.title, secondary_text: item.subtitle ?? undefined },
-    }));
+    osmAnswered = true;
+    if (results.length > 0) {
+      // An OSM answer carries its coordinates; the place id keeps them so the
+      // details lookup below needs no second request.
+      return results.map((item) => ({
+        description: item.subtitle ? `${item.title}, ${item.subtitle}` : item.title,
+        place_id: placeIdForPoint(item.lat, item.lng),
+        structured_formatting: { main_text: item.title, secondary_text: item.subtitle ?? undefined },
+      }));
+    }
   } catch {
     // fall through to Google
   }
+  // Nothing in OSM: Google may still know the place. When OSM did answer,
+  // a Google failure just means no suggestions rather than an error.
+  const google = searchGoogleAutocomplete(query, userLocation);
+  return osmAnswered ? google.catch(() => []) : google;
+}
+
+async function searchGoogleAutocomplete(
+  query: string,
+  userLocation?: { lat: number; lng: number } | null,
+): Promise<GoogleAutocompletePrediction[]> {
 
   const apiKey = getGoogleMapsApiKey();
   const anchor = userLocation ?? DEFAULT_LOCATION;
@@ -253,7 +269,7 @@ export async function reverseGeocodeWithGoogle(lat: number, lng: number) {
   try {
     const { data } = await apiClient.get<{ address: string }>('/geo/reverse', {
       params: { lat, lng },
-      timeout: 6000,
+      timeout: 10000,
     });
     if (data?.address) {
       return data.address;
