@@ -1,5 +1,6 @@
 import { RideStatus } from '@prisma/client';
 import { RidePromoService } from '../src/ride-promo/ride-promo.service';
+import { HalykPayoutsService } from '../src/payouts/halyk-payouts.service';
 import {
   authHeader,
   buildPhone,
@@ -147,6 +148,60 @@ describe('Launch promos E2E', () => {
     expect(again.status).toBe(201);
     await promo.markWithdrawalPaid(again.body.id);
     expect(await summary()).toMatchObject({ due: 0, paidTotal: 900, withdrawal: { pending: null } });
+  });
+
+  it('never pays the same request twice when the office closes it while a bank is involved', async () => {
+    const { passenger, driver } = await seed();
+    await ctx.prisma.driverBonusSettings.update({ where: { id: 'driver-bonus' }, data: { minWithdrawal: 500 } });
+    const ride = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(ride.id, driver.accessToken);
+    const free = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(free.id, driver.accessToken);
+    const withdraw = () =>
+      ctx.http.post('/api/drivers/promo-payouts/withdraw').set(authHeader(driver.accessToken));
+    const promo = ctx.app.get(RidePromoService);
+
+    // A Halyk page the driver opened a minute ago: Halyk knows nothing yet.
+    const halykPayouts = ctx.app.get(HalykPayoutsService);
+    const realClient = (halykPayouts as any).halyk;
+    (halykPayouts as any).halyk = { enabled: true, payoutStatus: async () => ({ state: 'NOT_FOUND' }) };
+    try {
+      const request = await withdraw();
+      await ctx.prisma.ridePromoPayout.update({
+        where: { id: request.body.id },
+        data: { provider: 'halyk', providerInvoiceId: '000123', providerStartedAt: new Date(Date.now() - 60_000) },
+      });
+      await expect(halykPayouts.assertOfficeMayClose(request.body.id)).rejects.toThrow(/страницу выплаты Halyk/);
+
+      // Once that page has run out, the office may close it.
+      await ctx.prisma.ridePromoPayout.update({
+        where: { id: request.body.id },
+        data: { providerStartedAt: new Date(Date.now() - 30 * 60_000) },
+      });
+      await expect(halykPayouts.assertOfficeMayClose(request.body.id)).resolves.toBeUndefined();
+      await promo.rejectWithdrawal(request.body.id);
+    } finally {
+      (halykPayouts as any).halyk = realClient;
+    }
+
+    // The bank says paid at the moment the office presses reject: one wins,
+    // and a paid request is never wiped back to "earned".
+    for (let round = 0; round < 5; round++) {
+      const request = await withdraw();
+      expect(request.status).toBe(201);
+      const results = await Promise.allSettled([
+        promo.rejectWithdrawal(request.body.id),
+        promo.markWithdrawalPaid(request.body.id),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const row = await ctx.prisma.ridePromoPayout.findUnique({ where: { id: request.body.id } });
+      if (results[1].status === 'fulfilled') {
+        expect(row?.status).toBe('PAID');
+        expect(await ctx.prisma.ride.count({ where: { promoPayoutId: request.body.id } })).toBeGreaterThan(0);
+        break;
+      }
+      expect(row).toBeNull();
+    }
   });
 
   it('does not unlock a free ride by cancelling, and keeps an earned one through a cancel', async () => {

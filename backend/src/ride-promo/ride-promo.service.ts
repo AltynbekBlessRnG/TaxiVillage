@@ -985,6 +985,9 @@ export class RidePromoService {
    */
   async rejectWithdrawal(payoutId: string, reason?: string) {
     const payout = await this.prisma.$transaction(async (tx) => {
+      // Hold the row until it is gone: a bank answer marking it paid at the
+      // same moment must either land first (and stop the reject) or wait.
+      await tx.$queryRaw`SELECT id FROM "RidePromoPayout" WHERE id = ${payoutId} FOR UPDATE`;
       const existing = await tx.ridePromoPayout.findFirst({
         where: { id: payoutId, status: PromoPayoutStatus.REQUESTED },
         select: { id: true, driver: { select: { user: { select: { pushToken: true } } } } },

@@ -190,6 +190,16 @@ export class HalykPayoutsService implements OnModuleInit, OnModuleDestroy {
     if (state.state === 'PENDING') {
       throw new ConflictException('Водитель сейчас выводит деньги через Halyk. Подождите несколько минут.');
     }
+    // Halyk knows nothing until the driver presses pay, but the page the
+    // driver opened keeps working for a while. Closing the request under it
+    // would let that page pay the same money a second time.
+    const openFor = Date.now() - (payout.providerStartedAt?.getTime() ?? 0);
+    if (openFor < INVOICE_REUSE_MS) {
+      const minutes = Math.ceil((INVOICE_REUSE_MS - openFor) / 60_000);
+      throw new ConflictException(
+        `Водитель открыл страницу выплаты Halyk. Закрыть заявку можно через ${minutes} мин., если он не выведет деньги сам.`,
+      );
+    }
   }
 
   /** Asks Halyk about one payout and records the answer. */
