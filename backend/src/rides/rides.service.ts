@@ -894,7 +894,7 @@ export class RidesService implements OnModuleDestroy {
       void this.notificationsService
         .sendPush(rideWithUsers.driver?.user?.pushToken, {
           title: `Бонус +${Math.round(bonusAwarded)} ₸`,
-          body: 'Начислен за поездку. Выплата на Kaspi в понедельник.',
+          body: 'Начислен за поездку. Вывести на карту можно в разделе «Баланс».',
           data: { type: 'DRIVER_BONUS', rideId },
         })
         .catch(() => null);
