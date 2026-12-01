@@ -174,6 +174,7 @@ export class AuthService {
       if (!user) {
         throw new UnauthorizedException('Пользователь не найден');
       }
+      await this.assertSmsPausePassed(input.phone);
       const session = await this.createOtpSession({
         phone: input.phone,
         purpose: PhoneOtpPurpose.LOGIN,
@@ -188,6 +189,7 @@ export class AuthService {
       return { needsName: true };
     }
 
+    await this.assertSmsPausePassed(input.phone);
     // The column is required, but nobody signs in with it: an unguessable
     // hash keeps the old password endpoints from ever matching.
     const passwordHash = await bcrypt.hash(randomUUID(), 10);
@@ -248,12 +250,7 @@ export class AuthService {
       );
     }
 
-    // Check the SMS pause before the code changes, or the code already
-    // sent by SMS would stop working while no new one goes out.
-    const smsWait = await this.smsService.secondsUntilNext(session.phone);
-    if (smsWait > 0) {
-      throw new BadRequestException(`Подождите ${smsWait} сек. перед повторной отправкой кода.`);
-    }
+    await this.assertSmsPausePassed(session.phone);
 
     const refreshed = await this.rotateSessionCode(session.id);
     const sms = await this.sendSmsCode(refreshed, lang);
@@ -274,6 +271,18 @@ export class AuthService {
   }
 
   /** True when the code went out by SMS; false sends the person to Telegram. */
+  /**
+   * Checked before a code changes or a new session replaces the old one:
+   * otherwise the code already sent by SMS stops working while the pause
+   * keeps a new one from going out, and the person is left with none.
+   */
+  private async assertSmsPausePassed(phone: string) {
+    const wait = await this.smsService.secondsUntilNext(phone);
+    if (wait > 0) {
+      throw new BadRequestException(`Подождите ${wait} сек. перед повторной отправкой кода.`);
+    }
+  }
+
   private async sendSmsCode(session: { id: string; phone: string; code: string }, lang: Lang) {
     if (!this.smsService.enabled) return false;
     const result = await this.smsService.sendCode({
@@ -471,7 +480,11 @@ export class AuthService {
         return { ok: true };
       }
 
-      if (contact.user_id && fromUserId && contact.user_id !== fromUserId) {
+      // Only the "share my number" button proves the number is the sender's:
+      // it always carries the sender's own user_id. A card picked from the
+      // phone book can hold any number and often has no user_id at all, and
+      // with phone-only login that would let anyone into anyone's account.
+      if (!contact.user_id || !fromUserId || Number(contact.user_id) !== Number(fromUserId)) {
         await this.telegramOtpService.sendText(
           chatId,
           'Нужно отправить именно свой номер через кнопку Telegram, а не чужой контакт.',

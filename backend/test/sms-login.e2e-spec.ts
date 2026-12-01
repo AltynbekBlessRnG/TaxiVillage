@@ -20,6 +20,7 @@ describe('Login with a code by SMS', () => {
   beforeAll(async () => {
     process.env.MOBIZON_API_KEY = 'test-key';
     process.env.SMS_PER_PHONE_HOURLY = '2';
+    process.env.TELEGRAM_WEBHOOK_SECRET = 'hook-secret';
     (global as any).fetch = fakeFetch;
     ctx = await createE2eApp();
   });
@@ -35,6 +36,7 @@ describe('Login with a code by SMS', () => {
     (global as any).fetch = realFetch;
     delete process.env.MOBIZON_API_KEY;
     delete process.env.SMS_PER_PHONE_HOURLY;
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
     await ctx?.app?.close();
   });
 
@@ -95,5 +97,54 @@ describe('Login with a code by SMS', () => {
     const foreign = await start('+79161234567', { fullName: 'Иван' });
     expect(foreign.body.sms).toBe(false);
     expect(sent).toHaveLength(0);
+  });
+  const telegram = (message: object) =>
+    ctx.http
+      .post('/api/auth/telegram/webhook')
+      .set('x-telegram-bot-api-secret-token', 'hook-secret')
+      .send({ message: { chat: { id: 555 }, from: { id: 777 }, ...message } });
+
+  it('does not let a stranger in with someone else\'s number sent as a contact card', async () => {
+    const victim = await start('+77015550104', { fullName: 'Жертва' });
+    await ctx.http.post('/api/auth/register/complete').send({
+      verificationToken: (
+        await ctx.http.post('/api/auth/verify-code').send({
+          sessionId: victim.body.sessionId,
+          code: sent[0].text.match(/\d{6}/)![0],
+        })
+      ).body.verificationToken,
+    });
+    await ctx.prisma.smsSend.updateMany({ data: { createdAt: new Date(Date.now() - 2 * 60_000) } });
+
+    const login = await start('+77015550104');
+    expect(login.body.flow).toBe('LOGIN');
+    await telegram({ text: `/start otp_${login.body.sessionId}` });
+
+    // A phone-book card: no user_id, or somebody else's.
+    for (const contact of [
+      { phone_number: '77015550104' },
+      { phone_number: '77015550104', user_id: 999 },
+    ]) {
+      await telegram({ contact });
+      const status = await ctx.http.post('/api/auth/verification-status').send({ sessionId: login.body.sessionId });
+      expect(status.body.verified).toBe(false);
+    }
+
+    // The "share my number" button carries the sender's own id.
+    await telegram({ contact: { phone_number: '77015550104', user_id: 777 } });
+    const status = await ctx.http.post('/api/auth/verification-status').send({ sessionId: login.body.sessionId });
+    expect(status.body.verified).toBe(true);
+  });
+
+  it('keeps the code already sent working when the person asks again too soon', async () => {
+    const first = await start('+77015550105', { fullName: 'Дана' });
+    const code = sent[0].text.match(/\d{6}/)![0];
+
+    const again = await start('+77015550105', { fullName: 'Дана' });
+    expect(again.status).toBe(400);
+    expect(again.body.message).toMatch(/Подождите/);
+
+    const ok = await ctx.http.post('/api/auth/verify-code').send({ sessionId: first.body.sessionId, code });
+    expect(ok.status).toBe(201);
   });
 });
