@@ -15,10 +15,11 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * "Every second ride free": a passenger's ride is free when their previous
- * counted ride was a completed paid one, up to maxFreeRides per passenger.
- * The free part (up to freeRideCap) is paid by Zhetysu Go to the driver on
- * Kaspi, so every free ride is checked for abuse before it is owed.
+ * "Cashback on every second ride": the passenger always pays the driver the
+ * full price, and every second counted ride puts up to cashbackCap on the
+ * passenger's bonus balance, up to maxCashbacks per passenger. The office
+ * sends the balance to the passenger's Kaspi by hand, so every cashback ride
+ * is checked for abuse before it is owed.
  */
 
 const SETTINGS_ID = 'free-ride';
@@ -37,17 +38,22 @@ const ACTIVE_RIDE_STATUSES: RideStatus[] = [
   RideStatus.DRIVER_ARRIVED,
   RideStatus.IN_PROGRESS,
 ];
-/** Completed free rides: each one used up one of the passenger's free rides. */
-const FREE_USED_STATES: RidePromoState[] = [
-  RidePromoState.FREE_DONE,
-  RidePromoState.FREE_REVIEW,
-  RidePromoState.FREE_REJECTED,
+/** Completed cashback rides: each one used up one of the passenger's cashbacks. */
+const CASHBACK_USED_STATES: RidePromoState[] = [
+  RidePromoState.CASHBACK_DONE,
+  RidePromoState.CASHBACK_REVIEW,
+  RidePromoState.CASHBACK_REJECTED,
 ];
-/** Free rides whose money counts against the budget. */
-const FREE_SPENT_STATES: RidePromoState[] = [
-  RidePromoState.FREE_DONE,
-  RidePromoState.FREE_REVIEW,
+/** Cashback rides whose money counts against the budget. */
+const CASHBACK_SPENT_STATES: RidePromoState[] = [
+  RidePromoState.CASHBACK_DONE,
+  RidePromoState.CASHBACK_REVIEW,
 ];
+/**
+ * A Kazakh mobile number, +7 7XX XXX XX XX with a mobile operator code
+ * (700-708, 747, 771-778); a landline such as +7 727 cannot take Kaspi.
+ */
+const KZ_MOBILE = /^\+77(0[0-8]|47|7[1-8])\d{7}$/;
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -55,24 +61,37 @@ export type RidePromoSettingsValue = {
   enabled: boolean;
   startsAt: Date | null;
   endsAt: Date | null;
-  freeRideCap: number;
-  maxFreeRides: number;
+  cashbackCap: number;
+  maxCashbacks: number;
   totalBudget: number;
   weeklyBudget: number;
+  minWithdrawal: number;
 };
 
 export type PassengerPromoStatus = {
   active: boolean;
-  /** The next ride will be free (up to `cap`). */
-  nextFree: boolean;
-  freeLeft: number;
-  freeUsed: number;
-  maxFree: number;
+  /** The next ride will give cashback (up to `cap`). */
+  nextCashback: boolean;
+  cashbackLeft: number;
+  cashbackUsed: number;
+  maxCashbacks: number;
   cap: number;
-  /** The passenger earned a free ride but the budget ran out. */
+  /** The passenger earned cashback but the budget ran out. */
   budgetExhausted: boolean;
   endsAt: string | null;
 };
+
+/** "+7 777 123 45 67", "87771234567" and the like as +77XXXXXXXXX, or null. */
+export function normalizeKaspiPhone(value: string) {
+  let digits = (value || '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('8')) {
+    digits = `7${digits.slice(1)}`;
+  } else if (digits.length === 10) {
+    digits = `7${digits}`;
+  }
+  const phone = `+${digits}`;
+  return KZ_MOBILE.test(phone) ? phone : null;
+}
 
 type Point = { lat: number; lng: number };
 
@@ -162,7 +181,7 @@ export async function withSerializableRetry<T>(run: () => Promise<T>, attempts =
   }
 }
 
-export function promoDiscountFor(cap: number, ...prices: number[]) {
+export function cashbackFor(cap: number, ...prices: number[]) {
   return Math.max(0, Math.min(cap, ...prices.filter((p) => p > 0)));
 }
 
@@ -179,10 +198,11 @@ export class RidePromoService {
       enabled: row?.enabled ?? false,
       startsAt: row?.startsAt ?? null,
       endsAt: row?.endsAt ?? null,
-      freeRideCap: Number(row?.freeRideCap ?? 500),
-      maxFreeRides: row?.maxFreeRides ?? 5,
+      cashbackCap: Number(row?.cashbackCap ?? 500),
+      maxCashbacks: row?.maxCashbacks ?? 5,
       totalBudget: Number(row?.totalBudget ?? 150000),
       weeklyBudget: Number(row?.weeklyBudget ?? 37500),
+      minWithdrawal: Number(row?.minWithdrawal ?? 2000),
     };
   }
 
@@ -194,9 +214,9 @@ export class RidePromoService {
     );
   }
 
-  /** Paid out or owed, plus what the free rides still on the road may cost. */
   /**
-   * A completed free ride is spent in the week it finished; one still on the
+   * Owed or paid cashback, plus what the cashback rides still on the road may
+   * cost. A completed one is spent in the week it finished; one still on the
    * road holds its money from the moment it was ordered.
    */
   private async spentSince(db: Db, since: Date | null) {
@@ -204,21 +224,21 @@ export class RidePromoService {
     const finishedAt = since ? { gte: since } : undefined;
     const [done, reserved] = await Promise.all([
       db.ride.aggregate({
-        where: { promoState: { in: FREE_SPENT_STATES }, finishedAt },
-        _sum: { promoDiscount: true },
+        where: { promoState: { in: CASHBACK_SPENT_STATES }, finishedAt },
+        _sum: { promoCashback: true },
       }),
       db.ride.aggregate({
         where: {
-          promoState: RidePromoState.FREE,
+          promoState: RidePromoState.CASHBACK,
           status: { in: ACTIVE_RIDE_STATUSES },
           createdAt,
         },
-        _sum: { promoDiscount: true },
+        _sum: { promoCashback: true },
       }),
     ]);
     return {
-      done: Number(done._sum.promoDiscount ?? 0),
-      reserved: Number(reserved._sum.promoDiscount ?? 0),
+      done: Number(done._sum.promoCashback ?? 0),
+      reserved: Number(reserved._sum.promoCashback ?? 0),
     };
   }
 
@@ -250,39 +270,39 @@ export class RidePromoService {
   ): Promise<PassengerPromoStatus> {
     const settings = await this.getSettings(db);
     const base = {
-      maxFree: settings.maxFreeRides,
-      cap: settings.freeRideCap,
+      maxCashbacks: settings.maxCashbacks,
+      cap: settings.cashbackCap,
       endsAt: settings.endsAt?.toISOString() ?? null,
     };
     if (!this.isRunning(settings, now)) {
       return {
         ...base,
         active: false,
-        nextFree: false,
-        freeLeft: 0,
-        freeUsed: 0,
+        nextCashback: false,
+        cashbackLeft: 0,
+        cashbackUsed: 0,
         budgetExhausted: false,
       };
     }
 
     const { paid, used } = await this.countPassengerRides(db, passengerId, settings.startsAt);
-    const freeLeft = Math.max(0, settings.maxFreeRides - used);
-    const earned = paid > used && freeLeft > 0;
+    const cashbackLeft = Math.max(0, settings.maxCashbacks - used);
+    const earned = paid > used && cashbackLeft > 0;
     const budgetOk = earned
-      ? (await this.getBudget(db, settings, now)).left >= settings.freeRideCap
+      ? (await this.getBudget(db, settings, now)).left >= settings.cashbackCap
       : true;
 
     return {
       ...base,
       active: true,
-      nextFree: earned && budgetOk,
-      freeLeft,
-      freeUsed: used,
+      nextCashback: earned && budgetOk,
+      cashbackLeft,
+      cashbackUsed: used,
       budgetExhausted: earned && !budgetOk,
     };
   }
 
-  /** Completed rides of this campaign: paid ones that unlocked a free ride, and free ones. */
+  /** Completed rides of this campaign: ones that unlocked cashback, and cashback ones. */
   private async countPassengerRides(db: Db, passengerId: string, since: Date | null) {
     const createdAt = since ? { gte: since } : undefined;
     const [paid, used] = await Promise.all([
@@ -298,7 +318,7 @@ export class RidePromoService {
         where: {
           passengerId,
           status: RideStatus.COMPLETED,
-          promoState: { in: FREE_USED_STATES },
+          promoState: { in: CASHBACK_USED_STATES },
           createdAt,
         },
       }),
@@ -307,9 +327,9 @@ export class RidePromoService {
   }
 
   /**
-   * Whether a ride being created right now is free, and how much of it the
-   * promo pays. Called inside the ride's serializable transaction so two
-   * passengers cannot both take the last of the budget.
+   * Whether a ride being created right now gives cashback, and how much.
+   * Called inside the ride's serializable transaction so two passengers
+   * cannot both take the last of the budget.
    */
   async decideOnCreate(
     db: Db,
@@ -318,7 +338,7 @@ export class RidePromoService {
     price: number,
   ) {
     const status = await this.getPassengerStatus(passengerId, db);
-    if (!status.nextFree) {
+    if (!status.nextCashback) {
       return null;
     }
     const km = routeKm(route.from, route.to, route.stops);
@@ -326,8 +346,8 @@ export class RidePromoService {
       return null;
     }
     return {
-      promoState: RidePromoState.FREE,
-      promoDiscount: new Prisma.Decimal(promoDiscountFor(status.cap, price)),
+      promoState: RidePromoState.CASHBACK,
+      promoCashback: new Prisma.Decimal(cashbackFor(status.cap, price)),
     };
   }
 
@@ -335,7 +355,7 @@ export class RidePromoService {
    * Abuse checks for a ride being completed, shared by both promos. Returns
    * what looks wrong, in words for the admin; empty means the ride is clean.
    * `routeUnknown` is separate: text-only addresses are normal here, so only
-   * a free ride holds them against the ride.
+   * a cashback ride holds them against the ride.
    */
   async checkRide(
     db: Db,
@@ -398,34 +418,34 @@ export class RidePromoService {
     finalPrice: number,
     check: { flags: string[]; routeUnknown: boolean },
   ) {
-    const isFree = ride.promoState === RidePromoState.FREE;
+    const isCashback = ride.promoState === RidePromoState.CASHBACK;
     const settings = await this.getSettings(db);
-    // A free ride stays free even if the promo was switched off on the way.
-    if (!isFree && !this.isRunning(settings, ride.createdAt)) {
+    // Promised cashback stays even if the promo was switched off on the way.
+    if (!isCashback && !this.isRunning(settings, ride.createdAt)) {
       return null;
     }
 
     const flags = [...check.flags];
-    if (isFree && check.routeUnknown) {
+    if (isCashback && check.routeUnknown) {
       flags.push('у маршрута нет точек на карте');
     }
-    if (!isFree && flags.length === 0) {
-      // A passenger holds at most one earned free ride. Paid rides taken while
-      // one waits (budget out for the week, a short hop) must not pile up into
-      // a run of free rides later.
+    if (!isCashback && flags.length === 0) {
+      // A passenger holds at most one earned cashback. Rides taken while one
+      // waits (budget out for the week, a short hop) must not pile up into a
+      // run of cashback rides later.
       const { paid, used } = await this.countPassengerRides(db, ride.passengerId, settings.startsAt);
       if (paid > used) {
-        flags.push('бесплатная поездка уже ждёт клиента');
+        flags.push('кэшбэк уже ждёт клиента');
       }
     }
 
     const promoFlag = flags.length > 0 ? flags.join('; ') : null;
-    if (isFree) {
+    if (isCashback) {
       return {
-        promoState: promoFlag ? RidePromoState.FREE_REVIEW : RidePromoState.FREE_DONE,
-        promoDiscount: new Prisma.Decimal(
-          promoDiscountFor(
-            settings.freeRideCap,
+        promoState: promoFlag ? RidePromoState.CASHBACK_REVIEW : RidePromoState.CASHBACK_DONE,
+        promoCashback: new Prisma.Decimal(
+          cashbackFor(
+            settings.cashbackCap,
             Number(ride.estimatedPrice ?? 0),
             finalPrice,
           ),
@@ -435,7 +455,7 @@ export class RidePromoService {
     }
     return {
       promoState: promoFlag ? RidePromoState.PAID_SKIPPED : RidePromoState.PAID_COUNTED,
-      promoDiscount: null,
+      promoCashback: null,
       promoFlag,
     };
   }
@@ -571,37 +591,15 @@ export class RidePromoService {
     }
     const bonusSettings = await this.getBonusSettings();
     const dayStart = localDayStart(now);
-    const [due, bonusDue, review, paid, rides, bonuses, payouts, ridesToday, earnedToday, bonusBudget] =
+    const [bonusDue, paid, bonuses, payouts, ridesToday, earnedToday, bonusBudget] =
       await Promise.all([
-        this.prisma.ride.aggregate({
-          where: { driverId: driver.id, promoState: RidePromoState.FREE_DONE, promoPayoutId: null },
-          _sum: { promoDiscount: true },
-        }),
         this.prisma.driverBonus.aggregate({
           where: { driverId: driver.id, payoutId: null },
           _sum: { amount: true },
         }),
-        this.prisma.ride.aggregate({
-          where: { driverId: driver.id, promoState: RidePromoState.FREE_REVIEW },
-          _sum: { promoDiscount: true },
-        }),
         this.prisma.ridePromoPayout.aggregate({
           where: { driverId: driver.id, status: PromoPayoutStatus.PAID },
           _sum: { amount: true },
-        }),
-        this.prisma.ride.findMany({
-          where: { driverId: driver.id, promoState: { in: FREE_USED_STATES } },
-          select: {
-            id: true,
-            finishedAt: true,
-            fromAddress: true,
-            toAddress: true,
-            promoState: true,
-            promoDiscount: true,
-            promoPayoutId: true,
-          },
-          orderBy: { finishedAt: 'desc' },
-          take: 30,
         }),
         this.prisma.driverBonus.findMany({
           where: { driverId: driver.id },
@@ -624,22 +622,18 @@ export class RidePromoService {
         }),
         this.getBonusBudget(this.prisma, bonusSettings, now),
       ]);
+    const pending = payouts.find((p) => p.status === PromoPayoutStatus.REQUESTED);
     return {
-      due: Number(due._sum.promoDiscount ?? 0) + Number(bonusDue._sum.amount ?? 0),
-      underReview: Number(review._sum.promoDiscount ?? 0),
+      due: Number(bonusDue._sum.amount ?? 0),
       paidTotal: Number(paid._sum.amount ?? 0),
-      rides: rides.map((r) => ({ ...r, promoDiscount: Number(r.promoDiscount ?? 0) })),
       bonuses: bonuses.map((b) => ({ ...b, amount: Number(b.amount) })),
       payouts: payouts.map((p) => ({ ...p, amount: Number(p.amount) })),
-      withdrawal: (() => {
-        const pending = payouts.find((p) => p.status === PromoPayoutStatus.REQUESTED);
-        return {
-          min: bonusSettings.minWithdrawal,
-          pending: pending
-            ? { id: pending.id, amount: Number(pending.amount), createdAt: pending.createdAt }
-            : null,
-        };
-      })(),
+      withdrawal: {
+        min: bonusSettings.minWithdrawal,
+        pending: pending
+          ? { id: pending.id, amount: Number(pending.amount), createdAt: pending.createdAt }
+          : null,
+      },
       bonus: this.isRunning(bonusSettings, now)
         ? {
             perRide: bonusSettings.perRide,
@@ -655,6 +649,197 @@ export class RidePromoService {
     };
   }
 
+  // ---- Passenger cashback balance ----
+
+  private async passengerFor(passengerUserId: string) {
+    const passenger = await this.prisma.passengerProfile.findUnique({
+      where: { userId: passengerUserId },
+      select: { id: true, user: { select: { phone: true } } },
+    });
+    if (!passenger) {
+      throw new NotFoundException('Passenger profile not found');
+    }
+    return passenger;
+  }
+
+  /**
+   * Below the minimum a passenger may still take out what they have once
+   * nothing more can come: all cashbacks used, or the promo is over.
+   */
+  private async mayWithdraw(db: Db, passengerId: string, amount: number, settings: RidePromoSettingsValue) {
+    if (amount <= 0) {
+      return false;
+    }
+    if (amount >= settings.minWithdrawal) {
+      return true;
+    }
+    const status = await this.getPassengerStatus(passengerId, db);
+    return !status.active || status.cashbackLeft === 0;
+  }
+
+  async getPassengerCashback(passengerUserId: string) {
+    const passenger = await this.passengerFor(passengerUserId);
+    const settings = await this.getSettings();
+    const [status, owed, review, paid, rides, payouts] = await Promise.all([
+      this.getPassengerStatus(passenger.id),
+      this.prisma.ride.aggregate({
+        where: {
+          passengerId: passenger.id,
+          promoState: RidePromoState.CASHBACK_DONE,
+          cashbackPayoutId: null,
+        },
+        _sum: { promoCashback: true },
+      }),
+      this.prisma.ride.aggregate({
+        where: { passengerId: passenger.id, promoState: RidePromoState.CASHBACK_REVIEW },
+        _sum: { promoCashback: true },
+      }),
+      this.prisma.passengerCashbackPayout.aggregate({
+        where: { passengerId: passenger.id, status: PromoPayoutStatus.PAID },
+        _sum: { amount: true },
+      }),
+      this.prisma.ride.findMany({
+        where: { passengerId: passenger.id, promoState: { in: CASHBACK_USED_STATES } },
+        select: {
+          id: true,
+          finishedAt: true,
+          toAddress: true,
+          promoState: true,
+          promoCashback: true,
+          cashbackPayoutId: true,
+        },
+        orderBy: { finishedAt: 'desc' },
+        take: 30,
+      }),
+      this.prisma.passengerCashbackPayout.findMany({
+        where: { passengerId: passenger.id },
+        select: { id: true, createdAt: true, amount: true, status: true, paidAt: true, kaspiPhone: true },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+    ]);
+    const balance = Number(owed._sum.promoCashback ?? 0);
+    const pending = payouts.find((p) => p.status === PromoPayoutStatus.REQUESTED);
+    return {
+      promo: status,
+      balance,
+      underReview: Number(review._sum.promoCashback ?? 0),
+      paidTotal: Number(paid._sum.amount ?? 0),
+      rides: rides.map((r) => ({ ...r, promoCashback: Number(r.promoCashback ?? 0) })),
+      payouts: payouts.map((p) => ({ ...p, amount: Number(p.amount) })),
+      withdrawal: {
+        min: settings.minWithdrawal,
+        canWithdraw: !pending && (await this.mayWithdraw(this.prisma, passenger.id, balance, settings)),
+        pending: pending
+          ? { id: pending.id, amount: Number(pending.amount), createdAt: pending.createdAt }
+          : null,
+        /** The number to suggest for Kaspi: the last one used, or the login phone. */
+        kaspiPhone: payouts[0]?.kaspiPhone ?? normalizeKaspiPhone(passenger.user.phone) ?? '',
+      },
+    };
+  }
+
+  /**
+   * The passenger asks for all of their cashback on Kaspi. The rides are tied
+   * to the request at once, so cashback earned afterwards goes into the next
+   * one and the office transfers exactly this amount.
+   */
+  async requestCashbackWithdrawal(passengerUserId: string, kaspiPhone: string) {
+    const phone = normalizeKaspiPhone(kaspiPhone);
+    if (!phone) {
+      throw new BadRequestException('Укажите номер Kaspi в формате +7 7XX XXX XX XX');
+    }
+    const passenger = await this.passengerFor(passengerUserId);
+    const settings = await this.getSettings();
+    return withSerializableRetry(() => this.prisma.$transaction(
+      async (tx) => {
+        const open = await tx.passengerCashbackPayout.findFirst({
+          where: { passengerId: passenger.id, status: PromoPayoutStatus.REQUESTED },
+          select: { id: true },
+        });
+        if (open) {
+          throw new ConflictException('Прошлая заявка на вывод ещё не выплачена');
+        }
+        const rides = await tx.ride.findMany({
+          where: {
+            passengerId: passenger.id,
+            promoState: RidePromoState.CASHBACK_DONE,
+            cashbackPayoutId: null,
+          },
+          select: { id: true, promoCashback: true },
+        });
+        const amount = rides.reduce((sum, r) => sum + Number(r.promoCashback ?? 0), 0);
+        if (!(await this.mayWithdraw(tx, passenger.id, amount, settings))) {
+          throw new BadRequestException(`Вывести можно от ${Math.round(settings.minWithdrawal)} ₸`);
+        }
+        const payout = await tx.passengerCashbackPayout.create({
+          data: {
+            passengerId: passenger.id,
+            amount: new Prisma.Decimal(amount),
+            kaspiPhone: phone,
+            status: PromoPayoutStatus.REQUESTED,
+          },
+        });
+        await tx.ride.updateMany({
+          where: { id: { in: rides.map((r) => r.id) } },
+          data: { cashbackPayoutId: payout.id },
+        });
+        return { id: payout.id, amount, kaspiPhone: phone, createdAt: payout.createdAt };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    ));
+  }
+
+  /** The office sent the cashback to Kaspi: close the request and tell the passenger. */
+  async markCashbackPaid(payoutId: string, note?: string) {
+    const result = await this.prisma.passengerCashbackPayout.updateMany({
+      where: { id: payoutId, status: PromoPayoutStatus.REQUESTED },
+      data: { status: PromoPayoutStatus.PAID, paidAt: new Date(), note: note || undefined },
+    });
+    if (result.count === 0) {
+      throw new BadRequestException('Заявка уже закрыта');
+    }
+    const payout = await this.prisma.passengerCashbackPayout.findUniqueOrThrow({
+      where: { id: payoutId },
+      select: { amount: true, passenger: { select: { user: { select: { pushToken: true } } } } },
+    });
+    void this.notificationsService
+      .sendPush(payout.passenger.user.pushToken, {
+        title: `Кэшбэк отправлен: ${Math.round(Number(payout.amount))} ₸`,
+        body: 'Деньги переведены вам на Kaspi.',
+        data: { type: 'CASHBACK_PAYOUT' },
+      })
+      .catch(() => undefined);
+    return { success: true };
+  }
+
+  /** Turns a request down: the cashback goes back to the balance. */
+  async rejectCashback(payoutId: string, reason?: string) {
+    const payout = await this.prisma.$transaction(async (tx) => {
+      // Hold the row so marking it paid at the same moment either lands first
+      // (and stops the reject) or waits.
+      await tx.$queryRaw`SELECT id FROM "PassengerCashbackPayout" WHERE id = ${payoutId} FOR UPDATE`;
+      const existing = await tx.passengerCashbackPayout.findFirst({
+        where: { id: payoutId, status: PromoPayoutStatus.REQUESTED },
+        select: { id: true, passenger: { select: { user: { select: { pushToken: true } } } } },
+      });
+      if (!existing) {
+        throw new BadRequestException('Заявка уже закрыта');
+      }
+      await tx.ride.updateMany({ where: { cashbackPayoutId: payoutId }, data: { cashbackPayoutId: null } });
+      await tx.passengerCashbackPayout.delete({ where: { id: payoutId } });
+      return existing;
+    });
+    void this.notificationsService
+      .sendPush(payout.passenger.user.pushToken, {
+        title: 'Заявка на вывод кэшбэка отклонена',
+        body: reason || 'Напишите в поддержку, чтобы узнать причину.',
+        data: { type: 'CASHBACK_PAYOUT' },
+      })
+      .catch(() => undefined);
+    return { success: true };
+  }
+
   // ---- Admin ----
 
   async getAdminOverview() {
@@ -664,33 +849,27 @@ export class RidePromoService {
       this.getBudget(this.prisma, settings),
       this.getBonusBudget(this.prisma, bonusSettings),
     ]);
-    const [freeRides, participants, review, dueGroups, bonusGroups, payouts, bonusCount, targetCount] =
+    const [cashbackRides, participants, review, bonusGroups, payouts, cashbackPayouts, bonusCount, targetCount] =
       await Promise.all([
-        this.prisma.ride.count({ where: { promoState: { in: FREE_SPENT_STATES } } }),
+        this.prisma.ride.count({ where: { promoState: { in: CASHBACK_SPENT_STATES } } }),
         this.prisma.ride.groupBy({
           by: ['passengerId'],
           where: { status: RideStatus.COMPLETED, promoState: { not: null } },
         }),
         this.prisma.ride.findMany({
-          where: { promoState: RidePromoState.FREE_REVIEW },
+          where: { promoState: RidePromoState.CASHBACK_REVIEW },
           select: {
             id: true,
             finishedAt: true,
             fromAddress: true,
             toAddress: true,
             finalPrice: true,
-            promoDiscount: true,
+            promoCashback: true,
             promoFlag: true,
             passenger: { select: { fullName: true, user: { select: { phone: true } } } },
             driver: { select: { fullName: true, user: { select: { phone: true } } } },
           },
           orderBy: { finishedAt: 'asc' },
-        }),
-        this.prisma.ride.groupBy({
-          by: ['driverId'],
-          where: { promoState: RidePromoState.FREE_DONE, promoPayoutId: null },
-          _sum: { promoDiscount: true },
-          _count: { _all: true },
         }),
         this.prisma.driverBonus.groupBy({
           by: ['driverId'],
@@ -699,7 +878,12 @@ export class RidePromoService {
         }),
         this.prisma.ridePromoPayout.findMany({
           include: { driver: { select: { fullName: true, user: { select: { phone: true } } } } },
-          // Open withdrawal requests first, oldest first: they are the queue.
+          // Open withdrawal requests first: they are the queue.
+          orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+          take: 50,
+        }),
+        this.prisma.passengerCashbackPayout.findMany({
+          include: { passenger: { select: { fullName: true, user: { select: { phone: true } } } } },
           orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
           take: 50,
         }),
@@ -707,31 +891,19 @@ export class RidePromoService {
         this.prisma.driverBonus.count({ where: { kind: DriverBonusKind.DAILY_TARGET } }),
       ]);
 
-    const due = new Map<string, { freeRides: number; compensation: number; bonus: number }>();
-    for (const g of dueGroups) {
-      if (!g.driverId) continue;
-      due.set(g.driverId, {
-        freeRides: g._count._all,
-        compensation: Number(g._sum.promoDiscount ?? 0),
-        bonus: 0,
-      });
-    }
-    for (const g of bonusGroups) {
-      const row = due.get(g.driverId) ?? { freeRides: 0, compensation: 0, bonus: 0 };
-      row.bonus = Number(g._sum.amount ?? 0);
-      due.set(g.driverId, row);
-    }
     const drivers = await this.prisma.driverProfile.findMany({
-      where: { id: { in: [...due.keys()] } },
+      where: { id: { in: bonusGroups.map((g) => g.driverId) } },
       select: { id: true, fullName: true, user: { select: { phone: true } } },
     });
     const driverById = new Map(drivers.map((d) => [d.id, d]));
+    const oldestFirst = (a: { createdAt: Date }, b: { createdAt: Date }) =>
+      a.createdAt.getTime() - b.createdAt.getTime();
 
     return {
       settings,
       running: this.isRunning(settings, new Date()),
       budget,
-      freeRides,
+      cashbackRides,
       participants: participants.length,
       bonusSettings,
       bonusRunning: this.isRunning(bonusSettings, new Date()),
@@ -741,25 +913,29 @@ export class RidePromoService {
       review: review.map((r) => ({
         ...r,
         finalPrice: Number(r.finalPrice ?? 0),
-        promoDiscount: Number(r.promoDiscount ?? 0),
+        promoCashback: Number(r.promoCashback ?? 0),
       })),
-      payoutsDue: [...due.entries()]
-        .map(([driverId, row]) => ({
-          driverId,
-          fullName: driverById.get(driverId)?.fullName ?? null,
-          phone: driverById.get(driverId)?.user.phone ?? '',
-          rides: row.freeRides,
-          compensation: row.compensation,
-          bonus: row.bonus,
-          amount: row.compensation + row.bonus,
+      payoutsDue: bonusGroups
+        .map((g) => ({
+          driverId: g.driverId,
+          fullName: driverById.get(g.driverId)?.fullName ?? null,
+          phone: driverById.get(g.driverId)?.user.phone ?? '',
+          amount: Number(g._sum.amount ?? 0),
         }))
         .filter((row) => row.amount > 0)
         .sort((a, b) => b.amount - a.amount),
       withdrawalRequests: payouts
         .filter((p) => p.status === PromoPayoutStatus.REQUESTED)
         .map((p) => ({ ...p, amount: Number(p.amount) }))
-        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+        .sort(oldestFirst),
       payouts: payouts
+        .filter((p) => p.status === PromoPayoutStatus.PAID)
+        .map((p) => ({ ...p, amount: Number(p.amount) })),
+      cashbackRequests: cashbackPayouts
+        .filter((p) => p.status === PromoPayoutStatus.REQUESTED)
+        .map((p) => ({ ...p, amount: Number(p.amount) }))
+        .sort(oldestFirst),
+      cashbackPaid: cashbackPayouts
         .filter((p) => p.status === PromoPayoutStatus.PAID)
         .map((p) => ({ ...p, amount: Number(p.amount) })),
     };
@@ -769,19 +945,21 @@ export class RidePromoService {
     enabled: boolean;
     startsAt: string | null;
     endsAt: string | null;
-    freeRideCap: number;
-    maxFreeRides: number;
+    cashbackCap: number;
+    maxCashbacks: number;
     totalBudget: number;
     weeklyBudget: number;
+    minWithdrawal: number;
   }>) {
     const values = {
       enabled: data.enabled,
       startsAt: toDate(data.startsAt),
       endsAt: toDate(data.endsAt),
-      freeRideCap: data.freeRideCap,
-      maxFreeRides: data.maxFreeRides,
+      cashbackCap: data.cashbackCap,
+      maxCashbacks: data.maxCashbacks,
       totalBudget: data.totalBudget,
       weeklyBudget: data.weeklyBudget,
+      minWithdrawal: data.minWithdrawal,
     };
     // Turning the promo on without a start date would make it start counting
     // rides from whenever, so the first switch-on pins the start to now.
@@ -830,9 +1008,9 @@ export class RidePromoService {
 
   async reviewRide(rideId: string, approve: boolean) {
     const result = await this.prisma.ride.updateMany({
-      where: { id: rideId, promoState: RidePromoState.FREE_REVIEW },
+      where: { id: rideId, promoState: RidePromoState.CASHBACK_REVIEW },
       data: {
-        promoState: approve ? RidePromoState.FREE_DONE : RidePromoState.FREE_REJECTED,
+        promoState: approve ? RidePromoState.CASHBACK_DONE : RidePromoState.CASHBACK_REJECTED,
       },
     });
     if (result.count === 0) {
@@ -841,26 +1019,15 @@ export class RidePromoService {
     return { success: true };
   }
 
-  /**
-   * Records a Kaspi transfer covering everything the driver is owed now: free
-   * ride compensation and bonuses.
-   */
+  /** Records a transfer covering every bonus the driver is owed now. */
   async createPayout(driverId: string, expectedAmount?: number, note?: string) {
     return withSerializableRetry(() => this.prisma.$transaction(
       async (tx) => {
-        const [rides, bonuses] = await Promise.all([
-          tx.ride.findMany({
-            where: { driverId, promoState: RidePromoState.FREE_DONE, promoPayoutId: null },
-            select: { id: true, promoDiscount: true },
-          }),
-          tx.driverBonus.findMany({
-            where: { driverId, payoutId: null },
-            select: { id: true, amount: true },
-          }),
-        ]);
-        const amount =
-          rides.reduce((sum, r) => sum + Number(r.promoDiscount ?? 0), 0) +
-          bonuses.reduce((sum, b) => sum + Number(b.amount), 0);
+        const bonuses = await tx.driverBonus.findMany({
+          where: { driverId, payoutId: null },
+          select: { id: true, amount: true },
+        });
+        const amount = bonuses.reduce((sum, b) => sum + Number(b.amount), 0);
         if (amount <= 0) {
           throw new BadRequestException('Этому водителю нечего выплачивать');
         }
@@ -880,26 +1047,22 @@ export class RidePromoService {
             paidAt: new Date(),
           },
         });
-        await tx.ride.updateMany({
-          where: { id: { in: rides.map((r) => r.id) } },
-          data: { promoPayoutId: payout.id },
-        });
         await tx.driverBonus.updateMany({
           where: { id: { in: bonuses.map((b) => b.id) } },
           data: { payoutId: payout.id },
         });
-        return { id: payout.id, amount, rides: rides.length, bonuses: bonuses.length };
+        return { id: payout.id, amount, bonuses: bonuses.length };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     ));
   }
 
-  // ---- Withdrawals ----
+  // ---- Driver withdrawals ----
 
   /**
-   * The driver asks for everything they have earned so far. The rides and
-   * bonuses are tied to the request at once, so what is earned afterwards
-   * goes into the next one and the admin transfers exactly this amount.
+   * The driver asks for every bonus earned so far. The bonuses are tied to
+   * the request at once, so what is earned afterwards goes into the next one
+   * and the admin transfers exactly this amount.
    */
   async requestWithdrawal(driverUserId: string) {
     const driver = await this.prisma.driverProfile.findUnique({
@@ -919,19 +1082,11 @@ export class RidePromoService {
         if (open) {
           throw new ConflictException('Прошлая заявка на вывод ещё не выплачена');
         }
-        const [rides, bonuses] = await Promise.all([
-          tx.ride.findMany({
-            where: { driverId: driver.id, promoState: RidePromoState.FREE_DONE, promoPayoutId: null },
-            select: { id: true, promoDiscount: true },
-          }),
-          tx.driverBonus.findMany({
-            where: { driverId: driver.id, payoutId: null },
-            select: { id: true, amount: true },
-          }),
-        ]);
-        const amount =
-          rides.reduce((sum, r) => sum + Number(r.promoDiscount ?? 0), 0) +
-          bonuses.reduce((sum, b) => sum + Number(b.amount), 0);
+        const bonuses = await tx.driverBonus.findMany({
+          where: { driverId: driver.id, payoutId: null },
+          select: { id: true, amount: true },
+        });
+        const amount = bonuses.reduce((sum, b) => sum + Number(b.amount), 0);
         if (amount < minWithdrawal || amount <= 0) {
           throw new BadRequestException(`Вывести можно от ${Math.round(minWithdrawal)} ₸`);
         }
@@ -941,10 +1096,6 @@ export class RidePromoService {
             amount: new Prisma.Decimal(amount),
             status: PromoPayoutStatus.REQUESTED,
           },
-        });
-        await tx.ride.updateMany({
-          where: { id: { in: rides.map((r) => r.id) } },
-          data: { promoPayoutId: payout.id },
         });
         await tx.driverBonus.updateMany({
           where: { id: { in: bonuses.map((b) => b.id) } },
@@ -972,7 +1123,7 @@ export class RidePromoService {
     void this.notificationsService
       .sendPush(payout.driver.user.pushToken, {
         title: `Деньги отправлены: ${Math.round(Number(payout.amount))} ₸`,
-        body: 'Бонусы и бесплатные поездки переведены вам на карту.',
+        body: 'Бонусы переведены вам на карту.',
         data: { type: 'PROMO_PAYOUT' },
       })
       .catch(() => undefined);
@@ -980,8 +1131,8 @@ export class RidePromoService {
   }
 
   /**
-   * Turns a request down: the rides and bonuses go back to "earned", so the
-   * driver can ask again once whatever was wrong is sorted out.
+   * Turns a request down: the bonuses go back to "earned", so the driver can
+   * ask again once whatever was wrong is sorted out.
    */
   async rejectWithdrawal(payoutId: string, reason?: string) {
     const payout = await this.prisma.$transaction(async (tx) => {
@@ -995,7 +1146,6 @@ export class RidePromoService {
       if (!existing) {
         throw new BadRequestException('Заявка уже закрыта');
       }
-      await tx.ride.updateMany({ where: { promoPayoutId: payoutId }, data: { promoPayoutId: null } });
       await tx.driverBonus.updateMany({ where: { payoutId }, data: { payoutId: null } });
       await tx.ridePromoPayout.delete({ where: { id: payoutId } });
       return existing;

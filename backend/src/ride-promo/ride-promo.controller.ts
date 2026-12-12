@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  NotFoundException,
   Param,
   Patch,
   Post,
@@ -30,7 +29,6 @@ import {
 import { AdminGuard } from '../auth/admin.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import { PrismaService } from '../prisma/prisma.service';
 import { RidePromoService } from './ride-promo.service';
 
 class UpdateRidePromoSettingsDto {
@@ -52,14 +50,14 @@ class UpdateRidePromoSettingsDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  freeRideCap?: number;
+  cashbackCap?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(50)
-  maxFreeRides?: number;
+  maxCashbacks?: number;
 
   @IsOptional()
   @Type(() => Number)
@@ -72,6 +70,17 @@ class UpdateRidePromoSettingsDto {
   @IsNumber()
   @Min(0)
   weeklyBudget?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minWithdrawal?: number;
+}
+
+class CashbackWithdrawalDto {
+  @IsString()
+  kaspiPhone!: string;
 }
 
 class UpdateDriverBonusSettingsDto {
@@ -165,25 +174,24 @@ class CreatePayoutDto {
 export class RidePromoController {
   constructor(
     private readonly ridePromoService: RidePromoService,
-    private readonly prisma: PrismaService,
     private readonly halykPayouts: HalykPayoutsService,
     private readonly fortePayouts: FortePayoutsService,
     private readonly launchMetrics: LaunchMetricsService,
   ) {}
 
   // Not under rides/: RidesController's rides/:id would catch it.
-  @Get('promo/free-rides')
+  @Get('promo/cashback')
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(UserRole.PASSENGER)
-  async getPassengerStatus(@Req() req: any) {
-    const passenger = await this.prisma.passengerProfile.findUnique({
-      where: { userId: req.user.userId },
-      select: { id: true },
-    });
-    if (!passenger) {
-      throw new NotFoundException('Passenger profile not found');
-    }
-    return this.ridePromoService.getPassengerStatus(passenger.id);
+  getPassengerCashback(@Req() req: any) {
+    return this.ridePromoService.getPassengerCashback(req.user.userId);
+  }
+
+  @Post('promo/cashback/withdraw')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.PASSENGER)
+  requestCashbackWithdrawal(@Req() req: any, @Body() dto: CashbackWithdrawalDto) {
+    return this.ridePromoService.requestCashbackWithdrawal(req.user.userId, dto.kaspiPhone);
   }
 
   @Get('drivers/promo-payouts')
@@ -250,6 +258,18 @@ export class RidePromoController {
     await this.halykPayouts.assertOfficeMayClose(id);
     await this.fortePayouts.assertOfficeMayClose(id);
     return this.ridePromoService.rejectWithdrawal(id, dto.note);
+  }
+
+  @Post('admin/ride-promo/cashback/:id/paid')
+  @UseGuards(AdminGuard)
+  markCashbackPaid(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    return this.ridePromoService.markCashbackPaid(id, dto.note);
+  }
+
+  @Post('admin/ride-promo/cashback/:id/reject')
+  @UseGuards(AdminGuard)
+  rejectCashback(@Param('id') id: string, @Body() dto: WithdrawalDecisionDto) {
+    return this.ridePromoService.rejectCashback(id, dto.note);
   }
 
   @Post('admin/ride-promo/payouts')

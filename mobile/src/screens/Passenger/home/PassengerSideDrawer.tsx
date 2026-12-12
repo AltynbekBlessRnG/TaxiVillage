@@ -37,6 +37,7 @@ interface Props {
   onOpenNotifications: () => void;
   onOpenMessages: () => void;
   onOpenRideHistory: () => void;
+  onOpenCashback: () => void;
   onOpenFavoriteAddresses: () => void;
   onOpenGuide: () => void;
   onLogout: () => Promise<void> | void;
@@ -56,12 +57,14 @@ export const PassengerSideDrawer: React.FC<Props> = ({
   onOpenNotifications,
   onOpenMessages,
   onOpenRideHistory,
+  onOpenCashback,
   onOpenFavoriteAddresses,
   onOpenGuide,
   onLogout,
 }) => {
   const insets = useSafeAreaInsets();
   const [promo, setPromo] = useState<RidePromoStatus | null>(null);
+  const [cashbackBalance, setCashbackBalance] = useState(0);
   // Refreshed on every open: the count changes after each ride.
   useEffect(() => {
     if (!visible) {
@@ -69,8 +72,12 @@ export const PassengerSideDrawer: React.FC<Props> = ({
     }
     let active = true;
     apiClient
-      .get('/promo/free-rides')
-      .then((res) => active && setPromo(res.data ?? null))
+      .get('/promo/cashback')
+      .then((res) => {
+        if (!active) return;
+        setPromo(res.data?.promo ?? null);
+        setCashbackBalance(Number(res.data?.balance ?? 0));
+      })
       .catch(() => active && setPromo(null));
     return () => {
       active = false;
@@ -136,21 +143,29 @@ export const PassengerSideDrawer: React.FC<Props> = ({
       </View>
 
       <ScrollView style={styles.drawerScroll}>
-        {promo?.active ? (
-          <View style={styles.promoCard} accessible>
+        {promo?.active || cashbackBalance > 0 ? (
+          <TouchableOpacity
+            style={styles.promoCard}
+            onPress={onOpenCashback}
+            accessibilityRole="button"
+            accessibilityLabel={t("Бонусы: {0} тенге", [Math.round(cashbackBalance)])}
+          >
             <View style={styles.promoHead}>
               <Ionicons name="gift" size={18} color={colors.successText} />
-              <Text style={styles.promoTitle}>{t("Каждая 2-я поездка бесплатно")}</Text>
+              <Text style={styles.promoTitle}>{t("Кэшбэк за каждую 2-ю поездку")}</Text>
+              <Text style={styles.promoBalance}>{Math.round(cashbackBalance)} ₸</Text>
             </View>
-            <Text style={styles.promoLine}>
-              {promo.freeLeft === 0
-                ? t("Вы использовали все бесплатные поездки")
-                : promo.nextFree
-                  ? t("Следующая поездка бесплатно, до {0} ₸", [Math.round(promo.cap)])
-                  : t("Следующая платная, а после неё бесплатная")}
-            </Text>
-            <Text style={styles.promoCount}>{t("Бесплатных осталось: {0} из {1}", [promo.freeLeft, promo.maxFree])}</Text>
-          </View>
+            {promo?.active ? (
+              <Text style={styles.promoLine}>
+                {promo.cashbackLeft === 0
+                  ? t("Вы получили весь кэшбэк по акции")
+                  : promo.nextCashback
+                    ? t("За следующую поездку вернём до {0} ₸", [Math.round(promo.cap)])
+                    : t("Следующая обычная, а за ту, что после неё, вернём до {0} ₸", [Math.round(promo.cap)])}
+              </Text>
+            ) : null}
+            <Text style={styles.promoCount}>{t("Открыть бонусы и вывести на Kaspi")}</Text>
+          </TouchableOpacity>
         ) : null}
         {items.map((item) => (
           <TouchableOpacity key={item.label} style={styles.drawerItem} onPress={item.onPress}>
@@ -191,6 +206,7 @@ const styles = themed(() => StyleSheet.create({
   },
   promoHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   promoTitle: { color: colors.successText, fontSize: 14, fontWeight: '800', flex: 1 },
+  promoBalance: { color: colors.successText, fontSize: 16, fontWeight: '900' },
   promoLine: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 8 },
   promoCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 4 },
   flexFill: { flex: 1 },

@@ -815,6 +815,10 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           toggleMenu(false);
           navigation.navigate('RideHistory');
         }}
+        onOpenCashback={() => {
+          toggleMenu(false);
+          navigation.navigate('PassengerCashback');
+        }}
         onOpenFavoriteAddresses={() => {
           toggleMenu(false);
           navigation.navigate('FavoriteAddresses');
@@ -860,7 +864,6 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           visible
           rideId={finishedRide.id}
           finalPrice={finishedRide.price}
-          discount={finishedRide.discount}
           promoNote={finishedRide.promoNote}
           driverName={finishedRide.driverName}
           onClose={() => setFinishedRide(null)}

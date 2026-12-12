@@ -73,28 +73,28 @@ describe('Passengers trying to cheat (E2E)', () => {
     expect(await ctx.prisma.ride.count({ where: { status: { notIn: ['CANCELED', 'COMPLETED'] } } })).toBe(1);
   });
 
-  it('cannot keep a free ride by cancelling and ordering again', async () => {
+  it('cannot pile up cashback by cancelling and ordering again', async () => {
     const p = await user('PASSENGER');
     const d = await user('DRIVER');
     const first = await createTaxiRide(ctx.http, p.accessToken);
     await finish(first.id, d.accessToken);
 
-    // The second ride is free. Cancel it and order again, three times.
+    // The second ride gives cashback. Cancel it and order again, three times.
     for (let i = 0; i < 3; i++) {
-      const free = await post('/api/rides', p.accessToken, rideBody());
-      expect(free.body.promoState).toBe('FREE');
-      expect((await post(`/api/rides/${free.body.id}/cancel`, p.accessToken)).status).toBe(201);
+      const earned = await post('/api/rides', p.accessToken, rideBody());
+      expect(earned.body.promoState).toBe('CASHBACK');
+      expect((await post(`/api/rides/${earned.body.id}/cancel`, p.accessToken)).status).toBe(201);
     }
-    // Still exactly one free ride owed, not three.
-    const status = await ctx.http.get('/api/promo/free-rides').set(authHeader(p.accessToken));
-    expect(status.body.nextFree).toBe(true);
+    // Still exactly one cashback owed, not three.
+    const status = await ctx.http.get('/api/promo/cashback').set(authHeader(p.accessToken));
+    expect(status.body.promo.nextCashback).toBe(true);
     const free = await post('/api/rides', p.accessToken, rideBody());
     await finish(free.body.id, d.accessToken);
     const again = await post('/api/rides', p.accessToken, rideBody());
     expect(again.body.promoState).toBeNull();
   });
 
-  it('a free ride with a huge price pays the driver no more than the promo limit', async () => {
+  it('a cashback ride with a huge price gives back no more than the promo limit', async () => {
     const p = await user('PASSENGER');
     const d = await user('DRIVER');
     const first = await createTaxiRide(ctx.http, p.accessToken);
@@ -104,7 +104,7 @@ describe('Passengers trying to cheat (E2E)', () => {
     if (free.status !== 201) return;
     await finish(free.body.id, d.accessToken);
     const saved = await ctx.prisma.ride.findUniqueOrThrow({ where: { id: free.body.id } });
-    expect(Number(saved.promoDiscount)).toBeLessThanOrEqual(500);
+    expect(Number(saved.promoCashback)).toBeLessThanOrEqual(500);
   });
 
   it('cannot send a ride with nonsense numbers', async () => {

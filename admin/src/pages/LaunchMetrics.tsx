@@ -71,7 +71,7 @@ export const LaunchMetrics: React.FC<{ client: AxiosInstance }> = ({ client }) =
   const { week, previousWeek } = data;
   const maxRides = Math.max(1, ...data.days.map((d) => d.rides));
   const tiles: Array<[string, string, number, number | undefined, boolean?]> = [
-    ['Вернулись и заплатили сами', String(week.returningPaid), week.returningPaid, previousWeek?.returningPaid, true],
+    ['Вернулись снова', String(week.returningPaid), week.returningPaid, previousWeek?.returningPaid, true],
     ['Поездок', String(week.rides), week.rides, previousWeek?.rides],
     ['Водителей в лучший день', String(week.maxDrivers), week.maxDrivers, previousWeek?.maxDrivers],
     ['Потрачено на акции', money(week.promoSpent), week.promoSpent, previousWeek?.promoSpent],
@@ -81,8 +81,8 @@ export const LaunchMetrics: React.FC<{ client: AxiosInstance }> = ({ client }) =
     <section className="card">
       <h2>Как идёт запуск — последние 7 дней</h2>
       <p className="muted">
-        Главная цифра — <strong>сколько клиентов вернулись и заплатили сами</strong>, без бесплатной поездки.
-        Растёт — акция работает. Не растёт неделю — деньги уходят зря, акцию можно выключить ниже.
+        Главная цифра: <strong>сколько клиентов вернулись за новой поездкой</strong>.
+        Растёт, значит акция работает. Не растёт неделю, значит деньги уходят зря, и акцию можно выключить ниже.
       </p>
       <div className="stats-grid stats-grid-4">
         {tiles.map(([label, value, now, before, main]) => (
@@ -105,7 +105,7 @@ export const LaunchMetrics: React.FC<{ client: AxiosInstance }> = ({ client }) =
               <th>Поездок</th>
               <th>Водителей возили</th>
               <th>Новых клиентов</th>
-              <th>Вернулись и заплатили</th>
+              <th>Вернулись</th>
               <th>Потрачено на акции</th>
             </tr>
           </thead>

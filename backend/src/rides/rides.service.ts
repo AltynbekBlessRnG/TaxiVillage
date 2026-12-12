@@ -225,8 +225,8 @@ export class RidesService implements OnModuleDestroy {
       { lat: data.toLat ?? 0, lng: data.toLng ?? 0 },
       data.stops,
     );
-    const routeTooShort = status.nextFree && km !== null && km < 0.5;
-    return { ...status, nextFree: status.nextFree && !routeTooShort, routeTooShort };
+    const routeTooShort = status.nextCashback && km !== null && km < 0.5;
+    return { ...status, nextCashback: status.nextCashback && !routeTooShort, routeTooShort };
   }
 
   async createRideForPassenger(
@@ -323,7 +323,7 @@ export class RidesService implements OnModuleDestroy {
           paymentMethod: data.paymentMethod || 'CARD',
           estimatedPrice: negotiatedPrice,
           promoState: promo?.promoState ?? null,
-          promoDiscount: promo?.promoDiscount ?? null,
+          promoCashback: promo?.promoCashback ?? null,
         },
       });
 
@@ -539,13 +539,13 @@ export class RidesService implements OnModuleDestroy {
 
     this.clearOfferState(rideId);
 
-    // A free ride stays free up to the cap; a higher price only raises the
-    // passenger's part, unless the old price was under the cap.
-    const promoDiscount =
-      ride.promoState === 'FREE'
+    // Cashback is capped; a higher price raises it only while the old price
+    // was under the cap.
+    const promoCashback =
+      ride.promoState === 'CASHBACK'
         ? new Prisma.Decimal(
             Math.min(
-              (await this.ridePromoService.getSettings()).freeRideCap,
+              (await this.ridePromoService.getSettings()).cashbackCap,
               newPrice,
             ),
           )
@@ -553,7 +553,7 @@ export class RidesService implements OnModuleDestroy {
 
     await this.prisma.ride.update({
       where: { id: rideId },
-      data: { estimatedPrice: new Prisma.Decimal(newPrice), promoDiscount },
+      data: { estimatedPrice: new Prisma.Decimal(newPrice), promoCashback },
     });
 
     const rideWithUsers = await this.loadRideRecord(rideId);
@@ -846,7 +846,7 @@ export class RidesService implements OnModuleDestroy {
         );
         if (promo) {
           data.promoState = promo.promoState;
-          data.promoDiscount = promo.promoDiscount;
+          data.promoCashback = promo.promoCashback;
           data.promoFlag = promo.promoFlag;
         }
         const bonus = await this.ridePromoService.awardDriverBonus(
@@ -1318,9 +1318,11 @@ export class RidesService implements OnModuleDestroy {
         const promo = await this.ridePromoService
           .getPassengerStatus(ride.passengerId)
           .catch(() => null);
-        if (promo?.nextFree) {
-          body = `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸.`;
+        if (promo?.nextCashback) {
+          body = `За следующую поездку вернём до ${Math.round(promo.cap)} ₸ на бонусный баланс.`;
         }
+      } else if (ride.promoState === 'CASHBACK_DONE') {
+        body = `+${Math.round(Number(ride.promoCashback ?? 0))} ₸ на бонусный баланс. Вывести на Kaspi можно в разделе «Бонусы».`;
       }
       await this.notificationsService.sendPush(pushToken, {
         title: 'Поездка завершена',

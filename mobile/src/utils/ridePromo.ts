@@ -1,26 +1,26 @@
 /**
- * The "every second ride free" promo on a ride, as both apps show it. The
- * free part is paid to the driver by Zhetysu Go, so the passenger hands over
- * only `toPay`.
+ * The "cashback on every second ride" promo on a ride. The passenger always
+ * pays the driver the full price; Zhetysu Go then puts `cashback` on the
+ * passenger's bonus balance.
  */
 export type RidePromoState =
   | 'PAID_COUNTED'
   | 'PAID_SKIPPED'
-  | 'FREE'
-  | 'FREE_DONE'
-  | 'FREE_REVIEW'
-  | 'FREE_REJECTED';
+  | 'CASHBACK'
+  | 'CASHBACK_DONE'
+  | 'CASHBACK_REVIEW'
+  | 'CASHBACK_REJECTED';
 
-const FREE_STATES: RidePromoState[] = ['FREE', 'FREE_DONE', 'FREE_REVIEW', 'FREE_REJECTED'];
+const CASHBACK_STATES: RidePromoState[] = ['CASHBACK', 'CASHBACK_DONE', 'CASHBACK_REVIEW'];
 
-export function ridePayment(ride: {
+export function rideCashback(ride: {
   finalPrice?: number | string | null;
   estimatedPrice?: number | string | null;
   promoState?: RidePromoState | null;
-  promoDiscount?: number | string | null;
+  promoCashback?: number | string | null;
 } | null | undefined) {
   const price = Math.round(Number(ride?.finalPrice || ride?.estimatedPrice || 0));
-  const isFree = !!ride?.promoState && FREE_STATES.includes(ride.promoState);
-  const discount = isFree ? Math.min(price, Math.round(Number(ride?.promoDiscount || 0))) : 0;
-  return { price, discount, toPay: Math.max(0, price - discount), isFree };
+  const isCashback = !!ride?.promoState && CASHBACK_STATES.includes(ride.promoState);
+  const cashback = isCashback ? Math.min(price, Math.round(Number(ride?.promoCashback || 0))) : 0;
+  return { price, cashback, isCashback: isCashback && cashback > 0 };
 }

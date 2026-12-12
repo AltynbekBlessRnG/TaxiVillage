@@ -6,6 +6,7 @@ import { PassengerHomeScreen } from '../screens/Passenger/PassengerHomeScreen';
 import { PassengerProfileScreen } from '../screens/Passenger/PassengerProfileScreen';
 import { RideDetailsScreen } from '../screens/Passenger/RideStatusScreen';
 import { FavoriteAddressesScreen } from '../screens/Passenger/FavoriteAddressesScreen';
+import { PassengerCashbackScreen } from '../screens/Passenger/PassengerCashbackScreen';
 import { FoodHomeScreen } from '../screens/Passenger/FoodHomeScreen';
 import { RestaurantScreen } from '../screens/Passenger/RestaurantScreen';
 import { CartScreen } from '../screens/Passenger/CartScreen';
@@ -130,6 +131,7 @@ export type RootStackParamList = {
   IntercityMyTrips: undefined;
   IntercityDriverOrder: { orderId: string };
   RideHistory: undefined;
+  PassengerCashback: undefined;
   CargoHome: undefined;
   CargoOrderStatus: { orderId: string };
   CargoDriver: undefined;
@@ -242,6 +244,7 @@ export const AppNavigator: React.FC = () => {
         component={RideHistoryScreen}
         options={sheetOptions}
       />
+      <Stack.Screen name="PassengerCashback" component={PassengerCashbackScreen} options={sheetOptions} />
       <Stack.Screen
         name="Notifications"
         component={NotificationsScreen}

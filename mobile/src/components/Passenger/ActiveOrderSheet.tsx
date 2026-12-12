@@ -11,7 +11,7 @@ import { colors, themed } from '../../theme/colors';
 import { CarBadge } from '../Car/CarBadge';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { callPhone } from '../../utils/phoneCall';
-import { ridePayment } from '../../utils/ridePromo';
+import { rideCashback } from '../../utils/ridePromo';
 import { t } from '../../i18n';
 
 interface Props {
@@ -51,7 +51,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
   const etaMinutes = etaSeconds ? Math.max(1, Math.round(etaSeconds / 60)) : null;
   const driverName = activeRide?.driver?.fullName || t("Водитель");
-  const payment = activeRide && !activeCourierOrder ? ridePayment(activeRide) : null;
+  const promo = activeRide && !activeCourierOrder ? rideCashback(activeRide) : null;
   const car = activeRide?.driver?.car;
   const carInfo = [[car?.make, car?.model].filter(Boolean).join(' '), car?.color?.toLowerCase()]
     .filter(Boolean)
@@ -142,15 +142,12 @@ export const ActiveOrderSheet: React.FC<Props> = ({
 
           <View style={styles.bottomBar}>
             <View style={styles.priceBlock}>
-              {payment?.isFree ? (
+              {promo?.isCashback ? (
                 <>
                   <Text style={[styles.priceLabel, styles.promoLabel]}>
-                    {payment.toPay === 0 ? t("Бесплатно по акции") : t("Скидка {0} ₸", [payment.discount])}
+                    {t("Вернём {0} ₸ на бонусы", [promo.cashback])}
                   </Text>
-                  <Text style={styles.priceValue}>
-                    {payment.toPay} ₸
-                    {payment.toPay > 0 ? <Text style={styles.priceOld}>  {payment.price} ₸</Text> : null}
-                  </Text>
+                  <Text style={styles.priceValue}>{promo.price} ₸</Text>
                 </>
               ) : (
                 <>
@@ -418,12 +415,6 @@ const styles = themed(() => StyleSheet.create({
     fontWeight: '900',
   },
   promoLabel: { color: colors.successText },
-  priceOld: {
-    color: colors.textTertiary,
-    fontSize: 15,
-    fontWeight: '700',
-    textDecorationLine: 'line-through',
-  },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',

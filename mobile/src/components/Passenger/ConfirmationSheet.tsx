@@ -129,38 +129,34 @@ export const ConfirmationSheet: React.FC<Props> = ({
     if (!promo?.active) {
       return null;
     }
-    if (promo.nextFree) {
+    if (promo.nextCashback) {
       const offered = parseInt(price, 10) || rideQuote?.suggestedPrice || 0;
-      const discount = Math.min(promo.cap, offered);
-      const toPay = Math.max(0, offered - discount);
+      const cashback = Math.min(promo.cap, offered);
       return {
         free: true,
-        title: toPay === 0 ? t("Эта поездка бесплатная") : t("Скидка {0} ₸", [discount]),
-        body:
-          toPay === 0
-            ? t("Водителю платить не нужно. Бесплатных осталось: {0} из {1}", [promo.freeLeft, promo.maxFree])
-            : t("Водителю к оплате {0} ₸. Бесплатно до {1} ₸", [toPay, promo.cap]),
+        title: t("Вернём {0} ₸ на бонусы", [cashback]),
+        body: t("Водителю платите как обычно. Кэшбэков осталось: {0} из {1}", [promo.cashbackLeft, promo.maxCashbacks]),
       };
     }
     if (promo.routeTooShort) {
       return {
         free: false,
-        title: t("Короткая поездка не бесплатная"),
-        body: t("Бесплатной может быть поездка от 500 м. Бесплатная останется на следующую"),
+        title: t("За короткую поездку кэшбэка нет"),
+        body: t("Кэшбэк дают за поездку от 500 м. Он останется на следующую"),
       };
     }
     if (promo.budgetExhausted) {
       return {
         free: false,
-        title: t("Бесплатные поездки на эту неделю закончились"),
-        body: t("Ваша бесплатная поездка не сгорит, пока идёт акция"),
+        title: t("Кэшбэк на эту неделю закончился"),
+        body: t("Ваш кэшбэк не сгорит, пока идёт акция"),
       };
     }
-    if (promo.freeLeft > 0) {
+    if (promo.cashbackLeft > 0) {
       return {
         free: false,
-        title: t("Следующая поездка будет бесплатной"),
-        body: t("Доедьте до конца, и следующая бесплатно до {0} ₸", [promo.cap]),
+        title: t("За следующую поездку будет кэшбэк"),
+        body: t("Доедьте до конца, и за следующую вернём до {0} ₸", [promo.cap]),
       };
     }
     return null;

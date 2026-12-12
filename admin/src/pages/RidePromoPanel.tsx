@@ -6,10 +6,11 @@ interface Settings {
   enabled: boolean;
   startsAt: string | null;
   endsAt: string | null;
-  freeRideCap: number;
-  maxFreeRides: number;
+  cashbackCap: number;
+  maxCashbacks: number;
   totalBudget: number;
   weeklyBudget: number;
+  minWithdrawal: number;
 }
 
 interface BonusSettings {
@@ -41,7 +42,7 @@ interface Overview {
     totalLeft: number;
     weekLeft: number;
   };
-  freeRides: number;
+  cashbackRides: number;
   participants: number;
   bonusSettings: BonusSettings;
   bonusRunning: boolean;
@@ -54,7 +55,7 @@ interface Overview {
     fromAddress: string;
     toAddress: string;
     finalPrice: number;
-    promoDiscount: number;
+    promoCashback: number;
     promoFlag: string | null;
     passenger: Person | null;
     driver: Person | null;
@@ -63,9 +64,6 @@ interface Overview {
     driverId: string;
     fullName: string | null;
     phone: string;
-    rides: number;
-    compensation: number;
-    bonus: number;
     amount: number;
   }>;
   /** Missing on a server from before withdrawals. */
@@ -82,6 +80,18 @@ interface Overview {
     note: string | null;
     driver: Person;
   }>;
+  /** Passengers asking for their cashback on Kaspi, oldest first. */
+  cashbackRequests: CashbackPayout[];
+  cashbackPaid: CashbackPayout[];
+}
+
+interface CashbackPayout {
+  id: string;
+  createdAt: string;
+  paidAt: string | null;
+  amount: number;
+  kaspiPhone: string;
+  passenger: Person;
 }
 
 const money = (value: number) => `${Math.round(value).toLocaleString('ru-RU')} ₸`;
@@ -221,6 +231,24 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
     }
   };
 
+  const decideCashback = async (request: CashbackPayout, action: 'paid' | 'reject') => {
+    const who = `${request.passenger.fullName || 'клиент'}, Kaspi ${request.kaspiPhone}`;
+    if (action === 'paid') {
+      if (!window.confirm(`Перевели ${money(request.amount)} (${who})?`)) return;
+    }
+    const note =
+      action === 'reject'
+        ? window.prompt(`Отклонить заявку ${money(request.amount)} (${who})? Причина для клиента:`, '')
+        : undefined;
+    if (action === 'reject' && note === null) return;
+    try {
+      await client.post(`/admin/ride-promo/cashback/${request.id}/${action}`, { note: note || undefined });
+      await load();
+    } catch (error) {
+      window.alert(errorText(error, 'Не удалось сохранить'));
+    }
+  };
+
   if (!data || !form || !bonusForm) {
     return <section className="card"><p className="muted">Загрузка…</p></section>;
   }
@@ -235,11 +263,11 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
       <section className="card">
         <div className="section-heading">
           <div>
-            <h2>Клиентам: каждая 2-я поездка бесплатно</h2>
+            <h2>Клиентам: кэшбэк за каждую 2-ю поездку</h2>
             <p className="muted">
-              Статус: <strong>{status}</strong>. Бесплатно до {money(settings.freeRideCap)}, не больше{' '}
-              {settings.maxFreeRides} бесплатных на клиента. Бесплатная открывается только после
-              завершённой платной.
+              Статус: <strong>{status}</strong>. Клиент платит водителю полную цену, а мы возвращаем до{' '}
+              {money(settings.cashbackCap)} на его бонусный баланс, не больше {settings.maxCashbacks} раз на
+              клиента. Вывод на Kaspi от {money(settings.minWithdrawal)}.
             </p>
           </div>
           <button
@@ -256,8 +284,8 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
             ['Потрачено всего', `${money(budget.spentTotal)} из ${money(settings.totalBudget)}`],
             ['Потрачено за неделю', `${money(budget.spentWeek)} из ${money(settings.weeklyBudget)}`],
             ['Осталось на неделю', money(Math.max(0, budget.weekLeft))],
-            ['Едут бесплатно сейчас', money(budget.reservedTotal)],
-            ['Бесплатных поездок', data.freeRides],
+            ['Кэшбэк в пути', money(budget.reservedTotal)],
+            ['Поездок с кэшбэком', data.cashbackRides],
             ['Клиентов в акции', data.participants],
           ].map(([label, value]) => (
             <div className="stat-card" key={String(label)}>
@@ -273,10 +301,11 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
         <div className="promo-settings">
           <Field label="Начало" form={form} field="startsAt" setForm={setForm} type="datetime" />
           <Field label="Конец" form={form} field="endsAt" setForm={setForm} type="datetime" />
-          <Field label="Бесплатно до, ₸" form={form} field="freeRideCap" setForm={setForm} />
-          <Field label="Бесплатных на клиента" form={form} field="maxFreeRides" setForm={setForm} />
+          <Field label="Кэшбэк до, ₸" form={form} field="cashbackCap" setForm={setForm} />
+          <Field label="Кэшбэков на клиента" form={form} field="maxCashbacks" setForm={setForm} />
           <Field label="Бюджет всего, ₸" form={form} field="totalBudget" setForm={setForm} />
           <Field label="Бюджет в неделю, ₸" form={form} field="weeklyBudget" setForm={setForm} />
+          <Field label="Вывод от, ₸" form={form} field="minWithdrawal" setForm={setForm} />
         </div>
         <button
           className="button button-primary"
@@ -285,10 +314,11 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
             void save({
               startsAt: form.startsAt,
               endsAt: form.endsAt,
-              freeRideCap: form.freeRideCap,
-              maxFreeRides: form.maxFreeRides,
+              cashbackCap: form.cashbackCap,
+              maxCashbacks: form.maxCashbacks,
               totalBudget: form.totalBudget,
               weeklyBudget: form.weeklyBudget,
+              minWithdrawal: form.minWithdrawal,
             })
           }
         >
@@ -303,7 +333,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
             <p className="muted">
               Статус: <strong>{statusOf(bonus, data.bonusRunning)}</strong>. +{money(bonus.perRide)} за
               каждую из первых {bonus.maxRidesPerDay} поездок в день и +{money(bonus.dailyTargetBonus)} за{' '}
-              {bonus.dailyTarget} поездок в день. Поездки проверяются так же, как бесплатные.
+              {bonus.dailyTarget} поездок в день. Поездки проверяются так же, как поездки с кэшбэком.
             </p>
           </div>
           <button
@@ -368,9 +398,54 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
         </button>
       </section>
 
+      <section className="card">
+        <h2>Кэшбэк клиентам: заявки на вывод</h2>
+        <p className="muted">
+          Клиент нажал «Вывести на Kaspi». Переведите сумму на указанный номер Kaspi и нажмите «Выплачено»,
+          клиенту придёт уведомление. Отклонённая заявка возвращает деньги на его бонусный баланс.
+        </p>
+        {data.cashbackRequests.length === 0 ? (
+          <p className="muted">Новых заявок нет.</p>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Когда</th>
+                <th>Клиент</th>
+                <th>Перевести на Kaspi</th>
+                <th>Сумма</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.cashbackRequests.map((request) => (
+                <tr key={request.id}>
+                  <td>{dateTime(request.createdAt)}</td>
+                  <td>
+                    {request.passenger.fullName || '—'}
+                    <br />
+                    {request.passenger.user.phone}
+                  </td>
+                  <td><strong>{request.kaspiPhone}</strong></td>
+                  <td><strong>{money(request.amount)}</strong></td>
+                  <td>
+                    <button className="button button-primary" onClick={() => void decideCashback(request, 'paid')}>
+                      Выплачено
+                    </button>{' '}
+                    <button className="button" onClick={() => void decideCashback(request, 'reject')}>
+                      Отклонить
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
       {data.withdrawalRequests ? (
         <section className="card">
-          <h2>Заявки на вывод</h2>
+          <h2>Водителям: заявки на вывод бонусов</h2>
           <p className="muted">
             Водитель нажал «Вывести на карту». Переведите сумму на его номер со счёта ИП и нажмите «Выплачено» —
             водителю придёт уведомление.
@@ -412,7 +487,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
       ) : null}
 
       <section className="card">
-        <h2>Заработано, но ещё не выведено</h2>
+        <h2>Бонусы водителей: заработано, но ещё не выведено</h2>
         <p className="muted">
           Водители выводят сами, когда наберут минимум. Можно и заплатить раньше: переведите и нажмите «Выплачено».
         </p>
@@ -424,9 +499,7 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
               <tr>
                 <th>Водитель</th>
                 <th>Kaspi</th>
-                <th>Бесплатные поездки</th>
                 <th>Бонусы</th>
-                <th>Итого</th>
                 <th></th>
               </tr>
             </thead>
@@ -435,8 +508,6 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
                 <tr key={row.driverId}>
                   <td>{row.fullName || '—'}</td>
                   <td>{row.phone}</td>
-                  <td>{row.rides > 0 ? `${money(row.compensation)} · ${row.rides} шт.` : '—'}</td>
-                  <td>{row.bonus > 0 ? money(row.bonus) : '—'}</td>
                   <td><strong>{money(row.amount)}</strong></td>
                   <td>
                     <button className="button button-primary" onClick={() => void pay(row)}>
@@ -453,8 +524,8 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
       <section className="card">
         <h2>На проверке</h2>
         <p className="muted">
-          Бесплатные поездки, которые не прошли проверку. Клиент уже не платил; вы решаете, платить ли
-          водителю.
+          Поездки с кэшбэком, которые не прошли проверку. Клиент уже заплатил водителю; вы решаете,
+          начислять ли ему кэшбэк.
         </p>
         {data.review.length === 0 ? (
           <p className="muted">Подозрительных поездок нет.</p>
@@ -482,11 +553,11 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
                     <br />
                     {ride.driver?.user.phone || ''}
                   </td>
-                  <td>{money(ride.promoDiscount)}</td>
+                  <td>{money(ride.promoCashback)}</td>
                   <td>{ride.promoFlag}</td>
                   <td>
                     <button className="button button-primary" onClick={() => void review(ride.id, true)}>
-                      Платить
+                      Начислить
                     </button>{' '}
                     <button className="button" onClick={() => void review(ride.id, false)}>
                       Отказать
@@ -499,9 +570,35 @@ export const RidePromoPanel: React.FC<{ client: AxiosInstance }> = ({ client }) 
         )}
       </section>
 
+      {data.cashbackPaid.length > 0 ? (
+        <section className="card">
+          <h2>Кэшбэк выплачен</h2>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Когда</th>
+                <th>Клиент</th>
+                <th>Kaspi</th>
+                <th>Сумма</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.cashbackPaid.map((payout) => (
+                <tr key={payout.id}>
+                  <td>{dateTime(payout.paidAt ?? payout.createdAt)}</td>
+                  <td>{payout.passenger.fullName || payout.passenger.user.phone}</td>
+                  <td>{payout.kaspiPhone}</td>
+                  <td>{money(payout.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
       {data.payouts.length > 0 ? (
         <section className="card">
-          <h2>Выплачено</h2>
+          <h2>Бонусы водителям выплачены</h2>
           <table className="table">
             <thead>
               <tr>

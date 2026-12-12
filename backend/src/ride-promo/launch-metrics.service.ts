@@ -11,7 +11,7 @@ export type LaunchDay = {
   drivers: number;
   passengers: number;
   newPassengers: number;
-  /** Came back and paid themselves: the number that says the promo worked. */
+  /** Came back for another ride: the number that says the promo worked. */
   returningPaid: number;
   promoSpent: number;
 };
@@ -38,11 +38,11 @@ export class LaunchMetricsService {
         passengers: number;
         new_passengers: number;
         returning_paid: number;
-        free_ride_cost: number;
+        cashback_cost: number;
       }>
     >`
       WITH done AS (
-        SELECT r."passengerId", r."driverId", r."promoState", r."promoDiscount",
+        SELECT r."passengerId", r."driverId", r."promoState", r."promoCashback",
                (r."finishedAt" + interval '5 hours')::date AS day
         FROM "Ride" r
         WHERE r.status = 'COMPLETED' AND r."finishedAt" IS NOT NULL
@@ -55,11 +55,10 @@ export class LaunchMetricsService {
              count(DISTINCT d."driverId")::int AS drivers,
              count(DISTINCT d."passengerId")::int AS passengers,
              count(DISTINCT d."passengerId") FILTER (WHERE f.first_day = d.day)::int AS new_passengers,
-             count(DISTINCT d."passengerId") FILTER (
-               WHERE f.first_day < d.day
-                 AND (d."promoState" IS NULL OR d."promoState" IN ('PAID_COUNTED', 'PAID_SKIPPED'))
-             )::int AS returning_paid,
-             coalesce(sum(d."promoDiscount") FILTER (WHERE d."promoState" = 'FREE_DONE'), 0)::float AS free_ride_cost
+             -- Every ride is paid now (cashback comes afterwards), so any
+             -- returning passenger is a paying one.
+             count(DISTINCT d."passengerId") FILTER (WHERE f.first_day < d.day)::int AS returning_paid,
+             coalesce(sum(d."promoCashback") FILTER (WHERE d."promoState" = 'CASHBACK_DONE'), 0)::float AS cashback_cost
       FROM done d
       JOIN first_ride f ON f."passengerId" = d."passengerId"
       WHERE d.day >= ${since}::date
@@ -95,7 +94,7 @@ export class LaunchMetricsService {
       entry.passengers = Number(row.passengers);
       entry.newPassengers = Number(row.new_passengers);
       entry.returningPaid = Number(row.returning_paid);
-      entry.promoSpent += Number(row.free_ride_cost);
+      entry.promoSpent += Number(row.cashback_cost);
     }
     for (const row of bonusRows) {
       const entry = byDay.get(isoDay(row.day));

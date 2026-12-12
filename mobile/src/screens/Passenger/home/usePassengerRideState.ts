@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ridePayment } from '../../../utils/ridePromo';
+import { rideCashback } from '../../../utils/ridePromo';
 import { apiClient } from '../../../api/client';
 import { loadAuth } from '../../../storage/authStorage';
 import { createRidesSocket } from '../../../api/socket';
@@ -30,8 +30,6 @@ export type FinishedRide = {
   id: string;
   price: number | null;
   driverName: string;
-  /** What the free ride promo took off the price. */
-  discount?: number;
   /** The promo line under the price, if any. */
   promoNote?: string | null;
 };
@@ -40,24 +38,25 @@ async function loadFinishedRide(rideId: string): Promise<FinishedRide> {
   try {
     const res = await apiClient.get(`/rides/${rideId}`);
     const price = Number(res.data?.finalPrice ?? res.data?.estimatedPrice ?? 0);
-    const payment = ridePayment(res.data);
+    const promo = rideCashback(res.data);
     let promoNote: string | null = null;
-    if (payment.isFree) {
-      promoNote = payment.toPay === 0 ? 'Бесплатно по акции' : `Скидка по акции ${payment.discount} ₸`;
+    if (res.data?.promoState === 'CASHBACK_DONE' && promo.isCashback) {
+      promoNote = t('+{0} ₸ на бонусный баланс', [promo.cashback]);
+    } else if (res.data?.promoState === 'CASHBACK_REVIEW') {
+      promoNote = t('Кэшбэк {0} ₸ придёт после проверки поездки', [promo.cashback]);
     } else if (res.data?.promoState === 'PAID_COUNTED') {
-      const promo = await apiClient
-        .get('/promo/free-rides')
-        .then((r) => r.data)
+      const status = await apiClient
+        .get('/promo/cashback')
+        .then((r) => r.data?.promo)
         .catch(() => null);
-      if (promo?.nextFree) {
-        promoNote = `Следующая поездка бесплатно, до ${Math.round(promo.cap)} ₸`;
+      if (status?.nextCashback) {
+        promoNote = t('За следующую поездку вернём до {0} ₸', [Math.round(status.cap)]);
       }
     }
     return {
       id: rideId,
       price: Number.isFinite(price) && price > 0 ? Math.round(price) : null,
       driverName: res.data?.driver?.fullName || 'Водитель',
-      discount: payment.discount,
       promoNote,
     };
   } catch {

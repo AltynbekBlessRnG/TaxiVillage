@@ -28,19 +28,10 @@ type TopUpInfo = {
   transferComment?: string;
 };
 
-/** Free ride promo money Zhetysu Go owes the driver. */
+/** Bonus money Zhetysu Go owes the driver. */
 type PromoPayouts = {
   due: number;
-  underReview: number;
   paidTotal: number;
-  rides: Array<{
-    id: string;
-    finishedAt: string | null;
-    toAddress: string;
-    promoState: 'FREE_DONE' | 'FREE_REVIEW' | 'FREE_REJECTED';
-    promoDiscount: number;
-    promoPayoutId: string | null;
-  }>;
   /** Missing on an older server, which pays on Mondays without requests. */
   withdrawal?: {
     min: number;
@@ -63,12 +54,6 @@ type PromoPayouts = {
     endsAt: string | null;
   } | null;
 };
-
-const PROMO_RIDE_STATUS: Record<PromoPayouts['rides'][number]['promoState'], string> = themed(() => ({
-  FREE_DONE: t("к выплате"),
-  FREE_REVIEW: t("на проверке"),
-  FREE_REJECTED: t("отказано"),
-}));
 
 const BonusCard: React.FC<{ bonus: NonNullable<PromoPayouts['bonus']> }> = ({ bonus }) => {
   const paidRides = Math.min(bonus.ridesToday, bonus.maxRidesPerDay);
@@ -293,9 +278,9 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
 
         {promo?.bonus ? <BonusCard bonus={promo.bonus} /> : null}
 
-        {promo && (promo.due > 0 || promo.underReview > 0 || promo.rides.length > 0 || promo.withdrawal?.pending) ? (
+        {promo && (promo.due > 0 || promo.paidTotal > 0 || promo.withdrawal?.pending) ? (
           <View style={styles.card}>
-            <Text style={styles.label}>{t("Заработано: бонусы и бесплатные поездки")}</Text>
+            <Text style={styles.label}>{t("Заработано бонусов")}</Text>
             <Text style={styles.promoDue}>{Math.round(promo.due)} ₸</Text>
             {promo.withdrawal ? (
               <>
@@ -353,44 +338,15 @@ export const DriverBalanceScreen: React.FC<Props> = () => {
                   {!promo.withdrawal.pending && promo.due < promo.withdrawal.min
                     ? t("Вывести можно от {0} ₸", [Math.round(promo.withdrawal.min)])
                     : t("Деньги начисляются сразу после поездки")}
-                  {promo.underReview > 0 ? t(". На проверке ещё {0} ₸", [Math.round(promo.underReview)]) : ''}
                   {promo.paidTotal > 0 ? t(". Уже выплачено {0} ₸", [Math.round(promo.paidTotal)]) : ''}
                 </Text>
               </>
             ) : (
               <Text style={styles.promoNote}>
-                {t("Переводим на ваш Kaspi по понедельникам")}{promo.underReview > 0 ? t(". На проверке ещё {0} ₸", [Math.round(promo.underReview)]) : ''}
+                {t("Переводим на ваш Kaspi по понедельникам")}
                 {promo.paidTotal > 0 ? t(". Уже выплачено {0} ₸", [Math.round(promo.paidTotal)]) : ''}
               </Text>
             )}
-            {promo.rides.slice(0, 5).map((ride) => (
-              <View key={ride.id} style={[styles.promoRide, styles.stepDivider]}>
-                <View style={styles.flex}>
-                  <Text style={styles.promoRideAddress} numberOfLines={1}>
-                    {ride.toAddress}
-                  </Text>
-                  <Text style={styles.promoRideMeta}>
-                    {ride.finishedAt
-                      ? new Date(ride.finishedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
-                      : ''}
-                    {' · '}
-                    {ride.promoPayoutId
-                      ? ride.promoPayoutId === promo.withdrawal?.pending?.id
-                        ? t("в заявке")
-                        : t("выплачено")
-                      : PROMO_RIDE_STATUS[ride.promoState]}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    styles.promoRideSum,
-                    ride.promoState === 'FREE_REJECTED' && styles.promoRideSumRejected,
-                  ]}
-                >
-                  {Math.round(ride.promoDiscount)} ₸
-                </Text>
-              </View>
-            ))}
           </View>
         ) : null}
 
@@ -494,11 +450,6 @@ const styles = themed(() => StyleSheet.create({
   bonusCount: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '600', marginTop: 4 },
   promoDue: { color: colors.successText, fontSize: 32, fontWeight: '900', marginTop: 2 },
   promoNote: { color: colors.sheetTextSecondary, fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },
-  promoRide: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  promoRideAddress: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  promoRideMeta: { color: colors.sheetTextSecondary, fontSize: 12, fontWeight: '600', marginTop: 2 },
-  promoRideSum: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  promoRideSumRejected: { color: colors.textTertiary, textDecorationLine: 'line-through' },
   note: { color: colors.sheetTextSecondary, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
   withdraw: {
     flexDirection: 'row',

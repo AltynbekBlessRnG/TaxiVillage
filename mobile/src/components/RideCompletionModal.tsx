@@ -18,8 +18,6 @@ interface RideCompletionModalProps {
   onClose: () => void;
   rideId: string;
   finalPrice: number | null;
-  /** Taken off by the free ride promo; the passenger pays the rest. */
-  discount?: number;
   promoNote?: string | null;
   driverName: string;
   onRatingSubmitted?: () => void;
@@ -30,7 +28,6 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
   onClose,
   rideId,
   finalPrice,
-  discount = 0,
   promoNote = null,
   driverName,
   onRatingSubmitted,
@@ -83,8 +80,7 @@ export const RideCompletionModal: React.FC<RideCompletionModalProps> = ({
           <Text style={styles.modalTitle}>{t("Поездка завершена")}</Text>
           {finalPrice ? (
             <Text style={styles.priceText}>
-              {Math.max(0, finalPrice - discount)} ₸
-              {discount > 0 ? <Text style={styles.priceOld}>  {finalPrice} ₸</Text> : null}
+              {finalPrice} ₸
             </Text>
           ) : null}
           {promoNote ? <Text style={styles.promoNote}>{promoNote}</Text> : null}
@@ -194,12 +190,6 @@ const styles = themed(() => StyleSheet.create({
     color: colors.text,
     marginBottom: 8,
     textAlign: 'center',
-  },
-  priceOld: {
-    color: colors.textTertiary,
-    fontSize: 16,
-    fontWeight: '700',
-    textDecorationLine: 'line-through',
   },
   promoNote: {
     color: colors.successText,

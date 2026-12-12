@@ -24,7 +24,7 @@ export type CardPayoutResult = {
 
 /**
  * Withdrawals to a card the driver bound once on ForteBank's page. The money
- * is the ИП's own (bonuses and free-ride compensation), sent by OCT.
+ * is the ИП's own (driver bonuses), sent by OCT.
  *
  * Safety rules, because this moves real money:
  * - one tracking id per payout while its fate is unknown; it is only replaced

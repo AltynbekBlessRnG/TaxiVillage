@@ -1,7 +1,8 @@
 import { Prisma, RidePromoState } from '@prisma/client';
 import {
   localDayStart,
-  promoDiscountFor,
+  cashbackFor,
+  normalizeKaspiPhone,
   RidePromoService,
   routeKm,
 } from './ride-promo.service';
@@ -11,10 +12,11 @@ const SETTINGS = {
   enabled: true,
   startsAt: new Date('2026-11-01T00:00:00Z'),
   endsAt: null,
-  freeRideCap: new Prisma.Decimal(500),
-  maxFreeRides: 5,
+  cashbackCap: new Prisma.Decimal(500),
+  maxCashbacks: 5,
   totalBudget: new Prisma.Decimal(150000),
   weeklyBudget: new Prisma.Decimal(37500),
+  minWithdrawal: new Prisma.Decimal(2000),
 };
 
 function createPrisma(opts: {
@@ -56,8 +58,8 @@ function createPrisma(opts: {
       aggregate: jest.fn((args: any) =>
         Promise.resolve({
           _sum: {
-            promoDiscount:
-              args.where.promoState === RidePromoState.FREE ? 0 : (opts.spent ?? 0),
+            promoCashback:
+              args.where.promoState === RidePromoState.CASHBACK ? 0 : (opts.spent ?? 0),
           },
         }),
       ),
@@ -92,10 +94,19 @@ function ride(overrides: Record<string, unknown> = {}) {
 const notifications = { sendPush: jest.fn().mockResolvedValue(undefined) } as any;
 
 describe('ride promo helpers', () => {
-  it('caps the discount and never exceeds the price', () => {
-    expect(promoDiscountFor(500, 800)).toBe(500);
-    expect(promoDiscountFor(500, 300)).toBe(300);
-    expect(promoDiscountFor(500, 800, 400)).toBe(400);
+  it('caps the cashback and never exceeds the price', () => {
+    expect(cashbackFor(500, 800)).toBe(500);
+    expect(cashbackFor(500, 300)).toBe(300);
+    expect(cashbackFor(500, 800, 400)).toBe(400);
+  });
+
+  it('reads a Kaspi number the way people type it', () => {
+    expect(normalizeKaspiPhone('+7 777 123 45 67')).toBe('+77771234567');
+    expect(normalizeKaspiPhone('87771234567')).toBe('+77771234567');
+    expect(normalizeKaspiPhone('777 123 45 67')).toBe('+77771234567');
+    expect(normalizeKaspiPhone('+7 727 123 45 67')).toBeNull();
+    expect(normalizeKaspiPhone('12345')).toBeNull();
+    expect(normalizeKaspiPhone('')).toBeNull();
   });
 
   it('measures a route only when both ends are on the map', () => {
@@ -112,35 +123,35 @@ describe('ride promo helpers', () => {
 });
 
 describe('RidePromoService.getPassengerStatus', () => {
-  it('gives no free ride before the first paid ride is completed', async () => {
+  it('gives no cashback before the first ride is completed', async () => {
     const service = new RidePromoService(createPrisma({ paid: 0, used: 0 }) as any, notifications);
     const status = await service.getPassengerStatus('p1', undefined, NOW);
-    expect(status).toMatchObject({ active: true, nextFree: false, freeLeft: 5 });
+    expect(status).toMatchObject({ active: true, nextCashback: false, cashbackLeft: 5 });
   });
 
-  it('makes the ride after a completed paid one free', async () => {
+  it('gives cashback on the ride after a completed one', async () => {
     const service = new RidePromoService(createPrisma({ paid: 1, used: 0 }) as any, notifications);
-    expect((await service.getPassengerStatus('p1', undefined, NOW)).nextFree).toBe(true);
+    expect((await service.getPassengerStatus('p1', undefined, NOW)).nextCashback).toBe(true);
   });
 
-  it('alternates: after a free ride the next one is paid again', async () => {
+  it('alternates: after a cashback ride the next one gives none', async () => {
     const service = new RidePromoService(createPrisma({ paid: 1, used: 1 }) as any, notifications);
-    expect((await service.getPassengerStatus('p1', undefined, NOW)).nextFree).toBe(false);
+    expect((await service.getPassengerStatus('p1', undefined, NOW)).nextCashback).toBe(false);
   });
 
-  it('stops after five free rides', async () => {
+  it('stops after five cashbacks', async () => {
     const service = new RidePromoService(createPrisma({ paid: 6, used: 5 }) as any, notifications);
     const status = await service.getPassengerStatus('p1', undefined, NOW);
-    expect(status).toMatchObject({ nextFree: false, freeLeft: 0 });
+    expect(status).toMatchObject({ nextCashback: false, cashbackLeft: 0 });
   });
 
-  it('withholds an earned free ride when the week budget is spent', async () => {
+  it('withholds earned cashback when the week budget is spent', async () => {
     const service = new RidePromoService(
       createPrisma({ paid: 1, used: 0, spent: 37200 }) as any,
       notifications,
     );
     const status = await service.getPassengerStatus('p1', undefined, NOW);
-    expect(status).toMatchObject({ nextFree: false, budgetExhausted: true });
+    expect(status).toMatchObject({ nextCashback: false, budgetExhausted: true });
   });
 
   it('is inactive until the admin switches it on', async () => {
@@ -168,7 +179,7 @@ describe('RidePromoService.settleOnComplete', () => {
     expect(result).toMatchObject({ promoState: 'PAID_COUNTED', promoFlag: null });
   });
 
-  it('does not let a passenger stack up free rides', async () => {
+  it('does not let a passenger stack up cashback', async () => {
     const prisma = createPrisma({ paid: 1, used: 0 });
     const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma, ride(), 800, TO);
@@ -186,25 +197,25 @@ describe('RidePromoService.settleOnComplete', () => {
     expect(result?.promoState).toBe('PAID_SKIPPED');
   });
 
-  it('owes the driver the capped discount for a clean free ride', async () => {
+  it('owes the passenger the capped cashback for a clean ride', async () => {
     const prisma = createPrisma({});
     const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
-      ride({ promoState: 'FREE' }),
+      ride({ promoState: 'CASHBACK' }),
       800,
       TO);
-    expect(result?.promoState).toBe('FREE_DONE');
-    expect(Number(result?.promoDiscount)).toBe(500);
+    expect(result?.promoState).toBe('CASHBACK_DONE');
+    expect(Number(result?.promoCashback)).toBe(500);
   });
 
-  it('sends a free ride finished far from its destination to review', async () => {
+  it('sends a cashback ride finished far from its destination to review', async () => {
     const prisma = createPrisma({});
     const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
-      ride({ promoState: 'FREE' }),
+      ride({ promoState: 'CASHBACK' }),
       800,
       FROM);
-    expect(result?.promoState).toBe('FREE_REVIEW');
+    expect(result?.promoState).toBe('CASHBACK_REVIEW');
     expect(result?.promoFlag).toContain('от точки назначения');
   });
 
@@ -212,10 +223,10 @@ describe('RidePromoService.settleOnComplete', () => {
     const prisma = createPrisma({ pairToday: 2 });
     const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
-      ride({ promoState: 'FREE' }),
+      ride({ promoState: 'CASHBACK' }),
       800,
       TO);
-    expect(result?.promoState).toBe('FREE_REVIEW');
+    expect(result?.promoState).toBe('CASHBACK_REVIEW');
   });
 
   it('flags passenger and driver on one phone', async () => {
@@ -228,15 +239,15 @@ describe('RidePromoService.settleOnComplete', () => {
     expect(result?.promoState).toBe('PAID_SKIPPED');
   });
 
-  it('keeps a promised free ride free after the promo is switched off', async () => {
+  it('keeps promised cashback after the promo is switched off', async () => {
     const prisma = createPrisma({ settings: { enabled: false } });
     const service = new RidePromoService(prisma as any, notifications);
     const result = await settle(service, prisma,
-      ride({ promoState: 'FREE', estimatedPrice: new Prisma.Decimal(350) }),
+      ride({ promoState: 'CASHBACK', estimatedPrice: new Prisma.Decimal(350) }),
       350,
       TO);
-    expect(result?.promoState).toBe('FREE_DONE');
-    expect(Number(result?.promoDiscount)).toBe(350);
+    expect(result?.promoState).toBe('CASHBACK_DONE');
+    expect(Number(result?.promoCashback)).toBe(350);
   });
 
   it('ignores paid rides when the promo is off', async () => {

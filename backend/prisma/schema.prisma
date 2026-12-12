@@ -66,6 +66,7 @@ model PassengerProfile {
   fullName  String?
 
   rides     Ride[]   @relation("PassengerRides")
+  cashbackPayouts PassengerCashbackPayout[]
   courierOrders CourierOrder[] @relation("PassengerCourierOrders")
   foodOrders FoodOrder[] @relation("PassengerFoodOrders")
   promoCodeRedemptions PromoCodeRedemption[]
@@ -238,15 +239,16 @@ model Ride {
   commissionAmount Decimal?        @db.Decimal(10, 2)
   driverRating     Int?
 
-  /// "Every second ride free" promo. FREE is set when the ride is created,
-  /// the rest when it is completed; null means the ride is outside the promo.
-  promoState       RidePromoState?
-  /// What the promo paid instead of the passenger; Zhetysu Go owes it to the driver.
-  promoDiscount    Decimal?        @db.Decimal(10, 2)
+  /// "Cashback on every second ride" promo. CASHBACK is set when the ride is
+  /// created, the rest when it is completed; null means the ride is outside it.
+  promoState         RidePromoState?
+  /// What Zhetysu Go gives back to the passenger for this ride. The passenger
+  /// still pays the driver the full price.
+  promoCashback      Decimal?                 @db.Decimal(10, 2)
   /// Why an anti-abuse check failed, shown to the admin.
-  promoFlag        String?
-  promoPayoutId    String?
-  promoPayout      RidePromoPayout? @relation(fields: [promoPayoutId], references: [id])
+  promoFlag          String?
+  cashbackPayoutId   String?
+  cashbackPayout     PassengerCashbackPayout? @relation(fields: [cashbackPayoutId], references: [id])
   /// Passed the abuse checks and counts towards the driver's daily bonus.
   driverBonusCounted Boolean       @default(false)
   driverBonuses    DriverBonus[]
@@ -259,46 +261,66 @@ model Ride {
 }
 
 enum RidePromoState {
-  /// A completed paid ride that unlocks the next free one.
+  /// A completed ride that unlocks cashback on the next one.
   PAID_COUNTED
-  /// A completed paid ride that failed a check and unlocks nothing.
+  /// A completed ride that failed a check and unlocks nothing.
   PAID_SKIPPED
-  /// Promised free when ordered and not completed yet.
-  FREE
-  /// Completed free ride; the driver is owed promoDiscount.
-  FREE_DONE
-  /// Completed free ride that failed a check; waits for the admin.
-  FREE_REVIEW
-  /// The admin refused to compensate the driver.
-  FREE_REJECTED
+  /// Promised cashback when ordered and not completed yet.
+  CASHBACK
+  /// Completed; the passenger is owed promoCashback.
+  CASHBACK_DONE
+  /// Completed but failed a check; waits for the admin.
+  CASHBACK_REVIEW
+  /// The admin refused the cashback.
+  CASHBACK_REJECTED
 }
 
-/// Settings of the free ride promo; a single row with id "free-ride".
+/// Settings of the passenger cashback promo; a single row with id "free-ride"
+/// (named after the free ride promo it replaced).
 model RidePromoSettings {
-  id           String    @id @default("free-ride")
-  updatedAt    DateTime  @updatedAt
-  enabled      Boolean   @default(false)
-  startsAt     DateTime?
-  endsAt       DateTime?
-  freeRideCap  Decimal   @default(500) @db.Decimal(10, 2)
-  maxFreeRides Int       @default(5)
-  totalBudget  Decimal   @default(150000) @db.Decimal(10, 2)
-  weeklyBudget Decimal   @default(37500) @db.Decimal(10, 2)
+  id            String    @id @default("free-ride")
+  updatedAt     DateTime  @updatedAt
+  enabled       Boolean   @default(false)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  cashbackCap   Decimal   @default(500) @db.Decimal(10, 2)
+  maxCashbacks  Int       @default(5)
+  totalBudget   Decimal   @default(150000) @db.Decimal(10, 2)
+  weeklyBudget  Decimal   @default(37500) @db.Decimal(10, 2)
+  /// Smallest cashback balance a passenger can ask to withdraw.
+  minWithdrawal Decimal   @default(2000) @db.Decimal(10, 2)
 }
 
-/// A Kaspi transfer to a driver that settled their free ride compensation.
+/// A passenger's request to get their cashback on Kaspi; the office sends it by hand.
+model PassengerCashbackPayout {
+  id          String            @id @default(cuid())
+  createdAt   DateTime          @default(now())
+  passengerId String
+  passenger   PassengerProfile  @relation(fields: [passengerId], references: [id])
+  amount      Decimal           @db.Decimal(10, 2)
+  /// The Kaspi number the passenger asked to be paid to, as +77XXXXXXXXX.
+  kaspiPhone  String
+  status      PromoPayoutStatus @default(REQUESTED)
+  paidAt      DateTime?
+  note        String?
+  rides       Ride[]
+
+  @@index([passengerId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A transfer to a driver that settled their bonuses.
 model RidePromoPayout {
-  id        String        @id @default(cuid())
-  createdAt DateTime      @default(now())
+  id        String            @id @default(cuid())
+  createdAt DateTime          @default(now())
   driverId  String
-  driver    DriverProfile @relation(fields: [driverId], references: [id])
-  amount    Decimal       @db.Decimal(10, 2)
+  driver    DriverProfile     @relation(fields: [driverId], references: [id])
+  amount    Decimal           @db.Decimal(10, 2)
   note      String?
   /// REQUESTED: the driver asked to withdraw and the money is reserved;
   /// PAID: the transfer went out.
   status    PromoPayoutStatus @default(PAID)
   paidAt    DateTime?
-  rides     Ride[]
   bonuses   DriverBonus[]
 
   /// Which online service paid it out: "halyk" (driver types the card on
@@ -306,7 +328,7 @@ model RidePromoPayout {
   /// payouts the office made by hand.
   provider          String?
   /// Our id for the online attempt: Halyk's invoiceID or Forte's tracking_id.
-  providerInvoiceId String?  @unique
+  providerInvoiceId String?   @unique
   /// When this invoice number was handed out; a Halyk transaction older than
   /// this is not ours.
   providerStartedAt DateTime?

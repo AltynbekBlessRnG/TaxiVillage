@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import type { PassengerCoordinates, PassengerStop } from './usePassengerFlowStore';
 
-/** The "every second ride free" promo as it applies to this passenger. */
+/** The "cashback on every second ride" promo as it applies to this passenger. */
 export interface RidePromoStatus {
   active: boolean;
-  /** This ride will be free, up to `cap`. */
-  nextFree: boolean;
-  freeLeft: number;
-  freeUsed: number;
-  maxFree: number;
+  /** This ride will put up to `cap` on the bonus balance. */
+  nextCashback: boolean;
+  cashbackLeft: number;
+  cashbackUsed: number;
+  maxCashbacks: number;
   cap: number;
   budgetExhausted: boolean;
-  /** Earned a free ride, but this route is too short to be one. */
+  /** Earned cashback, but this route is too short to give it. */
   routeTooShort?: boolean;
   endsAt: string | null;
 }

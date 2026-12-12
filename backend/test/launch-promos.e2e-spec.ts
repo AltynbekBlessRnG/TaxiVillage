@@ -74,30 +74,38 @@ describe('Launch promos E2E', () => {
     return ctx.prisma.ride.findUniqueOrThrow({ where: { id: rideId } });
   }
 
-  it('makes every second completed ride free and owes the driver for it', async () => {
+  it('gives the passenger cashback on every second ride while the driver keeps the full fare', async () => {
     const { passenger, driver } = await seed();
 
     const first = await createTaxiRide(ctx.http, passenger.accessToken);
     expect(first.promoState).toBeNull();
     expect((await driveToEnd(first.id, driver.accessToken)).promoState).toBe('PAID_COUNTED');
 
-    const status = await ctx.http.get('/api/promo/free-rides').set(authHeader(passenger.accessToken));
-    expect(status.body).toMatchObject({ active: true, nextFree: true, freeLeft: 5 });
+    const status = await ctx.http.get('/api/promo/cashback').set(authHeader(passenger.accessToken));
+    expect(status.body).toMatchObject({
+      promo: { active: true, nextCashback: true, cashbackLeft: 5 },
+      balance: 0,
+    });
 
     const second = await createTaxiRide(ctx.http, passenger.accessToken);
-    expect(second.promoState).toBe('FREE');
-    expect(Number(second.promoDiscount)).toBe(500);
+    expect(second.promoState).toBe('CASHBACK');
+    expect(Number(second.promoCashback)).toBe(500);
     const settled = await driveToEnd(second.id, driver.accessToken);
-    expect(settled.promoState).toBe('FREE_DONE');
+    expect(settled.promoState).toBe('CASHBACK_DONE');
+    // The passenger paid the whole price; nothing is taken off it.
+    expect(Number(settled.finalPrice)).toBe(Number(second.estimatedPrice));
 
     const third = await createTaxiRide(ctx.http, passenger.accessToken);
     expect(third.promoState).toBeNull();
 
+    const balance = await ctx.http.get('/api/promo/cashback').set(authHeader(passenger.accessToken));
+    expect(balance.body).toMatchObject({ balance: 500, rides: [{ promoState: 'CASHBACK_DONE', promoCashback: 500 }] });
+
+    // The driver is owed only the driver bonus: 200 for each of the two rides.
     const summary = await ctx.http
       .get('/api/drivers/promo-payouts')
       .set(authHeader(driver.accessToken));
-    // 500 for the free ride plus 200 bonus for each of the two rides.
-    expect(summary.body.due).toBe(900);
+    expect(summary.body.due).toBe(400);
     expect(summary.body.bonus).toMatchObject({ ridesToday: 2, earnedToday: 400 });
 
     const promo = ctx.app.get(RidePromoService);
@@ -105,11 +113,77 @@ describe('Launch promos E2E', () => {
       where: { userId: driver.user.id },
     });
     const payout = await promo.createPayout(driverProfile.id);
-    expect(payout).toMatchObject({ amount: 900, rides: 1, bonuses: 2 });
+    expect(payout).toMatchObject({ amount: 400, bonuses: 2 });
     const after = await ctx.http
       .get('/api/drivers/promo-payouts')
       .set(authHeader(driver.accessToken));
-    expect(after.body).toMatchObject({ due: 0, paidTotal: 900 });
+    expect(after.body).toMatchObject({ due: 0, paidTotal: 400 });
+  });
+
+  it('lets the passenger take cashback to Kaspi from the minimum, or all of it once no more can come', async () => {
+    const { passenger, driver } = await seed();
+    const withdraw = (kaspiPhone = '8 777 123 45 67') =>
+      ctx.http.post('/api/promo/cashback/withdraw').set(authHeader(passenger.accessToken)).send({ kaspiPhone });
+    const cashback = async () =>
+      (await ctx.http.get('/api/promo/cashback').set(authHeader(passenger.accessToken))).body;
+
+    for (let i = 0; i < 2; i++) {
+      await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
+    }
+    // 500 is below the 2000 default while more cashback can still come.
+    expect(await cashback()).toMatchObject({ balance: 500, withdrawal: { min: 2000, canWithdraw: false } });
+    expect((await withdraw()).status).toBe(400);
+
+    // Once the passenger has used every cashback, the rest can go out.
+    await ctx.prisma.ridePromoSettings.update({ where: { id: 'free-ride' }, data: { maxCashbacks: 1 } });
+    expect((await withdraw('12345')).status).toBe(400);
+    const request = await withdraw();
+    expect(request.status).toBe(201);
+    expect(request.body).toMatchObject({ amount: 500, kaspiPhone: '+77771234567' });
+    expect((await withdraw()).status).toBe(409);
+    expect(await cashback()).toMatchObject({
+      balance: 0,
+      withdrawal: { pending: { amount: 500 }, canWithdraw: false, kaspiPhone: '+77771234567' },
+    });
+
+    const admin = await seedVerifiedUserWithAccessToken(ctx.app, {
+      phone: buildPhone((Date.now() % 9000) + 7),
+      role: 'ADMIN',
+      fullName: 'Office',
+    });
+    const overview = await ctx.http.get('/api/admin/ride-promo').set(authHeader(admin.accessToken));
+    expect(overview.body.cashbackRequests).toEqual([
+      expect.objectContaining({ id: request.body.id, amount: 500, kaspiPhone: '+77771234567' }),
+    ]);
+    // A driver cannot close a passenger's request.
+    expect(
+      (await ctx.http.post(`/api/admin/ride-promo/cashback/${request.body.id}/paid`).set(authHeader(driver.accessToken))).status,
+    ).toBe(403);
+
+    const reject = await ctx.http
+      .post(`/api/admin/ride-promo/cashback/${request.body.id}/reject`)
+      .set(authHeader(admin.accessToken))
+      .send({ note: 'Не тот номер' });
+    expect(reject.status).toBe(201);
+    expect(await cashback()).toMatchObject({ balance: 500, withdrawal: { pending: null, canWithdraw: true } });
+
+    // Paid and rejected at the same moment: one wins, and a paid request
+    // never goes back to the balance.
+    const promo = ctx.app.get(RidePromoService);
+    for (let round = 0; round < 5; round++) {
+      const again = await withdraw();
+      expect(again.status).toBe(201);
+      const results = await Promise.allSettled([
+        promo.rejectCashback(again.body.id),
+        promo.markCashbackPaid(again.body.id),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      if (results[1].status === 'fulfilled') {
+        expect(await cashback()).toMatchObject({ balance: 0, paidTotal: 500, withdrawal: { pending: null } });
+        return;
+      }
+      expect(await cashback()).toMatchObject({ balance: 500 });
+    }
   });
 
   it('lets the driver withdraw what they earned, once at a time, from the minimum up', async () => {
@@ -121,42 +195,42 @@ describe('Launch promos E2E', () => {
 
     const paid = await createTaxiRide(ctx.http, passenger.accessToken);
     await driveToEnd(paid.id, driver.accessToken);
-    const free = await createTaxiRide(ctx.http, passenger.accessToken);
-    await driveToEnd(free.id, driver.accessToken);
-    // 500 for the free ride + 2 x 200 bonus = 900, below the 2000 default.
+    const cashbackRide = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(cashbackRide.id, driver.accessToken);
+    // 2 x 200 bonus = 400, below the 2000 default.
     expect((await withdraw()).status).toBe(400);
 
     await ctx.prisma.driverBonusSettings.update({
       where: { id: 'driver-bonus' },
-      data: { minWithdrawal: 500 },
+      data: { minWithdrawal: 300 },
     });
     const request = await withdraw();
     expect(request.status).toBe(201);
-    expect(request.body.amount).toBe(900);
+    expect(request.body.amount).toBe(400);
     expect(await summary()).toMatchObject({
       due: 0,
       paidTotal: 0,
-      withdrawal: { min: 500, pending: { amount: 900 } },
+      withdrawal: { min: 300, pending: { amount: 400 } },
     });
     expect((await withdraw()).status).toBe(409);
 
     const promo = ctx.app.get(RidePromoService);
     await promo.rejectWithdrawal(request.body.id);
-    expect(await summary()).toMatchObject({ due: 900, withdrawal: { pending: null } });
+    expect(await summary()).toMatchObject({ due: 400, withdrawal: { pending: null } });
 
     const again = await withdraw();
     expect(again.status).toBe(201);
     await promo.markWithdrawalPaid(again.body.id);
-    expect(await summary()).toMatchObject({ due: 0, paidTotal: 900, withdrawal: { pending: null } });
+    expect(await summary()).toMatchObject({ due: 0, paidTotal: 400, withdrawal: { pending: null } });
   });
 
   it('never pays the same request twice when the office closes it while a bank is involved', async () => {
     const { passenger, driver } = await seed();
-    await ctx.prisma.driverBonusSettings.update({ where: { id: 'driver-bonus' }, data: { minWithdrawal: 500 } });
+    await ctx.prisma.driverBonusSettings.update({ where: { id: 'driver-bonus' }, data: { minWithdrawal: 300 } });
     const ride = await createTaxiRide(ctx.http, passenger.accessToken);
     await driveToEnd(ride.id, driver.accessToken);
-    const free = await createTaxiRide(ctx.http, passenger.accessToken);
-    await driveToEnd(free.id, driver.accessToken);
+    const second = await createTaxiRide(ctx.http, passenger.accessToken);
+    await driveToEnd(second.id, driver.accessToken);
     const withdraw = () =>
       ctx.http.post('/api/drivers/promo-payouts/withdraw').set(authHeader(driver.accessToken));
     const promo = ctx.app.get(RidePromoService);
@@ -197,14 +271,14 @@ describe('Launch promos E2E', () => {
       const row = await ctx.prisma.ridePromoPayout.findUnique({ where: { id: request.body.id } });
       if (results[1].status === 'fulfilled') {
         expect(row?.status).toBe('PAID');
-        expect(await ctx.prisma.ride.count({ where: { promoPayoutId: request.body.id } })).toBeGreaterThan(0);
+        expect(await ctx.prisma.driverBonus.count({ where: { payoutId: request.body.id } })).toBeGreaterThan(0);
         break;
       }
       expect(row).toBeNull();
     }
   });
 
-  it('does not unlock a free ride by cancelling, and keeps an earned one through a cancel', async () => {
+  it('does not unlock cashback by cancelling, and keeps an earned one through a cancel', async () => {
     const { passenger, driver } = await seed();
 
     const cancelled = await createTaxiRide(ctx.http, passenger.accessToken);
@@ -213,22 +287,22 @@ describe('Launch promos E2E', () => {
     expect(next.promoState).toBeNull();
     await driveToEnd(next.id, driver.accessToken);
 
-    const free = await createTaxiRide(ctx.http, passenger.accessToken);
-    expect(free.promoState).toBe('FREE');
-    await ctx.http.post(`/api/rides/${free.id}/cancel`).set(authHeader(passenger.accessToken));
+    const earned = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(earned.promoState).toBe('CASHBACK');
+    await ctx.http.post(`/api/rides/${earned.id}/cancel`).set(authHeader(passenger.accessToken));
 
-    const stillFree = await createTaxiRide(ctx.http, passenger.accessToken);
-    expect(stillFree.promoState).toBe('FREE');
+    const stillEarned = await createTaxiRide(ctx.http, passenger.accessToken);
+    expect(stillEarned.promoState).toBe('CASHBACK');
   });
 
-  it('shows the office, day by day, who came back and paid without the promo', async () => {
+  it('shows the office, day by day, who came back and what the promo cost', async () => {
     const { passenger, driver } = await seed();
     const admin = await seedVerifiedUserWithAccessToken(ctx.app, {
       phone: buildPhone((Date.now() % 9000) + 5),
       role: 'ADMIN',
       fullName: 'Office',
     });
-    // Yesterday: a first paid ride. Today: the free one, then a paid one.
+    // Yesterday: a first ride. Today: the cashback one, then a plain one.
     const first = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
     await ctx.prisma.ride.update({
       where: { id: first.id },
@@ -238,8 +312,8 @@ describe('Launch promos E2E', () => {
       where: { rideId: first.id },
       data: { createdAt: new Date(Date.now() - 24 * 3600 * 1000) },
     });
-    const free = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
-    expect(free.promoState).toBe('FREE_DONE');
+    const withCashback = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
+    expect(withCashback.promoState).toBe('CASHBACK_DONE');
     const paid = await driveToEnd((await createTaxiRide(ctx.http, passenger.accessToken)).id, driver.accessToken);
     expect(paid.promoState).toBe('PAID_COUNTED');
 
@@ -248,7 +322,7 @@ describe('Launch promos E2E', () => {
     expect(res.body.days).toHaveLength(7);
     const [today, yesterday] = res.body.days;
     expect(today).toMatchObject({ rides: 2, drivers: 1, passengers: 1, newPassengers: 0, returningPaid: 1 });
-    // 500 for the free ride and 200 bonus for each of today's two rides.
+    // 500 cashback and 200 bonus for each of today's two rides.
     expect(today.promoSpent).toBe(900);
     expect(yesterday).toMatchObject({ rides: 1, newPassengers: 1, returningPaid: 0 });
     expect(res.body.week).toMatchObject({ rides: 3, newPassengers: 1, returningPaid: 1, maxDrivers: 1 });
