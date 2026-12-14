@@ -6,7 +6,7 @@ import { colors, themed, themedList } from '../theme/colors';
 import { t } from '../i18n';
 
 const legalBaseUrl = (
-  process.env.EXPO_PUBLIC_LEGAL_BASE_URL || 'https://taxivillage-docs-xp2f.onrender.com'
+  process.env.EXPO_PUBLIC_LEGAL_BASE_URL || 'https://taxi.vensence.com'
 ).replace(/\/+$/, '');
 
 const links = themedList(() => ([

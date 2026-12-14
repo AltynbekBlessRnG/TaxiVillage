@@ -15,7 +15,7 @@ const prisma = new PrismaClient();
 // them at "Загрузите права". These stand in for the photos a real driver
 // uploads; the image says plainly that it is not a real document.
 const REVIEW_DOCUMENT_URL = `${
-  process.env.APP_REVIEW_DOCUMENT_URL?.trim() || 'https://taxivillage-docs-xp2f.onrender.com'
+  process.env.APP_REVIEW_DOCUMENT_URL?.trim() || 'https://taxi.vensence.com'
 }/review-document.png`;
 
 const REVIEW_CAR = {
