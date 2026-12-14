@@ -85,9 +85,18 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+      - /opt/caddy-sites:/etc/caddy/sites:ro
+    networks:
+      - default
+      - edge
     depends_on:
       - backend
     <<: *logs
+
+networks:
+  # Shared with other projects' containers so Caddy can proxy to them.
+  edge:
+    name: edge
 
 volumes:
   pgdata:

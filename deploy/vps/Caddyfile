@@ -15,3 +15,8 @@
 	root * /srv/docs
 	file_server
 }
+
+# Other projects on this server drop their own site blocks into
+# /opt/caddy-sites/*.caddy and reach their containers over the shared
+# "edge" network. Reload with: docker compose exec web caddy reload --config /etc/caddy/Caddyfile
+import /etc/caddy/sites/*.caddy
