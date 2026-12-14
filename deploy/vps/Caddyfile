@@ -1,0 +1,17 @@
+{$API_HOST} {
+	encode gzip
+	reverse_proxy backend:3000
+}
+
+{$ADMIN_HOST} {
+	encode gzip
+	root * /srv/admin
+	try_files {path} /index.html
+	file_server
+}
+
+{$DOCS_HOST} {
+	encode gzip
+	root * /srv/docs
+	file_server
+}
