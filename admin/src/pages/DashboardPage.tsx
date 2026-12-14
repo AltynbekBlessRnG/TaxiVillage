@@ -561,7 +561,7 @@ export const DashboardPage: React.FC<Props> = ({
                     <div key={doc.id} style={docCardStyle}>
                       <p><strong>{DOCUMENT_LABELS[doc.type] || doc.type}</strong></p>
                       <img 
-                        src={`${API_URL.replace('/api', '')}${doc.url}`} 
+                        src={`${API_URL.replace(/\/api\/?$/, '')}${doc.url}`} 
                         alt="document" 
                         style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px', marginBottom: '10px', border: '1px solid #334155' }} 
                       />

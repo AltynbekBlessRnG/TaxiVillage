@@ -3,7 +3,7 @@ import { BASE_URL } from './instance';
 import { refreshAccessToken, resetAuthSession } from './client';
 import { resetRoot } from '../navigation/rootNavigation';
 
-const WS_BASE = BASE_URL.replace('/api', '');
+const WS_BASE = BASE_URL.replace(/\/api\/?$/, '');
 const APP_NAMESPACE = '/app';
 
 type Listener = (...args: any[]) => void;
