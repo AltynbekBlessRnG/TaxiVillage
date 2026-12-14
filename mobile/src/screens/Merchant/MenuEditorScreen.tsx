@@ -436,7 +436,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* A dish, new or existing, in its own sheet. */}
       <Modal visible={dishOpen} transparent animationType="slide" onRequestClose={() => setDishOpen(false)}>
-        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.modalRoot} behavior="padding">
           <Pressable style={styles.dim} onPress={() => setDishOpen(false)} accessibilityLabel={t("Закрыть")} />
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.grabber} />
@@ -567,7 +567,7 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
         animationType="slide"
         onRequestClose={() => setCategorySheet(null)}
       >
-        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.modalRoot} behavior="padding">
           <Pressable style={styles.dim} onPress={() => setCategorySheet(null)} accessibilityLabel={t("Закрыть")} />
           <View style={[styles.sheet, styles.sheetShort, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.grabber} />

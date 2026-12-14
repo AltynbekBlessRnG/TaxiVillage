@@ -224,7 +224,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
       <SafeAreaView edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity

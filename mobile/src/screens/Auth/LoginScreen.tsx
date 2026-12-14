@@ -259,7 +259,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
         {!isReviewPhone ? (
           <Text style={styles.footnote}>
-            {t("Код придёт по SMS, а если нет — в Telegram")}</Text>
+            {t("Код придёт в Telegram")}</Text>
         ) : null}
       </View>
     </AuthScreenLayout>

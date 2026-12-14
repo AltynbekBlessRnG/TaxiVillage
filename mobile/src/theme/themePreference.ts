@@ -5,7 +5,8 @@ import { applyScheme, currentScheme, subscribeScheme, type ColorScheme, type The
 
 const KEY = 'zhetysu.theme';
 
-let preference: ThemePreference = 'system';
+// Dark until the person picks something else in the profile.
+let preference: ThemePreference = 'dark';
 const preferenceListeners = new Set<() => void>();
 
 const systemScheme = (): ColorScheme => (Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
@@ -19,7 +20,7 @@ export async function loadThemePreference() {
       preference = saved;
     }
   } catch {
-    // No storage: follow the phone.
+    // No storage: stay dark.
   }
   applyScheme(resolve(preference));
 }
