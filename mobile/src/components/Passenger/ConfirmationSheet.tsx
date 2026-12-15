@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,18 +81,24 @@ export const ConfirmationSheet: React.FC<Props> = ({
   const [isCommentModalVisible, setCommentModalVisible] = useState(false);
   const [tempComment, setTempComment] = useState(comment);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+  const { height: windowHeight } = useWindowDimensions();
   const snapPoints = useMemo(() => {
+    // The order button sits at the bottom of a fixed-height sheet. On short
+    // phones (iPhone SE) the same share of the screen cuts it off, so the
+    // sheet takes more of the screen there.
+    const share = (percent: number) =>
+      `${windowHeight < 740 ? Math.min(percent + 14, 88) : percent}%`;
     if (isKeyboardVisible) {
-      return serviceType === 'courier' ? ['78%'] : ['72%'];
+      return serviceType === 'courier' ? [share(78)] : [share(72)];
     }
 
     if (serviceType === 'courier') {
-      return ['52%'];
+      return [share(52)];
     }
     // The promo card adds a row; without the extra room it pushes the order
     // button under the bottom edge.
-    return [rideQuote?.promo?.active ? '52%' : '44%'];
-  }, [isKeyboardVisible, serviceType, rideQuote?.promo?.active]);
+    return [rideQuote?.promo?.active ? share(52) : share(44)];
+  }, [isKeyboardVisible, serviceType, rideQuote?.promo?.active, windowHeight]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';

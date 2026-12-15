@@ -80,6 +80,10 @@ export const BottomSheetScreen: React.FC<Props> = ({
   const scrollY = useSharedValue(0);
   const touchStartX = useSharedValue(0);
   const touchStartY = useSharedValue(0);
+  // Set while the sheet slides out. A drag ending at the same moment (a tap on
+  // the cross starts and fails the header drag) must not pull the sheet back,
+  // or the slide-out never finishes and every later tap is ignored.
+  const closing = useSharedValue(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const onHiddenRef = useRef(onHidden);
@@ -92,6 +96,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
 
   useEffect(() => {
     if (visible) {
+      closing.value = false;
       scrollY.value = 0;
       translateY.value = sheetHeight;
       setMounted(true);
@@ -101,6 +106,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
       });
       return;
     }
+    closing.value = true;
     translateY.value = withTiming(
       sheetHeight,
       { duration: reduceMotion ? 0 : 240, easing: Easing.in(Easing.quad) },
@@ -130,10 +136,16 @@ export const BottomSheetScreen: React.FC<Props> = ({
   const { headerGesture, contentGesture, scrollGesture } = useMemo(() => {
     const follow = (translationY: number) => {
       'worklet';
+      if (closing.value) {
+        return;
+      }
       translateY.value = Math.max(0, translationY);
     };
     const settle = (velocityY: number) => {
       'worklet';
+      if (closing.value) {
+        return;
+      }
       if (translateY.value > sheetHeight * 0.22 || velocityY > 900) {
         runOnJS(requestClose)();
         return;
@@ -183,7 +195,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
       contentGesture: content,
       scrollGesture: Gesture.Native().requireExternalGestureToFail(content),
     };
-  }, [requestClose, scrollY, sheetHeight, touchStartX, touchStartY, translateY]);
+  }, [closing, requestClose, scrollY, sheetHeight, touchStartX, touchStartY, translateY]);
 
   const context = useMemo<SheetContextValue>(
     () => ({ scrollY, scrollGesture }),
