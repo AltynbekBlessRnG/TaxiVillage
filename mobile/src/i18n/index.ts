@@ -29,6 +29,9 @@ export function t(phrase: string, params?: Array<string | number | null | undefi
 
 export const currentLanguage = () => language;
 
+/** Locale for dates with month names, so Kazakh mode shows Kazakh months. */
+export const dateLocale = () => (language === 'kk' ? 'kk-KZ' : 'ru-RU');
+
 export async function loadLanguage() {
   try {
     const saved = await AsyncStorage.getItem(KEY);

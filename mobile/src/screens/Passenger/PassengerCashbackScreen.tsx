@@ -11,7 +11,7 @@ import { DarkAlertModal } from '../../components/DarkAlertModal';
 import { colors, themed } from '../../theme/colors';
 import { formatPhoneInput, isCompletePhone, toE164 } from '../../utils/phone';
 import type { RidePromoStatus } from './home/useRideQuote';
-import { t } from '../../i18n';
+import { t, dateLocale } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PassengerCashback'>;
 
@@ -183,7 +183,7 @@ export const PassengerCashbackScreen: React.FC<Props> = () => {
                   </Text>
                   <Text style={styles.rideMeta}>
                     {ride.finishedAt
-                      ? new Date(ride.finishedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+                      ? new Date(ride.finishedAt).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
                       : ''}
                     {' · '}
                     {ride.cashbackPayoutId

@@ -89,7 +89,10 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         <TouchableOpacity style={styles.ashenRow} onPress={() => onOpenSearch('from')}>
           <View style={styles.dotBlue} />
           <Text style={styles.ashenInputText} numberOfLines={1}>
-            {t(fromAddress)}
+            {/* A parcel is picked up, not the person, so the courier tab asks it that way. */}
+            {activeService === 'Курьер' && fromAddress === 'Откуда вас забрать?'
+              ? t("Откуда забрать?")
+              : t(fromAddress)}
           </Text>
         </TouchableOpacity>
 

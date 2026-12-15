@@ -152,7 +152,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         ) : (
           <View style={styles.telegramRow}>
             <Ionicons name="chatbubble-ellipses" size={17} color={colors.accent} />
-            <Text style={styles.subtitle}>{t("Пришлём код для входа")}</Text>
+            <Text style={styles.subtitle}>{t("Пришлём код в Telegram")}</Text>
           </View>
         )}
       </View>
@@ -257,10 +257,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         >
           <Text style={styles.buttonText}>{loading ? t("Подождите…") : t("Продолжить")}</Text>
         </TouchableOpacity>
-        {!isReviewPhone ? (
-          <Text style={styles.footnote}>
-            {t("Код придёт в Telegram")}</Text>
-        ) : null}
       </View>
     </AuthScreenLayout>
   );

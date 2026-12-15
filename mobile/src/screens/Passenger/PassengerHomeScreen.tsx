@@ -706,7 +706,11 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         }}
         onMapPickStart={(field) => {
           setMapPickTarget(field);
-          setMapCenter(field === 'from' ? (fromCoord ?? userLocation) : (toCoord ?? userLocation));
+          // Without a location fix the pin sits on the town centre, so "Готово"
+          // must work there too even if the map is never moved.
+          setMapCenter(
+            (field === 'from' ? fromCoord : toCoord) ?? userLocation ?? DEFAULT_LOCATION,
+          );
           changeState('MAP_PICK');
         }}
         onSearchSubmit={handleGeocodeAndProceed}

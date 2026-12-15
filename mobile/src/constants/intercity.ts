@@ -1,5 +1,5 @@
 import { themedList } from '../theme/colors';
-import { t } from '../i18n';
+import { t, dateLocale } from '../i18n';
 // Trips start and end around Usharal, so its own district and the usual
 // destinations come first; the rest of the country follows.
 export const INTERCITY_CITIES = [
@@ -91,7 +91,7 @@ export const formatIntercityDateTime = (isoLike?: string | null) => {
   if (Number.isNaN(parsed.getTime())) {
     return isoLike;
   }
-  return parsed.toLocaleString('ru-RU', {
+  return parsed.toLocaleString(dateLocale(), {
     day: '2-digit',
     month: 'long',
     hour: '2-digit',

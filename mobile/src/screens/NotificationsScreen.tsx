@@ -10,7 +10,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { useNotificationsInbox } from '../hooks/useNotificationsInbox';
 import type { AppNotificationItem } from '../storage/notificationsInbox';
 import { colors, themed } from '../theme/colors';
-import { t } from '../i18n';
+import { t, dateLocale } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 type NotificationFilter = 'ALL' | 'CHAT' | 'ORDERS';
@@ -35,7 +35,7 @@ function getDateSectionLabel(dateValue: string) {
     return t("Сегодня");
   }
 
-  return date.toLocaleDateString('ru-RU', {
+  return date.toLocaleDateString(dateLocale(), {
     day: '2-digit',
     month: 'long',
   });
