@@ -2,6 +2,8 @@ import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 
 /** Town centre, used when the passenger's location is unknown. */
 const USHARAL = { lat: 46.1725, lng: 80.9333 };
+/** Covers the Alakol district (Koktuma, Kabanbay, the lake shore). */
+const SEARCH_RADIUS_M = 100_000;
 import { ConfigService } from '@nestjs/config';
 
 /**
@@ -119,7 +121,9 @@ export class GeoService {
       lang: 'ru',
       format: 'json',
       limit,
-      filter: 'countrycode:kz',
+      // Only the district: a "Базар" in another region 270 km away is never
+      // the one a passenger in Usharal means, and nothing warns them.
+      filter: `circle:${USHARAL.lng},${USHARAL.lat},${SEARCH_RADIUS_M}`,
       // Without the passenger's location, results lean towards Usharal, not
       // the whole country: a "Базар" 270 km away is never the one they mean.
       bias: `proximity:${(near ?? USHARAL).lng},${(near ?? USHARAL).lat}`,

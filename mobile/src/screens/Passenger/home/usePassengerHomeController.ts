@@ -253,7 +253,12 @@ export const usePassengerHomeController = ({
       toLocationPrecision === 'EXACT' &&
       (!hasExactPickup || !hasExactDropoff)
     ) {
-      throw new Error(t("Выберите адрес из подсказок или укажите точку на карте."));
+      // Say which end is missing: with location off it is usually the pickup.
+      throw new Error(
+        !hasExactPickup
+          ? t("Укажите, откуда вас забрать: выберите адрес из подсказок или нажмите «Карта».")
+          : t("Выберите адрес из подсказок или укажите точку на карте."),
+      );
     }
 
     if (stops.some((stop) => !hasValidCoordinates(stop))) {

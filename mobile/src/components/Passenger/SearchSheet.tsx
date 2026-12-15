@@ -20,6 +20,12 @@ import { loadRecentAddresses, saveRecentAddress, type RecentAddress } from '../.
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
+
+// The pickup line on the map shows these while no address is known. They are
+// prompts, not addresses: in the search field they must leave the field
+// empty, or typing appends to them («Абая забрать?») and finds nothing.
+const PICKUP_PROMPTS = new Set(['Откуда вас забрать?', 'Определяем адрес...']);
+const editableAddress = (address: string) => (PICKUP_PROMPTS.has(address) ? '' : address);
 import { t } from '../../i18n';
 
 interface GooglePlacePrediction {
@@ -90,7 +96,7 @@ export const SearchSheet: React.FC<Props> = ({
   const [activeField, setActiveField] = useState<'from' | 'to' | null>(null);
   const [recentAddresses, setRecentAddresses] = useState<RecentAddress[]>([]);
   const [stopAddress, setStopAddress] = useState('');
-  const [fromInputValue, setFromInputValue] = useState(fromAddress);
+  const [fromInputValue, setFromInputValue] = useState(editableAddress(fromAddress));
   const [toInputValue, setToInputValue] = useState(toAddress);
   const fromInputRef = useRef<any>(null);
   const toInputRef = useRef<any>(null);
@@ -106,11 +112,11 @@ export const SearchSheet: React.FC<Props> = ({
 
     const targetField = mode === 'stop' ? 'to' : initialField;
     setActiveField(targetField);
-    setFromInputValue(fromAddress);
+    setFromInputValue(editableAddress(fromAddress));
     setToInputValue(toAddress);
     setSearchQuery(
       targetField === 'from'
-        ? fromAddress
+        ? editableAddress(fromAddress)
         : mode === 'stop'
         ? stopAddress
         : toAddress,
@@ -138,7 +144,7 @@ export const SearchSheet: React.FC<Props> = ({
 
   useEffect(() => {
     if (activeField !== 'from') {
-      setFromInputValue(fromAddress);
+      setFromInputValue(editableAddress(fromAddress));
     }
   }, [activeField, fromAddress]);
 
