@@ -4,7 +4,7 @@ import { UserRole } from '@prisma/client/index';
 import { randomUUID } from 'crypto';
 
 /** What a new driver starts with, so they can go online before their first top-up. */
-const INITIAL_DRIVER_BALANCE = 500;
+const INITIAL_DRIVER_BALANCE = 1500;
 
 @Injectable()
 export class UsersService {
