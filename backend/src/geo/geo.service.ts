@@ -1,4 +1,7 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+
+/** Town centre, used when the passenger's location is unknown. */
+const USHARAL = { lat: 46.1725, lng: 80.9333 };
 import { ConfigService } from '@nestjs/config';
 
 /**
@@ -117,9 +120,24 @@ export class GeoService {
       format: 'json',
       limit,
       filter: 'countrycode:kz',
-      ...(near ? { bias: `proximity:${near.lng},${near.lat}` } : {}),
+      // Without the passenger's location, results lean towards Usharal, not
+      // the whole country: a "Базар" 270 km away is never the one they mean.
+      bias: `proximity:${(near ?? USHARAL).lng},${(near ?? USHARAL).lat}`,
     });
-    return (data.results ?? []).map(toSuggestion).filter((item) => item.title);
+    // The provider can list one place several times; the same title and area
+    // shown twice only makes the list harder to read.
+    const seen = new Set<string>();
+    return (data.results ?? [])
+      .map(toSuggestion)
+      .filter((item) => item.title)
+      .filter((item) => {
+        const key = `${item.title}|${item.subtitle ?? ''}`;
+        if (seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        return true;
+      });
   }
 
   async reverse(lat: number, lng: number): Promise<string> {

@@ -177,6 +177,18 @@ export const usePassengerHomeController = ({
   ]);
 
   const handleCreateRide = useCallback(async () => {
+    // Pickup and destination on the same spot is a slip, not a trip: the
+    // minimum fare for going nowhere would only confuse the driver.
+    if (
+      hasValidCoordinates(fromCoord) &&
+      hasValidCoordinates(toCoord) &&
+      fromCoord &&
+      toCoord &&
+      Math.abs(fromCoord.lat - toCoord.lat) < 0.0005 &&
+      Math.abs(fromCoord.lng - toCoord.lng) < 0.0007
+    ) {
+      throw new Error(t("Откуда и куда совпадают. Выберите другой адрес назначения."));
+    }
     if (activeService === 'Курьер') {
       if (!courierItemDescription.trim()) {
         throw new Error(t("Опишите, что нужно доставить."));

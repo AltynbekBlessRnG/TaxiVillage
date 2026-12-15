@@ -106,15 +106,24 @@ export const ConfirmationSheet: React.FC<Props> = ({
     };
   }, []);
 
-  // Prefill the suggested price once, and only while the passenger has not
-  // typed anything — retyping their number from under them would be worse than
-  // showing no suggestion at all.
-  const hasPrefilledRef = useRef(false);
+  // Prefill the suggested price, and again whenever the route changes: an
+  // offer made for the old route is wrong for the new one (a far-away first
+  // pick must not leave a 4000 ₸ price on a 2 km ride). While the route stays
+  // the same, a number the passenger typed is left alone.
+  const prefilledRouteRef = useRef<string | null>(null);
   useEffect(() => {
-    if (hasPrefilledRef.current || !rideQuote || price) {
+    if (!rideQuote) {
       return;
     }
-    hasPrefilledRef.current = true;
+    const routeKey = `${rideQuote.distanceKm}:${rideQuote.suggestedPrice}`;
+    if (prefilledRouteRef.current === routeKey) {
+      return;
+    }
+    const isFirstQuote = prefilledRouteRef.current === null;
+    prefilledRouteRef.current = routeKey;
+    if (isFirstQuote && price) {
+      return;
+    }
     setPrice(String(rideQuote.suggestedPrice));
   }, [rideQuote, price, setPrice]);
 
