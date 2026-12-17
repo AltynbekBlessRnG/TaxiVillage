@@ -138,7 +138,7 @@ export const RideDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
   return (
     <FadeInScreen>
     <View style={styles.container}>
-      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} translucent backgroundColor="transparent" />
+      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} />
 
       <AppMap initialRegion={initialRegion}>
         <MapRoute id="ride-status-route" coordinates={roadRoute ?? routeCoordinates} color={colors.info} width={4} />

@@ -3,6 +3,7 @@ import { isLoaded } from 'expo-font';
 import {
   StyleSheet, Text as NativeText, TextInput as NativeInput,
   type StyleProp, type TextProps, type TextInputProps, type TextStyle,
+  type TextInstance, type TextInputInstance,
 } from 'react-native';
 
 import Geologica from '../../assets/fonts/Geologica_400Regular.ttf';
@@ -27,11 +28,11 @@ export function typeStyle(style: StyleProp<TextStyle>) {
   return [style, { fontFamily, fontWeight: 'normal' as const }];
 }
 
-export const Text = forwardRef<NativeText, TextProps>(function Text({ style, ...props }, ref) {
+export const Text = forwardRef<TextInstance, TextProps>(function Text({ style, ...props }, ref) {
   return <NativeText {...props} ref={ref} style={typeStyle(style)} />;
 });
 
-export type TextInput = NativeInput;
-export const TextInput = forwardRef<NativeInput, TextInputProps>(function TextInput({ style, ...props }, ref) {
+export type TextInput = TextInputInstance;
+export const TextInput = forwardRef<TextInputInstance, TextInputProps>(function TextInput({ style, ...props }, ref) {
   return <NativeInput {...props} ref={ref} style={typeStyle(style)} />;
 });

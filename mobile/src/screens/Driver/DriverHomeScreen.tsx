@@ -1305,7 +1305,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} translucent backgroundColor="transparent" />
+      <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} />
 
       <AppMap
         ref={mapRef}

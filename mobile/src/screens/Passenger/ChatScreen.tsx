@@ -264,7 +264,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
                 {loadingMore ? t("Загружаем...") : t("Показать предыдущие")}
               </Text>
             </TouchableOpacity>
-          ) : null
+          ) : undefined
         }
       />
 

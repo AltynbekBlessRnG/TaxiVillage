@@ -84,7 +84,7 @@ export const HalykPayoutSheet: React.FC<Props> = ({ visible, onDone }) => {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={() => finish().catch(() => null)}>
+    <Modal visible={visible} animationType="slide" onRequestClose={() => { finish().catch(() => undefined); }}>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Text style={styles.title}>{t("Вывод на карту")}</Text>

@@ -205,7 +205,7 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
 });
 
 const styles = themed(() => StyleSheet.create({
-  mapContainer: { ...StyleSheet.absoluteFillObject, zIndex: 1 },
+  mapContainer: { ...StyleSheet.absoluteFill, zIndex: 1 },
   centerPinContainer: {
     position: 'absolute',
     top: '50%',

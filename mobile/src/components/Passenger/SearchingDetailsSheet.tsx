@@ -114,7 +114,7 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
 
 const styles = themed(() => StyleSheet.create({
   fullOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 760,
     pointerEvents: 'box-none',
   },

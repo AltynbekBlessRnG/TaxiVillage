@@ -198,7 +198,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
 };
 
 const styles = themed(() => StyleSheet.create({
-  uiOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 10 },
+  uiOverlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
   burgerBtn: {
     position: 'absolute',
     left: 20,

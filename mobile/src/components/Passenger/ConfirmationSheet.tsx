@@ -442,7 +442,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
 
 const styles = themed(() => StyleSheet.create({
   fullOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 600,
     pointerEvents: 'box-none',
   },

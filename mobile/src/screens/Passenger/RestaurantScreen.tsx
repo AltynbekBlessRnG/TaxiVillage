@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
@@ -48,7 +49,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
     title: '',
     message: '',
   });
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const isProgrammaticScrollRef = useRef(false);
 
   const closeModal = () =>

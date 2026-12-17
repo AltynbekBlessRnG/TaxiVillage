@@ -191,8 +191,8 @@ const styles = themed(() => StyleSheet.create({
   // zIndex only orders siblings, so the backdrop and drawer inside this
   // wrapper cannot rise above the map buttons and status sheet on their own:
   // the wrapper itself has to sit above them (elevation is that on Android).
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 1000, elevation: 1000 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
+  overlay: { ...StyleSheet.absoluteFill, zIndex: 1000, elevation: 1000 },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
   drawer: {
     position: 'absolute',
     top: 0,

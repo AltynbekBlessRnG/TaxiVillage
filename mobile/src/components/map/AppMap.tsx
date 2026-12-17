@@ -131,7 +131,7 @@ export const AppMap = forwardRef<AppMapRef, Props>(function AppMap(
 
   return (
     <Map
-      style={style ?? StyleSheet.absoluteFillObject}
+      style={style ?? StyleSheet.absoluteFill}
       mapStyle={mapStyle}
       // The sheets cover the bottom of the screen; the OSM credit sits up top
       // where nothing hides it, as the licence asks.

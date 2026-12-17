@@ -6,8 +6,8 @@ import {
   PressableProps,
   StyleProp,
   StyleSheet,
-  View,
   ViewStyle,
+  type HostInstance,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -35,7 +35,7 @@ const RELEASE = { damping: 22, stiffness: 340, mass: 0.6 };
  * flashes to 20% opacity and snaps back, which is most of what made taps feel
  * jerky; this one dims gently and shrinks the element a few points.
  */
-export const TouchableOpacity = forwardRef<View, TouchableOpacityProps>(function TouchableOpacity(
+export const TouchableOpacity = forwardRef<HostInstance, TouchableOpacityProps>(function TouchableOpacity(
   { style, activeOpacity = 0.85, onPressIn, onPressOut, onLayout, ...rest },
   ref,
 ) {

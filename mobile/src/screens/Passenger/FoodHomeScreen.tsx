@@ -371,7 +371,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 28,
   },
   featuredOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(9,9,11,0.32)',
   },
   featuredContent: {
@@ -482,7 +482,7 @@ const styles = themed(() => StyleSheet.create({
   },
   restaurantImageInner: {},
   restaurantImageOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(9,9,11,0.12)',
   },
   etaBadge: {

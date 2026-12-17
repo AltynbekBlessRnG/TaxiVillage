@@ -696,7 +696,7 @@ const styles = themed(() => StyleSheet.create({
   },
   foodButtonText: { color: colors.onFood, fontSize: 16, fontWeight: '900' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
-  dim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     maxHeight: '92%',
     backgroundColor: colors.sheet,

@@ -526,7 +526,7 @@ export const SearchSheet: React.FC<Props> = ({
                           <Text style={styles.noResultsText}>{t("Адреса не найдены")}</Text>
                           {renderLandmarkFallback()}
                         </View>
-                      ) : null
+                      ) : undefined
                     }
                   />
                 )}
@@ -541,7 +541,7 @@ export const SearchSheet: React.FC<Props> = ({
 
 const styles = themed(() => StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 500,
     pointerEvents: 'box-none',
   },

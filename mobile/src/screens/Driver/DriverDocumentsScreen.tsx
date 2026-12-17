@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TextInput } from '../../theme/Typography';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import { ServiceScreen } from '../../components/ServiceScreen';
@@ -56,7 +56,7 @@ const UPLOADS: { type: UploadableDocumentType; why: string }[] = [
 
 export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) => {
   const focusCar = route.params?.focus === 'car';
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const didScrollToCarRef = useRef(false);
   const [profile, setProfile] = useState<DriverDocumentsProfile | null>(null);
   const [loading, setLoading] = useState(true);

@@ -71,6 +71,9 @@ export default {
       "usesCleartextTraffic": false
     },
     "plugins": [
+      // SDK 58 asks for these two to be listed explicitly.
+      "expo-asset",
+      "expo-status-bar",
       // The map is MapLibre over OpenStreetMap tiles; no Google SDK and no
       // map key in the app any more.
       "@maplibre/maplibre-react-native",

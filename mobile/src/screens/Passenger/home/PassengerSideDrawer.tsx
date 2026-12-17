@@ -210,7 +210,7 @@ const styles = themed(() => StyleSheet.create({
   promoLine: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 8 },
   promoCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 4 },
   flexFill: { flex: 1 },
-  menuBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
+  menuBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 900 },
   sideDrawer: {
     position: 'absolute',
     top: 0,

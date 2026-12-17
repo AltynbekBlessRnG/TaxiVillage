@@ -259,7 +259,7 @@ function courierHeadline(status: string, etaMinutes: number | null) {
 
 const styles = themed(() => StyleSheet.create({
   fullOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 700,
     pointerEvents: 'box-none',
   },

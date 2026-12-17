@@ -298,7 +298,7 @@ export const IntercityChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 {loadingMore ? t("Загружаем...") : t("Показать предыдущие")}
               </Text>
             </TouchableOpacity>
-          ) : null
+          ) : undefined
         }
       />
 

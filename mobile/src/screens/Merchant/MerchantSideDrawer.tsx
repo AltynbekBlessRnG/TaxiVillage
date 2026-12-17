@@ -60,7 +60,7 @@ export const MerchantSideDrawer: React.FC<Props> = ({
     <View style={styles.modalRoot}>
       <View style={styles.overlayRoot} pointerEvents="box-none">
         <Animated.View style={[styles.menuBackdrop, { opacity: menuBackdropOpacity }]} />
-        <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       </View>
 
       <Animated.View
@@ -129,11 +129,11 @@ const styles = themed(() => StyleSheet.create({
     flex: 1,
   },
   overlayRoot: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 999,
     elevation: 999,
   },
-  menuBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.62)', zIndex: 900 },
+  menuBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.62)', zIndex: 900 },
   sideDrawer: {
     position: 'absolute',
     top: 0,
