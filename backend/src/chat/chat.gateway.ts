@@ -7,7 +7,7 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
-import { Logger } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '../auth/auth.service';
@@ -63,16 +63,29 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Chat client disconnected: ${client.id}`);
   }
 
+  // The /app ride room carries both chat and driver location updates.
   @SubscribeMessage('join:ride')
   async handleJoinRide(
     @ConnectedSocket() client: Socket,
-    @MessageBody() data: { rideId: string },
+    @MessageBody() data: { rideId?: unknown } | string | null,
   ) {
     const userId = (client as any).userId;
-    await this.chatService.assertRideParticipant(userId, data.rideId);
-    client.join(`ride:${data.rideId}`);
-    (client as any).rideId = data.rideId;
-    this.logger.log(`User ${userId} joined chat for ride ${data.rideId}`);
+    const rideId = typeof data === 'string' ? data : data?.rideId;
+    if (!userId || typeof rideId !== 'string' || !rideId.trim()) {
+      client.emit('error', { message: 'Invalid ride room' });
+      return;
+    }
+    try {
+      await this.chatService.assertRideParticipant(userId, rideId);
+    } catch (error) {
+      if (!(error instanceof ForbiddenException || error instanceof NotFoundException)) throw error;
+      client.emit('error', { message: 'Access denied to ride room' });
+      return;
+    }
+    await client.join(`ride:${rideId}`);
+    (client as any).rideId = rideId;
+    this.logger.log(`User ${userId} joined chat for ride ${rideId}`);
+    return { rideId };
   }
 
   @SubscribeMessage('send:message')

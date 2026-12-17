@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { showGuideOnce } from '../GuideScreen';
+import { Text, TextInput } from '../../theme/Typography';
 import {
   ActivityIndicator,
   Animated,
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { drawerTiming } from '../../theme/motion';

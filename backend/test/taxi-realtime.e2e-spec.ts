@@ -104,6 +104,30 @@ describe('Taxi realtime E2E', () => {
       expectRideStatus(passengerUpdated, RideStatus.ON_THE_WAY);
       expectRideStatus(driverUpdated, RideStatus.ON_THE_WAY);
 
+      // The app sends an object. Older location clients sent the ID alone.
+      const exceptions: unknown[] = [];
+      passengerSocket.on('exception', (error) => exceptions.push(error));
+      driverSocket.on('exception', (error) => exceptions.push(error));
+      const room = { rideId: ride.id };
+      const joined = await Promise.all([
+        passengerSocket.timeout(5000).emitWithAck('join:ride', room),
+        driverSocket.timeout(5000).emitWithAck('join:ride', ride.id),
+      ]);
+      expect(joined).toEqual([room, room]);
+
+      const message = waitForSocketEvent(driverSocket, 'message:sent');
+      passengerSocket.emit('send:message', { content: 'Я у входа' });
+      await expect(message).resolves.toMatchObject({ content: 'Я у входа' });
+
+      const moved = waitForSocketEvent(passengerSocket, 'driver:moved');
+      const position = { lat: 43.3524, lng: 77.042 };
+      await ctx.http.patch('/api/drivers/location')
+        .set(authHeader(driverLogin.accessToken))
+        .send(position)
+        .expect(200);
+      await expect(moved).resolves.toMatchObject({ ...room, ...position });
+      expect(exceptions).toEqual([]);
+
       const [passengerCurrentRideResponse, driverCurrentRideResponse] = await Promise.all([
         ctx.http
           .get('/api/rides/current')

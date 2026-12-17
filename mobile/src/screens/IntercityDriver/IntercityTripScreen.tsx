@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../../theme/Typography';
+import { Linking, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';

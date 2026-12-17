@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   ActivityIndicator,
   StatusBar,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';

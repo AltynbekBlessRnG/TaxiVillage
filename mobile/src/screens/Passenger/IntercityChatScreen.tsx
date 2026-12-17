@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Text, TextInput } from '../../theme/Typography';
 import {
   ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
-  Platform,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';

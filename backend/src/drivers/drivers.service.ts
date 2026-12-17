@@ -1,3 +1,4 @@
+import { localDay, localDayStart } from '../common/local-day';
 import { Injectable, NotFoundException, BadRequestException, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -176,11 +177,6 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async getActiveRideId(userId: string) {
-    const cached = this.activeRideCache.get(userId);
-    if (cached && Date.now() - cached.checkedAt < this.ACTIVE_RIDE_CACHE_TTL) {
-      return cached.rideId;
-    }
-
     const assignment = await this.redisService.getActiveAssignment('ride', userId);
     if (assignment?.entityId) {
       this.activeRideCache.set(userId, {
@@ -188,6 +184,15 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
         checkedAt: Date.now(),
       });
       return assignment.entityId;
+    }
+
+    // A ride can start or finish between two GPS fixes. Check the current
+    // assignment before reusing a cached miss, and never broadcast to a
+    // cached room when Redis no longer has that assignment.
+    const cached = this.activeRideCache.get(userId);
+    if (cached && Date.now() - cached.checkedAt < this.ACTIVE_RIDE_CACHE_TTL &&
+        (!cached.rideId || !this.redisService.isEnabled())) {
+      return cached.rideId;
     }
 
     const driver = await this.prisma.driverProfile.findUnique({
@@ -486,12 +491,9 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException('Driver profile not found');
     }
 
-    const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-
+    const todayStart = localDayStart(new Date());
     const periodStart = new Date(todayStart);
-    periodStart.setDate(periodStart.getDate() - (clampedDays - 1));
+    periodStart.setUTCDate(periodStart.getUTCDate() - (clampedDays - 1));
 
     const [completedRides, completedDeliveries] = await Promise.all([
       this.prisma.ride.findMany({
@@ -524,11 +526,11 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
 
     const buckets = Array.from({ length: clampedDays }, (_, index) => {
       const date = new Date(periodStart);
-      date.setDate(periodStart.getDate() + index);
-      const isoDate = date.toISOString().slice(0, 10);
+      date.setUTCDate(periodStart.getUTCDate() + index);
+      const isoDate = localDay(date);
       return {
         date: isoDate,
-        label: date.toLocaleDateString('ru-RU', { weekday: 'short' }),
+        label: date.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'Asia/Almaty' }),
         earnings: 0,
       };
     });
@@ -537,7 +539,7 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
       if (!dateValue) {
         return;
       }
-      const key = new Date(dateValue).toISOString().slice(0, 10);
+      const key = localDay(dateValue);
       const bucket = buckets.find((item) => item.date === key);
       if (!bucket) {
         return;
@@ -548,7 +550,7 @@ export class DriversService implements OnModuleInit, OnModuleDestroy {
     completedRides.forEach((ride) => addToBucket(ride.finishedAt, ride.finalPrice ?? ride.estimatedPrice));
     completedDeliveries.forEach((order) => addToBucket(order.deliveredAt, order.finalPrice ?? order.estimatedPrice));
 
-    const todayEarnings = buckets.find((item) => item.date === todayStart.toISOString().slice(0, 10))?.earnings ?? 0;
+    const todayEarnings = buckets[buckets.length - 1]?.earnings ?? 0;
 
     return {
       todayEarnings,

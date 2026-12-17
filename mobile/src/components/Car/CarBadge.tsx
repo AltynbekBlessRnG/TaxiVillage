@@ -21,7 +21,7 @@ export const CarBadge: React.FC<{ colorName?: string | null; size?: number }> = 
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: isDarkPaint(paint) ? colors.textTertiary : colors.surfaceRaised,
+          backgroundColor: isDarkPaint(paint) ? '#EDEFF2' : '#18191B',
         },
       ]}
       accessibilityElementsHidden

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { Text } from '../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
   Modal,
   ActivityIndicator,
@@ -172,12 +172,12 @@ const styles = themed(() => StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: colors.successSurface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: colors.successBorder,
   },
   successIcon: {
     color: colors.success,

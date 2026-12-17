@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Text } from '../../../theme/Typography';
 import {
   Animated,
   Dimensions,
@@ -6,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

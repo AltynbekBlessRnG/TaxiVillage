@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../theme/Typography';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { checkServerNow, useServerDown } from '../api/serverStatus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../theme/colors';

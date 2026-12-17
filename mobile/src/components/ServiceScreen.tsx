@@ -1,11 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { Text } from '../theme/Typography';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';

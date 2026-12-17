@@ -12,21 +12,18 @@ type MapPalette = Record<
   string
 >;
 
-// Dark: a graphite ground a step lighter than the old Google style, so the
-// streets and numbers read at a glance, while the #09090B / #18181B sheets
-// laid over the map still stand out as panels.
 const darkPalette: MapPalette = {
-  ground: '#2A2D34',
-  residential: '#2E3138',
-  park: '#29392F',
-  water: '#22405A',
-  building: '#383C45',
-  buildingOutline: '#464B56',
-  roadMinor: '#4A4F5A',
-  roadMinorCasing: '#30333A',
-  roadMajor: '#5C6270',
-  roadMajorCasing: '#363940',
-  roadHighway: '#727A8A',
+  ground: '#24292D',
+  residential: '#282D31',
+  park: '#293934',
+  water: '#243A46',
+  building: '#30363A',
+  buildingOutline: '#3A4045',
+  roadMinor: '#40474C',
+  roadMinorCasing: '#2E3337',
+  roadMajor: '#53595E',
+  roadMajorCasing: '#343A3E',
+  roadHighway: '#696F78',
   rail: '#4B505B',
   labelRoad: '#D4D7DE',
   labelHouse: '#EDEEF1',
@@ -35,23 +32,21 @@ const darkPalette: MapPalette = {
   halo: '#1E2025',
 };
 
-// Light: white streets on a cool grey ground, the main roads a pale warm
-// yellow so a route reads against them, numbers dark with a white halo.
 const lightPalette: MapPalette = {
-  ground: '#ECEEF1',
-  residential: '#E6E8EC',
-  park: '#D5EAD8',
-  water: '#BCD8EE',
-  building: '#DADDE3',
+  ground: '#DFE3E6',
+  residential: '#E3E6E9',
+  park: '#C1D7C2',
+  water: '#B0CEDD',
+  building: '#CFD4D8',
   buildingOutline: '#C7CBD3',
   roadMinor: '#FFFFFF',
   roadMinorCasing: '#D0D4DB',
-  roadMajor: '#FFF2C2',
-  roadMajorCasing: '#E2C77A',
-  roadHighway: '#FFD98A',
+  roadMajor: '#FFFFFF',
+  roadMajorCasing: '#C8CED4',
+  roadHighway: '#FCFCFD',
   rail: '#B5BAC3',
   labelRoad: '#3A3D45',
-  labelHouse: '#2A2D34',
+  labelHouse: '#24292D',
   labelPoi: '#5A5E68',
   labelPlace: '#16171B',
   halo: '#FFFFFF',

@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../../theme/Typography';
+import { Image, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import APP_ICON from '../../../assets/icon.png';
+import mark from '../../../assets/go-mark.png';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -143,7 +144,10 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       <View key="hero" style={styles.hero}>
         {/* The language is chosen before anything else is read. */}
         <View style={styles.heroTop}>
-          <Image source={APP_ICON} style={styles.logo} accessibilityIgnoresInvertColors />
+          <View style={styles.brand}>
+            <Image source={mark} style={styles.logo} accessibilityIgnoresInvertColors />
+            <Text style={styles.brandText}>Zhetysu <Text style={styles.brandAccent}>Go</Text></Text>
+          </View>
           <LanguagePicker compact />
         </View>
         <Text style={styles.title}>{isNewUser ? t("Давайте знакомиться") : t("Ваш номер телефона")}</Text>
@@ -255,7 +259,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           accessibilityRole="button"
           accessibilityState={{ disabled: loading || !canSubmit, busy: loading }}
         >
-          <Text style={styles.buttonText}>{loading ? t("Подождите…") : t("Продолжить")}</Text>
+          <Text style={[styles.buttonText, (!canSubmit || loading) && styles.buttonTextDisabled]}>{loading ? t("Подождите…") : t("Продолжить")}</Text>
         </TouchableOpacity>
       </View>
     </AuthScreenLayout>
@@ -263,15 +267,19 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = themed(() => StyleSheet.create({
-  heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 26 },
   hero: {
     marginBottom: 24,
   },
-  logo: { width: 64, height: 64, borderRadius: 18, marginBottom: 22 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 28, height: 33, tintColor: colors.accent },
+  brandText: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.7 },
+  brandAccent: { color: colors.accent, fontWeight: '800' },
   title: {
     color: colors.text,
-    fontSize: 32,
-    lineHeight: 37,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.6,
     fontWeight: '900',
     marginBottom: 10,
   },
@@ -352,8 +360,9 @@ const styles = themed(() => StyleSheet.create({
     marginTop: 6,
   },
   buttonDisabled: {
-    opacity: 0.45,
+    backgroundColor: colors.surfaceRaised,
   },
+  buttonTextDisabled: { color: colors.textTertiary },
   buttonText: {
     color: colors.textInverse,
     fontSize: 18,

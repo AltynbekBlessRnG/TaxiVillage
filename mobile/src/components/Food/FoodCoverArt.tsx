@@ -1,10 +1,10 @@
 import React from 'react';
+import { Text } from '../../theme/Typography';
 import {
   ImageBackground,
   ImageStyle,
   StyleProp,
   StyleSheet,
-  Text,
   View,
   ViewStyle,
 } from 'react-native';

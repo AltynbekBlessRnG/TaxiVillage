@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Text, typeStyle } from '../../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
   Animated,
   Dimensions,
@@ -48,13 +48,14 @@ interface Props {
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
   variant?: 'taxi' | 'courier';
+  onHeightChange?: (height: number) => void;
 }
 
 export const RideOfferSheet: React.FC<Props> = ({
   offer,
   onAccept,
   onReject,
-  variant = 'taxi',
+  onHeightChange,
 }) => {
   const insets = useSafeAreaInsets();
   const slideAnim = useRef(new Animated.Value(height)).current;
@@ -140,18 +141,21 @@ export const RideOfferSheet: React.FC<Props> = ({
   if (!offer) return null;
 
   const price = offer.estimatedPrice ? Math.round(offer.estimatedPrice) : '—';
-  const accentColor = variant === 'courier' ? colors.warning : colors.info;
+  const accentColor = colors.accent;
   const urgent = secondsLeft <= 10;
 
   return (
-    <Animated.View style={[styles.container, { transform: [{ translateY: slideAnim }] }]}>
+    <Animated.View
+      style={[styles.container, { transform: [{ translateY: slideAnim }] }]}
+      onLayout={event => onHeightChange?.(event.nativeEvent.layout.height)}
+    >
       <View style={[styles.workspace, { paddingBottom: insets.bottom + 20 }]}>
         <View style={styles.handleLine} />
         <View style={styles.header}>
           <Text style={styles.newOrderText}>{t("Новый заказ")}</Text>
           <Animated.Text
             style={[
-              styles.priceText,
+              typeStyle(styles.priceText),
               {
                 color: accentColor,
                 opacity: priceAnim,
@@ -219,7 +223,7 @@ export const RideOfferSheet: React.FC<Props> = ({
           ))}
 
           <View style={styles.routePoint}>
-            <View style={[styles.dot, { backgroundColor: colors.danger }]} />
+            <View style={[styles.dot, { borderRadius: 2, backgroundColor: colors.text }]} />
             <View style={styles.addressWrap}>
               <Text style={styles.addressText} numberOfLines={3}>
                 {offer.toAddress}
@@ -266,8 +270,8 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: 24,
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderTopWidth: 1,
     borderColor: colors.sheetEdge,
   },
@@ -287,7 +291,7 @@ const styles = themed(() => StyleSheet.create({
     marginBottom: 12,
   },
   newOrderText: { color: colors.text, fontSize: 22, fontWeight: '900' },
-  priceText: { color: colors.info, fontSize: 32, fontWeight: '900' },
+  priceText: { color: colors.accent, fontSize: 30, fontWeight: '500' },
   timerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   timerTrack: {
     flex: 1,
@@ -332,11 +336,11 @@ const styles = themed(() => StyleSheet.create({
     borderColor: colors.warning,
     marginBottom: 12,
   },
-  warningText: { color: colors.warning, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  warningText: { color: colors.warningText, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   routeBox: {
     backgroundColor: colors.sheetCard,
     padding: 14,
-    borderRadius: 24,
+    borderRadius: 17,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
@@ -364,8 +368,8 @@ const styles = themed(() => StyleSheet.create({
   rejectBtn: {
     flex: 1,
     backgroundColor: colors.sheetCard,
-    paddingVertical: 18,
-    borderRadius: 20,
+    paddingVertical: 16,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -373,11 +377,11 @@ const styles = themed(() => StyleSheet.create({
   },
   rejectBtnText: { color: colors.text, fontSize: 15, fontWeight: '800' },
   acceptBtn: {
-    flex: 1.6,
-    paddingVertical: 18,
-    borderRadius: 20,
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acceptBtnText: { color: colors.onAccent, fontSize: 19, fontWeight: '900' },
+  acceptBtnText: { color: colors.onAccent, fontSize: 16, fontWeight: '700' },
 }));

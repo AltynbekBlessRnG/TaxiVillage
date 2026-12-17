@@ -1,7 +1,6 @@
 import {
   WebSocketGateway,
   WebSocketServer,
-  SubscribeMessage,
   OnGatewayConnection,
   OnGatewayDisconnect,
 } from '@nestjs/websockets';
@@ -9,7 +8,6 @@ import { Server } from 'socket.io';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '../auth/auth.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 interface RidePayload {
@@ -36,7 +34,6 @@ export class RidesGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(
     private readonly jwtService: JwtService,
-    private readonly prisma: PrismaService,
     private readonly redisService: RedisService,
   ) {}
 
@@ -70,28 +67,6 @@ export class RidesGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.redisService.clearPresenceHeartbeat(client);
     void this.redisService.removeSocketPresence(client.id).catch(() => null);
     this.logger.log(`Client ${client.id} disconnected`);
-  }
-
-  @SubscribeMessage('join:ride')
-  async handleJoinRide(client: import('socket.io').Socket, rideId: string) {
-    const ride = await this.prisma.ride.findUnique({
-      where: { id: rideId },
-      include: {
-        passenger: true,
-        driver: true,
-      },
-    });
-    const userId = (client as any).userId;
-    const isParticipant =
-      !!ride &&
-      (ride.passenger?.userId === userId || ride.driver?.userId === userId);
-    if (!isParticipant) {
-      client.emit('error', { message: 'Access denied to ride room' });
-      return;
-    }
-    const room = `ride:${rideId}`;
-    await client.join(room);
-    this.logger.log(`Client ${client.id} joined room ${room}`);
   }
 
   emitRideCreated(ride: RidePayload) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
   Animated,
   Dimensions,
@@ -190,7 +190,7 @@ const styles = themed(() => StyleSheet.create({
     elevation: 24,
   },
   background: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheet,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,

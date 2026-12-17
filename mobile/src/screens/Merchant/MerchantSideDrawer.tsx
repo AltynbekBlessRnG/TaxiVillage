@@ -1,10 +1,10 @@
 import React from 'react';
+import { Text } from '../../theme/Typography';
 import {
   Animated,
   Modal,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';

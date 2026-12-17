@@ -1,12 +1,15 @@
+import sedan from '../../../assets/sedan.png';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
   PanResponder,
   Pressable,
   Animated,
   LayoutChangeEvent,
+  Image,
+  useWindowDimensions,
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -74,6 +77,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
   metrics,
 }) => {
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
   const [isStatsExpanded, setIsStatsExpanded] = useState(false);
   const [isActiveExpanded, setIsActiveExpanded] = useState(false);
   // The sheet used to render six blocks at once and ate two thirds of the map.
@@ -356,13 +360,13 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
           {
             label: t("Куда"),
             address: currentRide?.toAddress || '—',
-            color: colors.danger,
+            color: colors.text,
             landmark: currentRide?.dropoffLocationPrecision === 'LANDMARK_TEXT',
           },
         ]
       : [
           { label: t("Забрать"), address: currentCourierOrder?.pickupAddress || '—', color: colors.info },
-          { label: t("Отвезти"), address: currentCourierOrder?.dropoffAddress || '—', color: colors.danger },
+          { label: t("Отвезти"), address: currentCourierOrder?.dropoffAddress || '—', color: colors.text },
         ];
 
     const activeShift = activeProgress.interpolate({
@@ -549,71 +553,86 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
           <View style={styles.grabHandle} />
         </View>
 
-        <View style={styles.modeTabs}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.modeTab,
-              profile?.driverMode === 'TAXI' && styles.modeTabActive,
-              pressed && styles.modeTabPressed,
-            ]}
-            onPress={() => onSwitchMode('TAXI')}
-            disabled={profile?.driverMode === 'TAXI'}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: profile?.driverMode === 'TAXI' }}
-          >
-            <Ionicons name="car-outline" size={22} color={profile?.driverMode === 'TAXI' ? colors.onAccent : colors.sheetTextSecondary} />
-            <Text
-              style={[
-                styles.modeTabText,
-                profile?.driverMode === 'TAXI' && styles.modeTabTextActive,
-              ]}
-            >
-              {t("Такси")}</Text>
-          </Pressable>
-          {profile?.supportsCourier ? (
+        {screenHeight >= 740 && profile?.driverMode === 'TAXI' && (
+          <View style={styles.shiftHeader}>
+            <View style={styles.shiftTitle}>
+              <Text style={styles.shiftName}>{isOnline ? t("На линии") : t("Офлайн")}</Text>
+              {profile.car && (
+                <Text style={styles.summaryLabel} numberOfLines={1}>
+                  {[profile.car.make, profile.car.model].filter(Boolean).join(' ')}
+                </Text>
+              )}
+            </View>
+            <Image accessible={false} resizeMode="contain" source={sedan} style={styles.sedan} />
+          </View>
+        )}
+        {(profile?.driverMode !== 'TAXI' || profile.supportsCourier || profile.supportsIntercity) && (
+          <View style={styles.modeTabs}>
             <Pressable
               style={({ pressed }) => [
                 styles.modeTab,
-                profile?.driverMode === 'COURIER' && styles.modeTabActiveCourier,
+                profile?.driverMode === 'TAXI' && styles.modeTabActive,
                 pressed && styles.modeTabPressed,
               ]}
-              onPress={() => onSwitchMode('COURIER')}
-              disabled={profile?.driverMode === 'COURIER'}
+              onPress={() => onSwitchMode('TAXI')}
+              disabled={profile?.driverMode === 'TAXI'}
               accessibilityRole="tab"
-              accessibilityState={{ selected: profile?.driverMode === 'COURIER' }}
+              accessibilityState={{ selected: profile?.driverMode === 'TAXI' }}
             >
-              <Ionicons name="cube-outline" size={22} color={profile?.driverMode === 'COURIER' ? colors.onAccent : colors.sheetTextSecondary} />
+              <Ionicons name="car-outline" size={22} color={profile?.driverMode === 'TAXI' ? colors.onAccent : colors.sheetTextSecondary} />
               <Text
                 style={[
                   styles.modeTabText,
-                  profile?.driverMode === 'COURIER' && styles.modeTabTextActive,
+                  profile?.driverMode === 'TAXI' && styles.modeTabTextActive,
                 ]}
               >
-                {t("Курьер")}</Text>
+                {t("Такси")}</Text>
             </Pressable>
-          ) : null}
-          {profile?.supportsIntercity ? (
-            <Pressable
-              style={({ pressed }) => [
-                styles.modeTab,
-                profile?.driverMode === 'INTERCITY' && styles.modeTabActiveIntercity,
-                pressed && styles.modeTabPressed,
-              ]}
-              onPress={onOpenIntercity}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: profile?.driverMode === 'INTERCITY' }}
-            >
-              <MaterialCommunityIcons name="road-variant" size={22} color={profile?.driverMode === 'INTERCITY' ? colors.onAccent : colors.sheetTextSecondary} />
-              <Text
-                style={[
-                  styles.modeTabText,
-                  profile?.driverMode === 'INTERCITY' && styles.modeTabTextActive,
+            {profile?.supportsCourier ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modeTab,
+                  profile?.driverMode === 'COURIER' && styles.modeTabActiveCourier,
+                  pressed && styles.modeTabPressed,
                 ]}
+                onPress={() => onSwitchMode('COURIER')}
+                disabled={profile?.driverMode === 'COURIER'}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: profile?.driverMode === 'COURIER' }}
               >
-                {t("Межгород")}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+                <Ionicons name="cube-outline" size={22} color={profile?.driverMode === 'COURIER' ? colors.onAccent : colors.sheetTextSecondary} />
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    profile?.driverMode === 'COURIER' && styles.modeTabTextActive,
+                  ]}
+                >
+                  {t("Курьер")}</Text>
+              </Pressable>
+            ) : null}
+            {profile?.supportsIntercity ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modeTab,
+                  profile?.driverMode === 'INTERCITY' && styles.modeTabActiveIntercity,
+                  pressed && styles.modeTabPressed,
+                ]}
+                onPress={onOpenIntercity}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: profile?.driverMode === 'INTERCITY' }}
+              >
+                <MaterialCommunityIcons name="road-variant" size={22} color={profile?.driverMode === 'INTERCITY' ? colors.onAccent : colors.sheetTextSecondary} />
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    profile?.driverMode === 'INTERCITY' && styles.modeTabTextActive,
+                  ]}
+                >
+                  {t("Межгород")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
 
         <View style={[styles.expandArea, measured ? { height: expandedHeight } : null]}>
           <Animated.View
@@ -658,8 +677,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                               styles.chartBar,
                               {
                                 height: `${Math.max(8, Math.round((bucket.earnings / maxEarnings) * 100))}%`,
-                                backgroundColor:
-                                  profile?.driverMode === 'COURIER' ? colors.warning : colors.info,
+                                backgroundColor: colors.accent,
                               },
                             ]}
                           />
@@ -676,7 +694,7 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                 <View style={styles.metricBox}>
                   <Text style={styles.metricLabel}>{t("Баланс")}</Text>
                   <Text style={styles.metricValueWhite}>
-                    {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0))} ₸
+                    {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0)).toLocaleString('ru-RU')} ₸
                   </Text>
                 </View>
 
@@ -708,8 +726,8 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
               <View style={styles.summaryRow}>
                 <TouchableOpacity style={styles.summaryCell} onPress={onOpenToday}>
                   <Text style={styles.summaryLabel}>{t("Сегодня")}</Text>
-                  <Text style={styles.summaryValue}>
-                    {Math.round(Number(metrics?.todayEarnings ?? 0))} ₸
+                  <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                    {Math.round(Number(metrics?.todayEarnings ?? 0)).toLocaleString('ru-RU')} ₸
                   </Text>
                 </TouchableOpacity>
 
@@ -717,8 +735,8 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
 
                 <View style={styles.summaryCell}>
                   <Text style={styles.summaryLabel}>{t("Баланс")}</Text>
-                  <Text style={styles.summaryValue}>
-                    {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0))} ₸
+                  <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                    {Math.round(Number(metrics?.balance ?? profile?.balance ?? 0)).toLocaleString('ru-RU')} ₸
                   </Text>
                 </View>
 
@@ -775,8 +793,8 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.sheet,
     padding: 16,
     paddingBottom: 24,
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: colors.sheetEdge,
@@ -792,8 +810,8 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.sheet,
     paddingHorizontal: 20,
     paddingTop: 16,
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: colors.sheetEdge,
@@ -876,7 +894,7 @@ const styles = themed(() => StyleSheet.create({
   personName: { color: colors.text, fontSize: 16, fontWeight: '800' },
   personSub: { color: colors.sheetTextSecondary, fontSize: 14, marginTop: 2 },
   flexText: { flex: 1, marginLeft: 12 },
-  summaryRating: { color: colors.warning },
+  summaryRating: { color: colors.text },
   activeRoutePoint: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -952,13 +970,17 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.sheetGrabber,
   },
+  shiftHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  shiftTitle: { flex: 1, gap: 3 },
+  shiftName: { fontSize: 23, fontWeight: '700', color: colors.text },
+  sedan: { width: 138, height: 55 },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.sheetCard,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
-    borderRadius: 22,
+    borderRadius: 18,
     paddingVertical: 12,
   },
   summaryCell: { flex: 1, alignItems: 'center', gap: 4 },
@@ -967,12 +989,12 @@ const styles = themed(() => StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  summaryValue: { color: colors.text, fontSize: 19, fontWeight: '900' },
+  summaryValue: { color: colors.text, fontSize: 19, fontWeight: '500' },
   summaryDividerVertical: { width: 1, alignSelf: 'stretch', backgroundColor: colors.sheetBorder },
   modeTabs: {
     flexDirection: 'row',
     backgroundColor: colors.sheetCard,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
     padding: 5,
@@ -985,7 +1007,7 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     borderRadius: 16,
-    paddingVertical: 10,
+    paddingVertical: 7,
   },
   // The tabs had only an activeOpacity dip, which reads as nothing on a dark
   // panel; a lifted background makes the press land.
@@ -1022,7 +1044,7 @@ const styles = themed(() => StyleSheet.create({
     marginTop: 14,
   },
   goButtonOffline: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.accent,
   },
   goButtonOnline: {
     backgroundColor: colors.sheetCard,
@@ -1030,7 +1052,7 @@ const styles = themed(() => StyleSheet.create({
     borderColor: colors.sheetBorder,
   },
   goButtonText: {
-    color: colors.onSuccess,
+    color: colors.onAccent,
     fontSize: 17,
     fontWeight: '900',
   },
@@ -1053,7 +1075,7 @@ const styles = themed(() => StyleSheet.create({
 
   infoCardCompact: {
     backgroundColor: colors.sheetCard,
-    borderRadius: 22,
+    borderRadius: 18,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
@@ -1124,7 +1146,7 @@ const styles = themed(() => StyleSheet.create({
 
   metricsCard: {
     backgroundColor: colors.sheetCard,
-    borderRadius: 22,
+    borderRadius: 18,
     height: 76,
     flexDirection: 'row',
     justifyContent: 'space-evenly',

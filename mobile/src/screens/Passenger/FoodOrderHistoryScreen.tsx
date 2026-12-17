@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   ActivityIndicator,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';

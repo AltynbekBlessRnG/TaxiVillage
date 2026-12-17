@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   Linking,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -253,7 +253,7 @@ export const RestaurantScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.heroShade} />
           <View style={styles.heroMeta}>
             <View style={styles.heroMetaItem}>
-              <Ionicons name="time-outline" size={15} color={colors.text} />
+              <Ionicons name="time-outline" size={15} color={colors.white} />
               <Text style={styles.heroMetaText}>{merchant?.etaMinutes || 35} {" "}{t("мин")}</Text>
             </View>
             {Number(merchant?.minOrder) > 0 ? (
@@ -481,9 +481,10 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
+  // Sits on the dark heroShade band in both themes, so it stays white.
   heroMetaText: {
     flexShrink: 1,
-    color: colors.text,
+    color: colors.white,
     fontSize: 14,
     fontWeight: '700',
   },

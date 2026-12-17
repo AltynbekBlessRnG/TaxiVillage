@@ -66,7 +66,7 @@ async function loadFinishedRide(rideId: string): Promise<FinishedRide> {
 
 export function usePassengerRideState(params: {
   onBecameActive?: () => void;
-  onReturnedToIdle?: () => void;
+  onReturnedToIdle?: (status: 'CANCELED' | 'COMPLETED') => void;
 }) {
   const { onBecameActive, onReturnedToIdle } = params;
   const currentRideIdRef = useRef<string | null>(null);
@@ -147,7 +147,7 @@ export function usePassengerRideState(params: {
       // callers the server could not be asked.
       return undefined;
     }
-  }, [joinRideChatRoom]);
+  }, [clearRideState, joinRideChatRoom]);
 
   useEffect(() => {
     let socket: ReturnType<typeof createRidesSocket> | null = null;
@@ -211,7 +211,7 @@ export function usePassengerRideState(params: {
             const hadDriver =
               !!activeRideStatusRef.current && activeRideStatusRef.current !== 'SEARCHING_DRIVER';
             clearRideState();
-            onReturnedToIdleRef.current?.();
+            onReturnedToIdleRef.current?.(updatedRide.status);
             if (!byPassenger) {
               showAlert(
                 hadDriver ? t("Водитель отменил поездку") : t("Водитель не нашёлся"),
@@ -228,7 +228,7 @@ export function usePassengerRideState(params: {
             // the sheet does not just vanish mid-screen with the ride over.
             const finished = await loadFinishedRide(updatedRide.id);
             clearRideState();
-            onReturnedToIdleRef.current?.();
+            onReturnedToIdleRef.current?.(updatedRide.status);
             setFinishedRide(finished);
             return;
           }

@@ -1,7 +1,7 @@
 import React from 'react';
+import { Text } from '../../../theme/Typography';
 import {
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../../components/Touchable';
@@ -20,10 +20,10 @@ const serviceLabel = (service: Service) =>
 
 /** Emoji render at the vendor's whim and read as stickers next to the UI. */
 const SERVICE_ICONS: Record<Exclude<Service, 'Грузовое'>, keyof typeof Ionicons.glyphMap> = {
-  'Такси': 'car',
-  'Курьер': 'cube',
-  'Еда': 'fast-food',
-  'Межгород': 'trail-sign',
+  'Такси': 'car-outline',
+  'Курьер': 'cube-outline',
+  'Еда': 'restaurant-outline',
+  'Межгород': 'trail-sign-outline',
 };
 
 interface Props {
@@ -86,26 +86,30 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
       </TouchableOpacity>
 
       <View style={[styles.ashenSearchCard, { marginTop: topInset + 66 }]}>
-        <TouchableOpacity style={styles.ashenRow} onPress={() => onOpenSearch('from')}>
-          <View style={styles.dotBlue} />
+        <TouchableOpacity style={styles.ashenRow} accessibilityRole="button" onPress={() => onOpenSearch('from')}>
+          <View style={styles.pickupDot} />
           <Text style={styles.ashenInputText} numberOfLines={1}>
             {/* A parcel is picked up, not the person, so the courier tab asks it that way. */}
             {activeService === 'Курьер' && fromAddress === 'Откуда вас забрать?'
               ? t("Откуда забрать?")
               : t(fromAddress)}
           </Text>
+          <Ionicons name="create-outline" size={19} color={colors.textSecondary} />
         </TouchableOpacity>
 
-        <View style={styles.zincDivider} />
+        <View style={styles.zincDivider}>
+          <View style={styles.routeStem} />
+        </View>
 
-        <TouchableOpacity style={styles.ashenRow} onPress={() => onOpenSearch('to')}>
-          <View style={styles.squareRed} />
+        <TouchableOpacity style={styles.ashenRow} accessibilityRole="button" onPress={() => onOpenSearch('to')}>
+          <View style={styles.destinationSquare} />
           <Text
             style={toAddress ? styles.ashenInputText : styles.placeholderZinc}
             numberOfLines={1}
           >
             {toAddress || (activeService === 'Курьер' ? t("Куда доставить?") : t("Куда едем?"))}
           </Text>
+          <Ionicons name="arrow-forward" size={22} color={colors.accent} />
         </TouchableOpacity>
       </View>
 
@@ -129,7 +133,7 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         >
           <View style={styles.dotGreen} />
           <Text style={styles.activeRideText}>{t("У вас есть активная поездка")}</Text>
-          <Ionicons name="chevron-forward" size={24} color={colors.white} style={styles.activeRideArrow} />
+          <Ionicons name="chevron-forward" size={24} color={colors.onSuccess} style={styles.activeRideArrow} />
         </TouchableOpacity>
       ) : null}
 
@@ -137,7 +141,6 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         <TouchableOpacity
           style={[
             styles.activeRideBanner,
-            styles.activeCourierBanner,
             { bottom: bottomInset + 120 },
           ]}
           onPress={onOpenActiveCourier}
@@ -146,10 +149,11 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
         >
           <View style={styles.dotGreen} />
           <Text style={styles.activeRideText}>{t("У вас есть активная доставка")}</Text>
-          <Ionicons name="chevron-forward" size={24} color={colors.white} style={styles.activeRideArrow} />
+          <Ionicons name="chevron-forward" size={24} color={colors.onSuccess} style={styles.activeRideArrow} />
         </TouchableOpacity>
       ) : null}
 
+      <View pointerEvents="none" style={[styles.serviceBackdrop, { height: bottomInset + 134 }]} />
       <View style={[styles.bottomAshenBar, { bottom: bottomInset + 12 }]}>
         {SERVICES.map((service) => (
           <TouchableOpacity
@@ -169,15 +173,15 @@ export const PassengerIdleOverlay: React.FC<Props> = ({
               {/* Ionicons has no truck; a bus read as "межгород". */}
               {service === 'Грузовое' ? (
                 <MaterialCommunityIcons
-                  name="truck"
+                  name="truck-outline"
                   size={26}
-                  color={activeService === service ? colors.bg : colors.textMuted}
+                  color={activeService === service ? colors.onAccent : colors.text}
                 />
               ) : (
                 <Ionicons
                   name={SERVICE_ICONS[service]}
                   size={24}
-                  color={activeService === service ? colors.bg : colors.textMuted}
+                  color={activeService === service ? colors.onAccent : colors.text}
                 />
               )}
             </View>
@@ -225,17 +229,21 @@ const styles = themed(() => StyleSheet.create({
     marginHorizontal: 16,
     backgroundColor: colors.surface,
     borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    elevation: 15,
+    paddingHorizontal: 18,
+    paddingVertical: 5,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 7,
   },
-  ashenRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  ashenRow: { flexDirection: 'row', alignItems: 'center', minHeight: 55 },
   ashenInputText: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '500' },
-  placeholderZinc: { color: colors.textTertiary, fontSize: 16, flex: 1 },
-  zincDivider: { height: 1, backgroundColor: colors.surfaceRaised, marginVertical: 4, marginLeft: 28 },
-  dotBlue: { width: 8, height: 8, backgroundColor: colors.info, borderRadius: 4, marginRight: 15 },
-  squareRed: { width: 8, height: 8, backgroundColor: colors.danger, marginRight: 15 },
+  placeholderZinc: { color: colors.text, fontSize: 18, fontWeight: '500', flex: 1 },
+  zincDivider: { height: 1, backgroundColor: colors.border, marginLeft: 25 },
+  routeStem: { position: 'absolute', left: -21, width: 1, height: 34, top: -17, backgroundColor: colors.textTertiary },
+  pickupDot: { width: 10, height: 10, borderColor: colors.accent, borderWidth: 3, borderRadius: 5, marginRight: 15 },
+  destinationSquare: { width: 10, height: 10, borderRadius: 2, backgroundColor: colors.text, marginRight: 15 },
   recenterBtn: {
     position: 'absolute',
     right: 20,
@@ -261,7 +269,7 @@ const styles = themed(() => StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: colors.surfaceInverse,
+    backgroundColor: colors.text,
   },
   activeRideBanner: {
     position: 'absolute',
@@ -273,12 +281,16 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  activeCourierBanner: {
-    backgroundColor: colors.warning,
+  dotGreen: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.onSuccess, marginRight: 12 },
+  activeRideText: { color: colors.onSuccess, fontSize: 16, fontWeight: '700', flex: 1 },
+  activeRideArrow: { color: colors.onSuccess, fontSize: 24, fontWeight: '300' },
+  serviceBackdrop: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.bg}00, ${colors.bg}66 45%, ${colors.bg}F5 82%)`,
   },
-  dotGreen: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.white, marginRight: 12 },
-  activeRideText: { color: colors.white, fontSize: 16, fontWeight: '700', flex: 1 },
-  activeRideArrow: { color: colors.white, fontSize: 24, fontWeight: '300' },
   bottomAshenBar: {
     position: 'absolute',
     left: 8,
@@ -305,12 +317,16 @@ const styles = themed(() => StyleSheet.create({
     elevation: 10,
   },
   serviceCircleActive: {
-    backgroundColor: colors.surfaceInverse,
-    borderColor: colors.text,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   serviceLabel: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
+    textShadowColor: colors.surface,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
     fontSize: 12,
+    letterSpacing: -0.35,
     fontWeight: '700',
     marginTop: 8,
     textAlign: 'center',

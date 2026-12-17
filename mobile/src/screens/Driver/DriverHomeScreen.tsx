@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { showGuideOnce } from '../GuideScreen';
+import { Text } from '../../theme/Typography';
 import {
   ActivityIndicator,
   AppState,
@@ -8,7 +9,7 @@ import {
   Platform,
   StatusBar,
   StyleSheet,
-  Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -84,6 +85,7 @@ interface RideOffer {
 
 export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
   const topInset = Math.max(insets.top, 12);
   type DriverModalState = {
     visible: boolean;
@@ -1119,6 +1121,15 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     return routeCoordinates;
   }, [courierRoute, currentCourierOrder, currentModeIsCourier, currentRide, driverRoute, routeCoordinates]);
 
+  // Include the road bends as well as the original stops, even if the
+  // route starts at the driver's current position.
+  const tripBounds = useMemo(() => {
+    if (currentModeIsCourier) return undefined;
+    if (incomingOffer) return routeCoordinates;
+    if (currentRide?.status === 'IN_PROGRESS') return routeCoordinates.concat(driverRoute);
+    return undefined;
+  }, [currentModeIsCourier, incomingOffer, currentRide?.status, routeCoordinates, driverRoute]);
+
   const mapRegion = useMemo(() => {
     const points = [
       ...renderedRouteCoordinates,
@@ -1296,25 +1307,36 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     <View style={styles.container}>
       <StatusBar barStyle={currentScheme() === "light" ? "dark-content" : "light-content"} translucent backgroundColor="transparent" />
 
-      <AppMap ref={mapRef} initialRegion={mapRegion}>
+      <AppMap
+        ref={mapRef}
+        initialRegion={mapRegion}
+        fitCoordinates={tripBounds}
+        fitId={incomingOffer?.id ?? (currentRide ? `${currentRide.id}-${driverRoute.length > 2 ? 'road' : 'stops'}` : undefined)}
+        fitPadding={{
+          top: topInset + 80,
+          left: 44,
+          right: 44,
+          bottom: Math.min(Math.max(statusSheetHeight + 42, insets.bottom + 224), Math.round(screenHeight * 0.65)),
+        }}
+      >
         <MapRoute
           id="driver-route"
           coordinates={renderedRouteCoordinates}
-          color={currentModeIsCourier ? colors.warning : colors.info}
+          color={colors.accent}
           width={5}
         />
 
         {!currentModeIsCourier && currentRide?.fromLat && currentRide?.fromLng ? (
           <MapPin
             coordinate={{ latitude: currentRide.fromLat, longitude: currentRide.fromLng }}
-            color={colors.infoStrong}
+            color={colors.accent}
           />
         ) : null}
 
         {!currentModeIsCourier && !currentRide && incomingOffer?.fromLat && incomingOffer?.fromLng && (
           <MapPin
             coordinate={{ latitude: incomingOffer.fromLat, longitude: incomingOffer.fromLng }}
-            color={colors.infoStrong}
+            color={colors.accent}
           />
         )}
 
@@ -1337,7 +1359,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         {!currentModeIsCourier && currentRide?.toLat && currentRide?.toLng ? (
           <MapPin
             coordinate={{ latitude: currentRide.toLat, longitude: currentRide.toLng }}
-            color={colors.dangerStrong}
+            color={colors.text}
             shape="square"
           />
         ) : null}
@@ -1345,7 +1367,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         {!currentModeIsCourier && !currentRide && incomingOffer?.toLat && incomingOffer?.toLng && (
           <MapPin
             coordinate={{ latitude: incomingOffer.toLat, longitude: incomingOffer.toLng }}
-            color={colors.dangerStrong}
+            color={colors.text}
             shape="square"
           />
         )}
@@ -1353,14 +1375,14 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         {currentModeIsCourier && currentCourierOrder?.pickupLat && currentCourierOrder?.pickupLng ? (
           <MapPin
             coordinate={{ latitude: currentCourierOrder.pickupLat, longitude: currentCourierOrder.pickupLng }}
-            color={colors.infoStrong}
+            color={colors.accent}
           />
         ) : null}
 
         {currentModeIsCourier && currentCourierOrder?.dropoffLat && currentCourierOrder?.dropoffLng ? (
           <MapPin
             coordinate={{ latitude: currentCourierOrder.dropoffLat, longitude: currentCourierOrder.dropoffLng }}
-            color={colors.dangerStrong}
+            color={colors.text}
             shape="square"
           />
         ) : null}
@@ -1424,6 +1446,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
       {incomingOffer ? (
         <RideOfferSheet
           offer={incomingOffer}
+          onHeightChange={setStatusSheetHeight}
           onAccept={acceptRide}
           onReject={rejectRide}
           variant="taxi"

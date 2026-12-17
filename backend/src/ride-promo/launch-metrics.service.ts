@@ -1,8 +1,8 @@
+import { localDay } from '../common/local-day';
+export { localDay } from '../common/local-day';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Kazakhstan is on UTC+5 all year; days are counted in local time (the SQL says '5 hours' too). */
-const LOCAL_OFFSET_HOURS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type LaunchDay = {
@@ -122,10 +122,6 @@ function sumDays(days: LaunchDay[]) {
     }),
     { rides: 0, newPassengers: 0, returningPaid: 0, promoSpent: 0, maxDrivers: 0 },
   );
-}
-
-export function localDay(at: Date) {
-  return new Date(at.getTime() + LOCAL_OFFSET_HOURS * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 function addDays(day: string, delta: number) {

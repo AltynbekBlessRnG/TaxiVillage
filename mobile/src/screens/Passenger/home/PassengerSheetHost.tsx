@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { Text } from '../../../theme/Typography';
 import {
   Modal,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../../components/Touchable';

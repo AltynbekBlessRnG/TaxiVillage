@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Text } from '../../theme/Typography';
+import { View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { RouteLine } from '../../components/Sheet/SheetParts';
 import { colors } from '../../theme/colors';

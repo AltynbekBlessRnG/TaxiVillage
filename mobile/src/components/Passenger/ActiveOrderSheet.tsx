@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
-import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
 import { CarBadge } from '../Car/CarBadge';
@@ -38,7 +38,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
   const status = activeRide?.status ?? activeCourierOrder?.status;
   const snapPoints = useMemo(() => {
     if (activeRide) {
-      return ['31%', '55%'];
+      return ['38%', '68%'];
     }
     return ['28%', '48%'];
   }, [activeRide]);
@@ -56,6 +56,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
   const carInfo = [[car?.make, car?.model].filter(Boolean).join(' '), car?.color?.toLowerCase()]
     .filter(Boolean)
     .join(', ');
+  const compactActions = Boolean(activeRide?.driver?.user?.phone && onOpenRideChat);
   const plate = activeRide?.driver?.car?.plateNumber || '—';
 
   return (
@@ -71,7 +72,7 @@ export const ActiveOrderSheet: React.FC<Props> = ({
         backgroundStyle={styles.background}
         style={styles.sheetShadow}
       >
-        <BottomSheetView style={styles.content}>
+        <BottomSheetScrollView contentContainerStyle={styles.content}>
           <View style={styles.headlineCard}>
             <Text style={styles.headlineText}>
               {isCourier
@@ -94,52 +95,6 @@ export const ActiveOrderSheet: React.FC<Props> = ({
             </View>
           ) : null}
 
-          {activeRide ? (
-            <View style={styles.routeCard}>
-              <Text style={styles.sectionLabel}>{t("Подача")}</Text>
-              <View style={styles.routeRow}>
-                <View style={styles.routeDotBlue} />
-                <Text style={styles.addressText} numberOfLines={1}>
-                  {activeRide.fromAddress}
-                </Text>
-              </View>
-              {(activeRide?.stops ?? []).map((stop: any, index: number) => (
-                <View key={`${stop.address}-${index}`} style={styles.routeRow}>
-                  <View style={styles.routeDotStop} />
-                  <Text style={styles.addressText} numberOfLines={1}>
-                    {stop.address}
-                  </Text>
-                </View>
-              ))}
-              <View style={styles.routeDivider} />
-              <Text style={styles.sectionLabel}>{t("Прибытие")}</Text>
-              <View style={styles.routeRow}>
-                <View style={styles.routeDotRed} />
-                <Text style={styles.addressText} numberOfLines={1}>
-                  {activeRide.toAddress}
-                </Text>
-              </View>
-            </View>
-          ) : activeCourierOrder ? (
-            <View style={styles.routeCard}>
-              <Text style={styles.sectionLabel}>{t("Забрать")}</Text>
-              <View style={styles.routeRow}>
-                <View style={styles.routeDotBlue} />
-                <Text style={styles.addressText} numberOfLines={1}>
-                  {activeCourierOrder.pickupAddress}
-                </Text>
-              </View>
-              <View style={styles.routeDivider} />
-              <Text style={styles.sectionLabel}>{t("Доставить")}</Text>
-              <View style={styles.routeRow}>
-                <View style={styles.routeDotRed} />
-                <Text style={styles.addressText} numberOfLines={1}>
-                  {activeCourierOrder.dropoffAddress}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
           <View style={styles.bottomBar}>
             <View style={styles.priceBlock}>
               {promo?.isCashback ? (
@@ -147,12 +102,12 @@ export const ActiveOrderSheet: React.FC<Props> = ({
                   <Text style={[styles.priceLabel, styles.promoLabel]}>
                     {t("Вернём {0} ₸ на бонусы", [promo.cashback])}
                   </Text>
-                  <Text style={styles.priceValue}>{promo.price} ₸</Text>
+                  <Text style={styles.priceValue} numberOfLines={1} adjustsFontSizeToFit>{promo.price} ₸</Text>
                 </>
               ) : (
                 <>
                   <Text style={styles.priceLabel}>{isCourier ? t("Доставка") : t("Поездка")}</Text>
-                  <Text style={styles.priceValue}>
+                  <Text style={styles.priceValue} numberOfLines={1} adjustsFontSizeToFit>
                     {Math.round(Number(activeRide?.finalPrice || activeRide?.estimatedPrice || activeCourierOrder?.estimatedPrice || 0))} ₸
                   </Text>
                 </>
@@ -195,18 +150,65 @@ export const ActiveOrderSheet: React.FC<Props> = ({
               {((activeRide && ACTIVE_CANCELABLE_STATUSES.includes(activeRide.status)) ||
                 (activeCourierOrder && activeCourierOrder.status !== 'DELIVERED' && activeCourierOrder.status !== 'CANCELED')) && onCancel ? (
                 <TouchableOpacity
-                  style={styles.secondaryButton}
+                  style={[styles.secondaryButton, compactActions && styles.compactCancel]}
                   onPress={onCancel}
                   accessibilityRole="button"
                   accessibilityLabel={isCourier ? t("Отменить доставку") : t("Отменить поездку")}
                 >
                   <Ionicons name="close-outline" size={20} color={colors.dangerTextStrong} />
-                  <Text style={styles.secondaryButtonText}>{t("Отменить")}</Text>
+                  {!compactActions && <Text style={styles.secondaryButtonText}>{t("Отменить")}</Text>}
                 </TouchableOpacity>
               ) : null}
             </View>
           </View>
-        </BottomSheetView>
+
+          {activeRide ? (
+            <View style={styles.routeCard}>
+              <Text style={styles.sectionLabel}>{t("Подача")}</Text>
+              <View style={styles.routeRow}>
+                <View style={styles.routeDotBlue} />
+                <Text style={styles.addressText} numberOfLines={1}>
+                  {activeRide.fromAddress}
+                </Text>
+              </View>
+              {(activeRide?.stops ?? []).map((stop: any, index: number) => (
+                <View key={`${stop.address}-${index}`} style={styles.routeRow}>
+                  <View style={styles.routeDotStop} />
+                  <Text style={styles.addressText} numberOfLines={1}>
+                    {stop.address}
+                  </Text>
+                </View>
+              ))}
+              <View style={styles.routeDivider} />
+              <Text style={styles.sectionLabel}>{t("Прибытие")}</Text>
+              <View style={styles.routeRow}>
+                <View style={styles.routeDestination} />
+                <Text style={styles.addressText} numberOfLines={1}>
+                  {activeRide.toAddress}
+                </Text>
+              </View>
+            </View>
+          ) : activeCourierOrder ? (
+            <View style={styles.routeCard}>
+              <Text style={styles.sectionLabel}>{t("Забрать")}</Text>
+              <View style={styles.routeRow}>
+                <View style={styles.routeDotBlue} />
+                <Text style={styles.addressText} numberOfLines={1}>
+                  {activeCourierOrder.pickupAddress}
+                </Text>
+              </View>
+              <View style={styles.routeDivider} />
+              <Text style={styles.sectionLabel}>{t("Доставить")}</Text>
+              <View style={styles.routeRow}>
+                <View style={styles.routeDestination} />
+                <Text style={styles.addressText} numberOfLines={1}>
+                  {activeCourierOrder.dropoffAddress}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
+        </BottomSheetScrollView>
       </BottomSheet>
     </View>
   );
@@ -266,7 +268,7 @@ const styles = themed(() => StyleSheet.create({
     elevation: 24,
   },
   background: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.sheet,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     borderWidth: 1,
@@ -288,22 +290,19 @@ const styles = themed(() => StyleSheet.create({
   headlineCard: {
     backgroundColor: colors.surface,
     borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: 10,
+    marginBottom: 6,
   },
   headlineText: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: '800',
-    lineHeight: 22,
+    lineHeight: 26,
   },
   driverCard: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 20,
-    padding: 16,
+    padding: 12,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,8 +312,7 @@ const styles = themed(() => StyleSheet.create({
   },
   driverMeta: {
     flex: 1,
-    marginLeft: 12,
-    marginRight: 12,
+    marginHorizontal: 10,
   },
   driverName: {
     color: colors.text,
@@ -328,20 +326,20 @@ const styles = themed(() => StyleSheet.create({
     fontWeight: '600',
   },
   plateBox: {
-    backgroundColor: colors.surfaceInverse,
-    borderRadius: 12,
+    backgroundColor: colors.text,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   plateText: {
-    color: colors.textInverse,
+    color: colors.surface,
     fontSize: 16,
     fontWeight: '900',
   },
   routeCard: {
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheetCard,
     borderRadius: 20,
-    padding: 16,
+    padding: 12,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -371,12 +369,12 @@ const styles = themed(() => StyleSheet.create({
     marginRight: 12,
     backgroundColor: colors.foodStrong,
   },
-  routeDotRed: {
+  routeDestination: {
     width: 10,
     height: 10,
     borderRadius: 5,
     marginRight: 12,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.text,
   },
   addressText: {
     color: colors.textMuted,
@@ -390,17 +388,21 @@ const styles = themed(() => StyleSheet.create({
     marginVertical: 10,
   },
   bottomBar: {
-    backgroundColor: colors.surfaceSunken,
+    marginBottom: 14,
+    backgroundColor: colors.sheetCard,
     borderRadius: 20,
-    padding: 14,
+    padding: 12,
     borderWidth: 1,
     borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 10,
   },
   priceBlock: {
     flex: 1,
+    minWidth: 80,
     marginRight: 12,
   },
   priceLabel: {
@@ -416,6 +418,7 @@ const styles = themed(() => StyleSheet.create({
   },
   promoLabel: { color: colors.successText },
   actionRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -438,6 +441,7 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 52,
   },
+  compactCancel: { width: 52, justifyContent: 'center', paddingHorizontal: 0 },
   secondaryButtonText: {
     color: colors.dangerTextStrong,
     fontSize: 14,

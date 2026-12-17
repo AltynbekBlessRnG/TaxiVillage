@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, TextInput, typeStyle } from '../../theme/Typography';
 import {
   ActivityIndicator,
   Keyboard,
@@ -6,8 +7,6 @@ import {
   Modal,
   Platform,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -15,7 +14,7 @@ import { TouchableOpacity } from '../Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet, {
   BottomSheetTextInput,
-  BottomSheetView,
+  BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
 import type { RideQuote } from '../../screens/Passenger/home/useRideQuote';
 import { showAlert } from '../../components/AppAlert';
@@ -205,10 +204,10 @@ export const ConfirmationSheet: React.FC<Props> = ({
           android_keyboardInputMode="adjustResize"
           enableDynamicSizing={false}
         >
-          <BottomSheetView style={styles.sheetContent}>
+          <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
             <View style={styles.addressBox}>
               <View style={styles.routeRow}>
-                <View style={styles.dotBlueSmall} />
+                <View style={styles.pickupDot} />
                 <TouchableOpacity style={styles.addressContainer} onPress={onEditAddress}>
                   <Text style={styles.routeLabel}>{t("Откуда")}</Text>
                   <Text style={styles.addressText} numberOfLines={1}>
@@ -240,7 +239,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
               <View style={styles.divider} />
 
               <View style={styles.routeRow}>
-                <View style={styles.squareRedSmall} />
+                <View style={styles.destinationSquare} />
                 <TouchableOpacity
                   style={styles.addressContainer}
                   onPress={onEditAddress}
@@ -305,7 +304,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
             {serviceType === 'courier' ? (
               <View style={styles.courierFields}>
                 <BottomSheetTextInput
-                  style={styles.courierInput}
+                  style={typeStyle(styles.courierInput)}
                   placeholder={t("Что доставить?")}
                   placeholderTextColor={colors.textTertiary}
                   value={itemDescription}
@@ -313,14 +312,14 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 />
                 <View style={styles.courierRow}>
                   <BottomSheetTextInput
-                    style={[styles.courierInput, styles.courierInputHalf]}
+                    style={typeStyle([styles.courierInput, styles.courierInputHalf])}
                     placeholder={t("Вес")}
                     placeholderTextColor={colors.textTertiary}
                     value={packageWeight}
                     onChangeText={(text) => setPackageWeight?.(text)}
                   />
                   <BottomSheetTextInput
-                    style={[styles.courierInput, styles.courierInputHalf]}
+                    style={typeStyle([styles.courierInput, styles.courierInputHalf])}
                     placeholder={t("Размер")}
                     placeholderTextColor={colors.textTertiary}
                     value={packageSize}
@@ -332,36 +331,39 @@ export const ConfirmationSheet: React.FC<Props> = ({
 
             <View style={styles.priceCard}>
               <View style={styles.priceRow}>
-                <Text style={styles.currencyIcon}>₸</Text>
-                <BottomSheetTextInput
-                  style={styles.priceInput}
-                  placeholder={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="numeric"
-                  value={price}
-                  onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
-                />
                 {serviceType === 'taxi' ? (
-                  <View style={styles.stepperRow}>
-                    <TouchableOpacity
-                      hitSlop={3}
-                      style={styles.stepperBtn}
-                      onPress={() => adjustPrice(-PRICE_STEP)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Уменьшить цену на {0} тенге", [PRICE_STEP])}
-                    >
-                      <Ionicons name="remove" size={19} color={colors.text} style={styles.stepperText} />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      hitSlop={3}
-                      style={styles.stepperBtn}
-                      onPress={() => adjustPrice(PRICE_STEP)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Увеличить цену на {0} тенге", [PRICE_STEP])}
-                    >
-                      <Ionicons name="add" size={19} color={colors.text} style={styles.stepperText} />
-                    </TouchableOpacity>
-                  </View>
+                  <TouchableOpacity
+                    hitSlop={3}
+                    style={styles.stepperBtn}
+                    onPress={() => adjustPrice(-PRICE_STEP)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("Уменьшить цену на {0} тенге", [PRICE_STEP])}
+                  >
+                    <Ionicons name="remove" size={19} color={colors.text} style={styles.stepperText} />
+                  </TouchableOpacity>
+                ) : null}
+                <View style={styles.amount}>
+                  <BottomSheetTextInput
+                    style={typeStyle(styles.priceInput)}
+                    accessibilityLabel={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
+                    placeholder={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
+                    placeholderTextColor={colors.textTertiary}
+                    keyboardType="numeric"
+                    value={price}
+                    onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
+                  />
+                  <Text style={styles.currencyIcon}>₸</Text>
+                </View>
+                {serviceType === 'taxi' ? (
+                  <TouchableOpacity
+                    hitSlop={3}
+                    style={styles.stepperBtn}
+                    onPress={() => adjustPrice(PRICE_STEP)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("Увеличить цену на {0} тенге", [PRICE_STEP])}
+                  >
+                    <Ionicons name="add" size={19} color={colors.text} style={styles.stepperText} />
+                  </TouchableOpacity>
                 ) : null}
               </View>
 
@@ -403,7 +405,7 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 </Text>
               )}
             </TouchableOpacity>
-          </BottomSheetView>
+          </BottomSheetScrollView>
         </BottomSheet>
       </View>
 
@@ -445,9 +447,9 @@ const styles = themed(() => StyleSheet.create({
     pointerEvents: 'box-none',
   },
   sheetBackground: {
-    backgroundColor: colors.surfaceSunken,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: colors.sheet,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -456,21 +458,15 @@ const styles = themed(() => StyleSheet.create({
     width: 42,
   },
   sheetContent: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingBottom: 12,
   },
-  addressBox: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 10 },
-  routeLabel: { color: colors.textTertiary, fontSize: 11, fontWeight: '700', marginBottom: 2 },
+  addressBox: { paddingBottom: 4 },
+  routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 0 },
+  routeLabel: { color: colors.textTertiary, fontSize: 13, fontWeight: '700', marginBottom: 2 },
   addressContainer: { flex: 1 },
-  dotBlueSmall: { width: 8, height: 8, backgroundColor: colors.info, borderRadius: 4, marginRight: 15 },
-  squareRedSmall: { width: 8, height: 8, backgroundColor: colors.danger, marginRight: 15 },
+  pickupDot: { width: 8, height: 8, backgroundColor: colors.info, borderRadius: 4, marginRight: 15 },
+  destinationSquare: { width: 8, height: 8, backgroundColor: colors.text, borderRadius: 1, marginRight: 15 },
   addressText: { color: colors.text, fontSize: 16, fontWeight: '600' },
   precisionBadge: {
     alignSelf: 'flex-start',
@@ -502,10 +498,9 @@ const styles = themed(() => StyleSheet.create({
   sideActionText: { color: colors.text, fontSize: 12, fontWeight: '800' },
   plusBtn: { minWidth: 40, width: 40 },
   plusText: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  stepperRow: { flexDirection: 'row', gap: 8, marginLeft: 8 },
   stepperBtn: {
-    width: 38,
-    height: 38,
+    width: 48,
+    height: 48,
     borderRadius: 12,
     backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
@@ -515,6 +510,7 @@ const styles = themed(() => StyleSheet.create({
   },
   stepperText: { color: colors.text, fontSize: 19, fontWeight: '800' },
   priceHint: {
+    textAlign: 'center',
     color: colors.textTertiary,
     fontSize: 12,
     fontWeight: '600',
@@ -556,12 +552,9 @@ const styles = themed(() => StyleSheet.create({
   },
   courierInputHalf: { flex: 1 },
   priceCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    marginTop: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderWidth: 1,
+    paddingTop: 12,
+    marginTop: 4,
+    borderTopWidth: 1,
     borderColor: colors.border,
   },
   priceRow: {
@@ -569,8 +562,9 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     minHeight: 44,
   },
-  currencyIcon: { color: colors.text, fontSize: 20, fontWeight: '900', marginRight: 10 },
-  priceInput: { flex: 1, color: colors.text, fontSize: 22, fontWeight: '700', paddingVertical: 0 },
+  amount: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  currencyIcon: { color: colors.text, fontSize: 22 },
+  priceInput: { flexShrink: 1, minWidth: 42, paddingHorizontal: 0, color: colors.text, fontSize: 26, fontWeight: '500', textAlign: 'center', paddingVertical: 0, minHeight: 48 },
   finalBtn: {
     backgroundColor: colors.surfaceInverse,
     minHeight: 54,

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '../../theme/Typography';
+import { StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import * as Clipboard from 'expo-clipboard';

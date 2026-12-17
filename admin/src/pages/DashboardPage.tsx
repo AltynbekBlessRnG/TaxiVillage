@@ -1,3 +1,4 @@
+import { Brand, Icon, ThemeToggle } from './Identity';
 import React, { useEffect, useState } from 'react';
 import { AdminAuthSession, clearAdminAuth, createAdminClient, saveAdminAuth } from '../auth';
 import { API_URL } from '../api/config';
@@ -16,6 +17,7 @@ interface User {
 }
 
 interface Ride {
+  finalPrice?: number | string | null;
   id: string;
   status: string;
   fromAddress: string;
@@ -71,11 +73,27 @@ type Tab =
   | 'economics'
   | 'problems';
 
-interface Stats {
-  totalRides: number;
-  totalDrivers: number;
-  totalRevenue: number;
-}
+const navigation: [Tab, string, React.ComponentProps<typeof Icon>['name']][] = [
+  ['overview', 'Обзор', 'admin'],
+  ['drivers', 'Водители', 'car'],
+  ['rides', 'Поездки', 'pin'],
+  ['foodOrders', 'Заказы еды', 'food'],
+  ['users', 'Пользователи', 'user'],
+  ['tariffs', 'Тарифы', 'money'],
+  ['merchants', 'Заведения', 'home'],
+  ['ridePromo', 'Акции', 'gift'],
+  ['promos', 'Промокоды', 'ticket'],
+  ['economics', 'Экономика еды', 'trend'],
+  ['problems', 'Проблемы', 'alert'],
+];
+
+const rideLabels: Record<string, string> = {
+  SEARCHING_DRIVER: 'Поиск водителя', DRIVER_ASSIGNED: 'Водитель назначен',
+  ON_THE_WAY: 'Едет к пассажиру', DRIVER_ARRIVED: 'На месте',
+  IN_PROGRESS: 'В пути', COMPLETED: 'Завершена', CANCELED: 'Отменена',
+};
+
+const money = (amount: number | string) => Math.round(Number(amount)).toLocaleString('ru-RU') + ' ₸';
 
 interface Merchant {
   id: string;
@@ -158,7 +176,15 @@ export const DashboardPage: React.FC<Props> = ({
 }) => {
   const [tab, setTab] = useState<Tab>('overview');
   const [driverQuery, setDriverQuery] = useState('');
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [overviewState, setOverviewState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [topUp, setTopUp] = useState<Driver | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [notice, setNotice] = useState('');
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (topUp) dialog.current?.showModal();
+  }, [topUp]);
   const [users, setUsers] = useState<User[]>([]);
   const [rides, setRides] = useState<Ride[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -218,20 +244,20 @@ export const DashboardPage: React.FC<Props> = ({
   }, [client]);
 
   const loadStats = React.useCallback(async () => {
+    setOverviewState('loading');
     try {
-      const [ridesRes, driversRes] = await Promise.all([
-        client.get('/admin/rides'),
-        client.get('/admin/drivers'),
+      const [ridesRes, driversRes, foodRes] = await Promise.all([
+        client.get<Ride[]>('/admin/rides'),
+        client.get<Driver[]>('/admin/drivers'),
+        client.get<FoodOrder[]>('/admin/food-orders'),
       ]);
-      const rides = ridesRes.data;
-      const drivers = driversRes.data;
-      const totalRevenue = rides.reduce((sum: number, ride: any) => sum + (ride.finalPrice || 0), 0);
-      setStats({
-        totalRides: rides.length,
-        totalDrivers: drivers.length,
-        totalRevenue,
-      });
-    } catch { /* ignore */ }
+      setRides(ridesRes.data);
+      setDrivers(driversRes.data);
+      setFoodOrders(foodRes.data);
+      setOverviewState('ready');
+    } catch {
+      setOverviewState('error');
+    }
   }, [client]);
 
   useEffect(() => {
@@ -445,54 +471,71 @@ export const DashboardPage: React.FC<Props> = ({
     }
   };
 
-  const handleTopUpBalance = async (driver: Driver) => {
-    const rawAmount = window.prompt(
-      `Пополнить баланс водителя ${driver.fullName || driver.user.phone}\nТекущий баланс: ${Number(driver.balance || 0).toFixed(0)} ₸\n\nВведите сумму пополнения в тенге:`,
-      '1000',
-    );
-
-    if (!rawAmount) {
-      return;
-    }
-
-    const amount = Number(rawAmount.replace(',', '.').trim());
+  const handleTopUpBalance = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!topUp || saving) return;
+    const driver = topUp;
+    const amount = Number(String(new FormData(event.currentTarget).get('amount')).replace(',', '.').trim());
     if (!Number.isFinite(amount) || amount <= 0) {
-      window.alert('Введите корректную сумму больше 0.');
+      setPaymentError('Введите корректную сумму больше 0.');
       return;
     }
-
+    setSaving(true);
+    setPaymentError('');
     try {
       await client.patch(`/admin/drivers/${driver.id}/top-up`, { amount });
+      setNotice(`Баланс пополнен на ${amount.toLocaleString('ru-RU')} ₸`);
+      dialog.current?.close();
       await loadDrivers();
-      window.alert(`Баланс пополнен на ${amount.toFixed(0)} ₸`);
     } catch (error: any) {
       const message = error?.response?.data?.message || 'Не удалось пополнить баланс';
-      window.alert(Array.isArray(message) ? message.join(', ') : String(message));
+      setPaymentError(Array.isArray(message) ? message.join(', ') : String(message));
+    } finally {
+      setSaving(false);
     }
   };
+
+  const activeFood = foodOrders.filter(order => !['DELIVERED', 'CANCELED'].includes(order.status));
+  const online = drivers.filter(driver => driver.isOnline);
+  const activeRides = rides.filter(ride => !['COMPLETED', 'CANCELED'].includes(ride.status));
 
   return (
     <div className="app-root">
       <aside className="sidebar">
-        <div className="sidebar-title">TaxiVillage Admin</div>
-        <div className="sidebar-nav">
-          <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>📊 Обзор</button>
-          <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>👤 Пользователи</button>
-          <button className={tab === 'drivers' ? 'active' : ''} onClick={() => setTab('drivers')}>🚗 Водители</button>
-          <button className={tab === 'rides' ? 'active' : ''} onClick={() => setTab('rides')}>📍 Поездки</button>
-          <button className={tab === 'tariffs' ? 'active' : ''} onClick={() => setTab('tariffs')}>💰 Тарифы</button>
-          <button className={tab === 'merchants' ? 'active' : ''} onClick={() => setTab('merchants')}>🏪 Заведения</button>
-          <button className={tab === 'foodOrders' ? 'active' : ''} onClick={() => setTab('foodOrders')}>🍽 Заказы еды</button>
-          <button className={tab === 'ridePromo' ? 'active' : ''} onClick={() => setTab('ridePromo')}>🎁 Акции</button>
-          <button className={tab === 'promos' ? 'active' : ''} onClick={() => setTab('promos')}>🎟 Промокоды</button>
-          <button className={tab === 'economics' ? 'active' : ''} onClick={() => setTab('economics')}>📈 Экономика еды</button>
-          <button className={tab === 'problems' ? 'active' : ''} onClick={() => setTab('problems')}>⚠️ Проблемы</button>
-        </div>
-        <button className="button" style={{ marginTop: 'auto' }} onClick={handleLogoutClick}>Выйти</button>
+        <Brand />
+        <nav className="sidebar-nav" aria-label="Разделы кабинета">
+          {navigation.map(([key, label, icon]) => (
+            <button key={key} aria-current={tab === key ? 'page' : undefined}
+              onClick={() => { setTab(key); setNotice(''); }}>
+              <Icon name={icon} />{label}
+            </button>
+          ))}
+        </nav>
+        <ThemeToggle />
+        <button className="logout" onClick={handleLogoutClick}><Icon name="back" />Выйти</button>
       </aside>
 
       <main className="content">
-        {/* ТАБЛИЦА ВОДИТЕЛЕЙ */}
+        {notice && <div className="notice" role="status">{notice}
+          <button onClick={() => setNotice('')} aria-label="Закрыть уведомление">×</button>
+        </div>}
+        {topUp && (
+          <dialog ref={dialog} aria-labelledby="top-up-title" onClose={() => { setTopUp(null); setPaymentError(''); }}
+            onCancel={event => { if (saving) event.preventDefault(); }}>
+            <form onSubmit={handleTopUpBalance}>
+              <h2 id="top-up-title">Пополнить баланс</h2>
+              <p>{topUp.fullName || topUp.user.phone} · {money(topUp.balance ?? 0)}</p>
+              <label>Сумма, ₸
+                <input className="input" name="amount" inputMode="decimal" required autoFocus disabled={saving} />
+              </label>
+              {paymentError && <p role="alert" className="error">{paymentError}</p>}
+              <div className="action-row">
+                <button className="button" type="button" disabled={saving} onClick={() => dialog.current?.close()}>Отмена</button>
+                <button className="button button-primary" disabled={saving}>{saving ? 'Пополнение…' : 'Пополнить'}</button>
+              </div>
+            </form>
+          </dialog>
+        )}
         {tab === 'drivers' && (
           <section className="card">
             <h2>Водители</h2>
@@ -503,7 +546,7 @@ export const DashboardPage: React.FC<Props> = ({
               onChange={(event) => setDriverQuery(event.target.value)}
               style={{ maxWidth: 420, marginBottom: 12 }}
             />
-            <table className="table">
+            <table className="table drivers-full">
               <thead>
                 <tr>
                   <th>Телефон</th>
@@ -528,14 +571,14 @@ export const DashboardPage: React.FC<Props> = ({
                     </td>
                     <td>
                       <span className={`badge badge-${d.status.toLowerCase()}`}>
-                        {d.status === 'APPROVED' ? '✓ Одобрен' : d.status === 'REJECTED' ? '✕ Отклонен' : '⏳ Ожидает'}
+                        {d.status === 'APPROVED' ? 'Одобрен' : d.status === 'REJECTED' ? 'Отклонён' : 'На проверке'}
                       </span>
                     </td>
                     <td>{Number(d.balance || 0).toFixed(0)} ₸</td>
                     <td>
                       <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                         <button className="button button-success" onClick={() => client.patch(`/admin/drivers/${d.id}/status`, { status: 'APPROVED' }).then(loadDrivers)}>Одобрить</button>
-                        <button className="button button-accent" onClick={() => handleTopUpBalance(d)}>Пополнить</button>
+                        <button className="button button-accent" onClick={() => setTopUp(d)}>Пополнить</button>
                         <button className="button button-danger" onClick={() => client.patch(`/admin/drivers/${d.id}/status`, { status: 'REJECTED' }).then(loadDrivers)}>Блок</button>
                       </div>
                     </td>
@@ -555,7 +598,7 @@ export const DashboardPage: React.FC<Props> = ({
                 <button className="button" onClick={() => setSelectedDriverDocs(null)}>Закрыть</button>
               </div>
               
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
                 {selectedDriverDocs.documents.length > 0 ? (
                   selectedDriverDocs.documents.map(doc => (
                     <div key={doc.id} style={docCardStyle}>
@@ -563,7 +606,7 @@ export const DashboardPage: React.FC<Props> = ({
                       <img 
                         src={`${API_URL.replace(/\/api\/?$/, '')}${doc.url}`} 
                         alt="document" 
-                        style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px', marginBottom: '10px', border: '1px solid #334155' }} 
+                        style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px', marginBottom: '10px', border: '1px solid var(--line)' }}
                       />
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span className={`badge ${doc.approved ? 'badge-approved' : 'badge-pending'}`}>
@@ -586,32 +629,75 @@ export const DashboardPage: React.FC<Props> = ({
           </div>
         )}
 
-        {/* ОСТАЛЬНЫЕ ТАБЫ (Overview, Users, Rides, Tariffs) - ОСТАВЛЯЕМ БЕЗ ИЗМЕНЕНИЙ */}
         {tab === 'overview' && (
           <section>
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-icon stat-icon-blue">📍</div>
-                <div className="stat-content">
-                  <p className="stat-value">{stats?.totalRides ?? '...'}</p>
-                  <p className="stat-label">Всего поездок</p>
-                </div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon stat-icon-green">🚗</div>
-                <div className="stat-content">
-                  <p className="stat-value">{stats?.totalDrivers ?? '...'}</p>
-                  <p className="stat-label">Всего водителей</p>
-                </div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon stat-icon-purple">💰</div>
-                <div className="stat-content">
-                  <p className="stat-value">{stats?.totalRevenue ? `${Math.round(stats.totalRevenue).toLocaleString()} ₸` : '...'}</p>
-                  <p className="stat-label">Общая выручка</p>
-                </div>
-              </div>
+            <div className="section-heading">
+              <h1>Обзор</h1>
+              <button className="button" onClick={loadStats} disabled={overviewState === 'loading'}>Обновить</button>
             </div>
+            {overviewState === 'loading' && <p role="status" className="muted">Загрузка…</p>}
+            {overviewState === 'error' && <p role="alert" className="error">Не удалось загрузить обзор. Попробуйте обновить данные.</p>}
+            {overviewState === 'ready' && <>
+              <div className="stats-grid">
+                {([
+                  ['rides', 'Сейчас в пути', 'car', rides.filter(r => r.status === 'IN_PROGRESS').length],
+                  ['drivers', 'Водители на линии', 'user', online.length],
+                  ['foodOrders', 'Активные заказы еды', 'food', activeFood.length],
+                ] as const).map(([key, label, icon, count]) => (
+                  <button className="stat-card" key={key} onClick={() => setTab(key)}>
+                    <span className="stat-label">{label}<Icon name={icon} /></span>
+                    <span className="stat-value">{count}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="card">
+                <div className="section-heading">
+                  <h2>Водители</h2>
+                  <button className="link" onClick={() => setTab('drivers')}>Все ({drivers.length}) <Icon name="next" /></button>
+                </div>
+                {!drivers.length ? <p className="muted">Водителей пока нет</p> :
+                  <table className="table drivers-summary">
+                    <thead><tr><th>Имя</th><th>Автомобиль</th><th>Статус</th><th>Баланс</th><th aria-label="Действия" /></tr></thead>
+                    <tbody>{[...online, ...drivers.filter(d => !d.isOnline)].slice(0, 5).map(d => (
+                      <tr key={d.id}>
+                        <td>{d.fullName || d.user.phone}</td>
+                        <td>{d.car ? <>{d.car.make} {d.car.model}<small>{d.car.plateNumber}</small></> : '—'}</td>
+                        <td><span className={`badge badge-${d.status.toLowerCase()}`}>
+                          {d.status === 'APPROVED' ? (d.isOnline ? 'На линии' : 'Одобрен') : d.status === 'REJECTED' ? 'Отклонён' : 'На проверке'}
+                        </span></td>
+                        <td>{money(d.balance ?? 0)}</td>
+                        <td className="end">{d.status === 'APPROVED'
+                          ? <button className="button" onClick={() => setTopUp(d)}>Пополнить</button>
+                          : <button className="button" onClick={() => setSelectedDriverDocs(d)}>Проверить</button>}
+                        </td>
+                      </tr>
+                    ))}</tbody>
+                  </table>}
+              </div>
+              <div className="boards">
+                <div className="card">
+                  <div className="section-heading">
+                    <h2>Поездки</h2>
+                    <button className="link" onClick={() => setTab('rides')}>Все <Icon name="next" /></button>
+                  </div>
+                  {!activeRides.length && <p className="muted">Сейчас поездок нет</p>}
+                  {activeRides.slice(0, 3).map(r => <div className="entry" key={r.id}>
+                    {r.fromAddress} → {r.toAddress}<small>{rideLabels[r.status] ?? r.status}</small>
+                  </div>)}
+                  <small>Последние поездки ({rides.length}) · Выручка {money(rides.reduce((sum, r) => sum + Number(r.finalPrice ?? 0), 0))}</small>
+                </div>
+                <div className="card">
+                  <div className="section-heading">
+                    <h2>Заказы еды</h2>
+                    <button className="link" onClick={() => setTab('foodOrders')}>Все <Icon name="next" /></button>
+                  </div>
+                  {!activeFood.length && <p className="muted">Сейчас заказов нет</p>}
+                  {activeFood.slice(0, 3).map(o => <div className="entry" key={o.id}>
+                    {o.merchant.name} · {money(o.totalPrice)}<small>{o.deliveryAddress}</small>
+                  </div>)}
+                </div>
+              </div>
+            </>}
           </section>
         )}
 
@@ -630,7 +716,7 @@ export const DashboardPage: React.FC<Props> = ({
             <h2>Поездки</h2>
             <table className="table">
               <thead><tr><th>ID</th><th>Статус</th><th>Откуда</th><th>Куда</th></tr></thead>
-              <tbody>{rides.map((r) => (<tr key={r.id}><td>{r.id.slice(0, 6)}…</td><td>{r.status}</td><td>{r.fromAddress}</td><td>{r.toAddress}</td></tr>))}</tbody>
+              <tbody>{rides.map((r) => (<tr key={r.id}><td>{r.id.slice(0, 6)}…</td><td>{rideLabels[r.status] ?? r.status}</td><td>{r.fromAddress}</td><td>{r.toAddress}</td></tr>))}</tbody>
             </table>
           </section>
         )}
@@ -639,7 +725,7 @@ export const DashboardPage: React.FC<Props> = ({
           <section className="card">
             <h2>Тарифы</h2>
             {/* ... (код тарифов остается прежним) ... */}
-            <p style={{color: '#94A3B8'}}>Управление тарифами доступно ниже</p>
+            <p style={{color: 'var(--sub)'}}>Управление тарифами доступно ниже</p>
             <table className="table">
               <thead><tr><th>Название</th><th>Посадка</th><th>₸/км</th><th>Комиссия</th><th>Активен</th><th></th></tr></thead>
               <tbody>
@@ -945,10 +1031,10 @@ const modalOverlayStyle: React.CSSProperties = {
 };
 
 const modalContentStyle: React.CSSProperties = {
-  backgroundColor: '#1E293B', padding: '30px', borderRadius: '20px',
-  width: '80%', maxHeight: '90%', overflowY: 'auto', border: '1px solid #334155'
+  backgroundColor: 'var(--panel)', padding: '30px', borderRadius: '20px',
+  width: '80%', maxHeight: '90%', overflowY: 'auto', border: '1px solid var(--line)'
 };
 
 const docCardStyle: React.CSSProperties = {
-  backgroundColor: '#0F172A', padding: '15px', borderRadius: '12px', border: '1px solid #334155'
+  backgroundColor: 'var(--page)', padding: '15px', borderRadius: '12px', border: '1px solid var(--line)'
 };

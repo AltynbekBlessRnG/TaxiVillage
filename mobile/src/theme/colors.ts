@@ -1,193 +1,152 @@
 import { Appearance } from 'react-native';
 
-/**
- * The app's one palette. Screens use these roles, not raw hex, so a colour
- * means the same thing everywhere and can be changed in one place.
- *
- * Two palettes, dark and light, with the same roles; the person picks one
- * in their profile or follows the phone (theme/ThemeRoot.tsx).
- * Contrast is measured against bg, surfaceSunken, surface and surfaceRaised:
- * every text role clears WCAG AA (4.5:1) on all four, and every on* role
- * clears it on the fill it is named for.
- *
- * The map style (components/map/mapStyle.ts) and the food illustrations
- * (components/Food/FoodCoverArt.tsx) keep their own palettes on purpose.
- */
+// Iris is shared by taxi, food and courier actions. Warnings, destructive
+// actions and online status keep their semantic colours in both themes.
 const dark = {
-  // Surfaces, darkest to lightest.
-  bg: '#09090B',
-  surfaceSunken: '#111113',
-  surface: '#18181B',
-  // A card that must read as lifted off a surface sheet.
-  surfaceElevated: '#1C1C1E',
-  surfaceRaised: '#27272A',
-  surfacePressed: '#3A3A40',
-  // Light fill for the primary button; text on it is textInverse.
-  surfaceInverse: '#F4F4F5',
+  bg: '#101113',
+  surfaceSunken: '#131416',
+  surface: '#18191B',
+  surfaceElevated: '#202125',
+  surfaceRaised: '#242629',
+  surfacePressed: '#33353A',
+  surfaceInverse: '#BDB4E4',
 
-  // Sheets that open over the map: dark, but lifted off the black app so the
-  // map and the screen behind still read as behind. Cards on a sheet use
-  // sheetCard, steppers and avatars sheetRaised.
-  sheet: '#17181C',
-  sheetCard: '#212329',
-  sheetRaised: '#2D2F36',
-  sheetBorder: '#2F3138',
-  sheetEdge: '#3A3C44',
-  sheetGrabber: '#4A4C55',
-  // Secondary text on sheet surfaces (6.9:1 on sheetCard).
-  sheetTextSecondary: '#A9ABB4',
+  sheet: '#18191B',
+  sheetCard: '#242629',
+  sheetRaised: '#303238',
+  sheetBorder: '#323437',
+  sheetEdge: '#383A40',
+  sheetGrabber: '#51545A',
+  sheetTextSecondary: '#B1B4BA',
 
-  // Lines.
-  border: '#27272A',
-  borderStrong: '#3F3F46',
+  border: '#323437',
+  borderStrong: '#464950',
 
-  // Text, strongest to quietest. textTertiary replaces #71717A, which fell
-  // to 3.1–4.1:1 on these surfaces.
-  text: '#F4F4F5',
-  textMuted: '#D4D4D8',
-  textSecondary: '#A1A1AA',
-  textTertiary: '#8E8E96',
-  textInverse: '#09090B',
+  text: '#F1F2F4',
+  textMuted: '#D3D5D9',
+  textSecondary: '#ACAFB5',
+  textTertiary: '#9EA2AA',
+  textInverse: '#11161C',
   white: '#FFFFFF',
 
-  // Primary accent: actions, links, selected state.
-  accent: '#38BDF8',
-  accentStrong: '#0EA5E9',
-  accentText: '#7DD3FC',
-  accentTextSoft: '#E0F2FE',
-  accentSurface: '#082F49',
-  accentBorder: '#0369A1',
-  onAccent: '#04131A',
+  accent: '#BDB4E4',
+  accentStrong: '#AFA4DB',
+  accentText: '#CEC5F3',
+  accentTextSoft: '#E0DDF5',
+  accentSurface: '#302F3B',
+  accentBorder: '#645B85',
+  onAccent: '#11161C',
 
-  // Taxi / pickup blue. infoStrong is the fill for white text (5.2:1);
-  // white on info is only 3.7:1.
-  info: '#3B82F6',
-  infoStrong: '#2563EB',
-  infoBorder: '#1D4ED8',
-  infoText: '#60A5FA',
-  infoTextSoft: '#DBEAFE',
+  info: '#BDB4E4',
+  infoStrong: '#66568F',
+  infoBorder: '#6B6291',
+  infoText: '#C9BFF1',
+  infoTextSoft: '#E7E3FA',
 
-  // Food.
-  food: '#FB923C',
-  foodStrong: '#F97316',
-  foodText: '#FDBA74',
-  foodTextSoft: '#FED7AA',
-  foodSurface: '#2D160B',
-  foodBorder: '#7C2D12',
-  // Text and icons on a food (orange) fill.
-  onFood: '#1A0E05',
+  food: '#BDB4E4',
+  foodStrong: '#A99BCD',
+  foodText: '#CEC5F3',
+  foodTextSoft: '#E0DDF5',
+  foodSurface: '#302F3B',
+  foodBorder: '#645B85',
+  onFood: '#11161C',
 
-  // Courier and warnings.
-  warning: '#F59E0B',
-  warningText: '#FCD34D',
-  warningSurface: '#3F2B05',
+  warning: '#D6B594',
+  warningText: '#E3C4A4',
+  warningSurface: '#3F3126',
 
-  success: '#10B981',
-  successBright: '#22C55E',
-  successText: '#86EFAC',
-  successSurface: '#143124',
-  successBorder: '#14532D',
-  onSuccess: '#062117',
+  success: '#A6C6B3',
+  successBright: '#93BCA2',
+  successText: '#B7D7C1',
+  successSurface: '#20312B',
+  successBorder: '#415D50',
+  onSuccess: '#11221A',
 
-  // danger is a fill and a mark; text on dark surfaces uses dangerText.
-  danger: '#EF4444',
-  dangerStrong: '#DC2626',
-  dangerText: '#FCA5A5',
-  dangerTextStrong: '#F87171',
-  // Fill for a destructive confirm button; text on it is white.
-  dangerDeep: '#991B1B',
-  dangerSurface: '#2B1114',
-  dangerBorder: '#7F1D1D',
-  // Fill for a destructive button whose label is dangerText, not white.
-  dangerFill: '#7F1D1D',
+  danger: '#DB7984',
+  dangerStrong: '#AC3C51',
+  dangerText: '#F2AFB6',
+  dangerTextStrong: '#EF929D',
+  dangerDeep: '#96354A',
+  dangerSurface: '#391F27',
+  dangerBorder: '#773E50',
+  dangerFill: '#552735',
 
-  // "Только женщины" on intercity trips.
-  womenText: '#F9A8D4',
-
-  highlight: '#FACC15',
+  womenText: '#E7AFCF',
+  highlight: '#D8B997',
   shadow: '#000000',
 };
 
-/**
- * The light palette: the same roles, measured the same way (every text role
- * clears 4.5:1 on bg, surfaceSunken, surface, surfaceRaised, sheet,
- * sheetCard and sheetRaised; every on* role on its fill). Surfaces are white
- * cards on a cool grey ground, so the sheets over the map still read as
- * panels; the primary button turns dark, the accent a deeper sky blue that
- * white text can sit on.
- */
 const light: Palette = {
-  bg: '#F2F3F5',
-  surfaceSunken: '#E9EBEF',
-  surface: '#FFFFFF',
+  bg: '#E3E4E6',
+  surfaceSunken: '#EDEFF2',
+  surface: '#FCFCFD',
   surfaceElevated: '#FFFFFF',
-  surfaceRaised: '#EBECF0',
-  surfacePressed: '#DCDEE3',
-  surfaceInverse: '#18181B',
+  surfaceRaised: '#EDEFF2',
+  surfacePressed: '#DCDFE6',
+  surfaceInverse: '#5C4C85',
 
-  sheet: '#FFFFFF',
-  sheetCard: '#F3F4F6',
-  sheetRaised: '#E6E8EC',
-  sheetBorder: '#E3E5E9',
-  sheetEdge: '#D6D9DF',
-  sheetGrabber: '#C3C6CD',
-  sheetTextSecondary: '#555963',
+  sheet: '#FCFCFD',
+  sheetCard: '#EDEFF2',
+  sheetRaised: '#E3E5EB',
+  sheetBorder: '#D9DADB',
+  sheetEdge: '#D0D3DB',
+  sheetGrabber: '#B7BBC2',
+  sheetTextSecondary: '#535860',
 
-  border: '#E2E3E7',
-  borderStrong: '#CFD1D6',
+  border: '#D9DADB',
+  borderStrong: '#C8CBD1',
 
-  text: '#16171B',
-  textMuted: '#33353C',
-  textSecondary: '#4F525B',
-  textTertiary: '#62656E',
+  text: '#1D2025',
+  textMuted: '#393D43',
+  textSecondary: '#585D64',
+  textTertiary: '#5A5F68',
   textInverse: '#FFFFFF',
   white: '#FFFFFF',
 
-  accent: '#02679F',
-  accentStrong: '#025A8B',
-  accentText: '#03679F',
-  accentTextSoft: '#0B4F78',
-  accentSurface: '#E1F1FB',
-  accentBorder: '#8CCBEE',
+  accent: '#5C4C85',
+  accentStrong: '#504075',
+  accentText: '#584581',
+  accentTextSoft: '#423461',
+  accentSurface: '#EBE7F6',
+  accentBorder: '#B9AED7',
   onAccent: '#FFFFFF',
 
-  info: '#2563EB',
-  infoStrong: '#1D4ED8',
-  infoBorder: '#93C5FD',
-  infoText: '#1D4ED8',
-  infoTextSoft: '#1E3A8A',
+  info: '#5C4C85',
+  infoStrong: '#55467D',
+  infoBorder: '#B7ADCC',
+  infoText: '#584581',
+  infoTextSoft: '#423461',
 
-  food: '#F97316',
-  foodStrong: '#EA580C',
-  foodText: '#B4410C',
-  foodTextSoft: '#8A3410',
-  foodSurface: '#FFF1E6',
-  foodBorder: '#FDBA74',
-  onFood: '#1A0E05',
+  food: '#5C4C85',
+  foodStrong: '#5B4A81',
+  foodText: '#584581',
+  foodTextSoft: '#423461',
+  foodSurface: '#EBE7F6',
+  foodBorder: '#B9AED7',
+  onFood: '#FFFFFF',
 
-  warning: '#D97706',
-  warningText: '#8A4B05',
-  warningSurface: '#FEF3C7',
+  warning: '#89522D',
+  warningText: '#774726',
+  warningSurface: '#F6EADF',
 
-  success: '#10B981',
-  successBright: '#16A34A',
-  successText: '#036B4D',
-  successSurface: '#DCFCE7',
-  successBorder: '#86EFAC',
-  onSuccess: '#062117',
+  success: '#356348',
+  successBright: '#356348',
+  successText: '#306046',
+  successSurface: '#DCEEE3',
+  successBorder: '#9FBDAA',
+  onSuccess: '#FFFFFF',
 
-  danger: '#DC2626',
-  dangerStrong: '#DC2626',
-  dangerText: '#B91C1C',
-  dangerTextStrong: '#991B1B',
-  dangerDeep: '#991B1B',
-  dangerSurface: '#FEE2E2',
-  dangerBorder: '#FCA5A5',
-  dangerFill: '#FDE2E2',
+  danger: '#AD3E51',
+  dangerStrong: '#A7394C',
+  dangerText: '#962D41',
+  dangerTextStrong: '#902C40',
+  dangerDeep: '#97354A',
+  dangerSurface: '#FBE9EC',
+  dangerBorder: '#E7B4BE',
+  dangerFill: '#F6DDE2',
 
-  womenText: '#B0185A',
-
-  highlight: '#EAB308',
+  womenText: '#843962',
+  highlight: '#875731',
   shadow: '#000000',
 };
 
@@ -210,7 +169,7 @@ export const colors: Palette = { ...palettes[scheme] };
 
 export const currentScheme = () => scheme;
 
-/** Switches every colour at once; screens re-render through ThemeRoot. */
+/** Switches every colour at once; screens re-render through App. */
 export function applyScheme(next: ColorScheme) {
   if (next === scheme) return;
   scheme = next;

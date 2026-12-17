@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -304,7 +304,7 @@ export const FoodHomeScreen: React.FC<Props> = ({ navigation }) => {
           >
             <View style={styles.restaurantImageOverlay} />
             <View style={styles.etaBadge}>
-              <Ionicons name="time-outline" size={14} color={colors.text} />
+              <Ionicons name="time-outline" size={14} color={colors.white} />
               <Text style={styles.etaText}>{restaurant.etaMinutes || 35} {" "}{t("мин")}</Text>
             </View>
           </FoodCoverArt>
@@ -497,8 +497,9 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: 'rgba(16,17,20,0.82)',
   },
+  // The badge stays dark in both themes, so its text stays white.
   etaText: {
-    color: colors.text,
+    color: colors.white,
     fontSize: 13,
     fontWeight: '800',
   },

@@ -18,6 +18,7 @@ describe('DriversService', () => {
         findMany: jest.fn(),
       },
       ride: {
+        findMany: jest.fn(),
         findFirst: jest.fn(),
         findUnique: jest.fn(),
       },
@@ -29,6 +30,7 @@ describe('DriversService', () => {
     ridesGateway = { emitDriverMoved: jest.fn() };
     redisService = {
       onUserOffline: jest.fn(() => jest.fn()),
+      isEnabled: jest.fn(() => true),
       clearCachedLocation: jest.fn(),
       getActiveAssignment: jest.fn(),
       clearActiveAssignment: jest.fn(),
@@ -82,6 +84,39 @@ describe('DriversService', () => {
       status: RideStatus.ON_THE_WAY,
     });
     expect(prisma.ride.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('groups driver earnings on either side of midnight in Kazakhstan', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-16T20:00:00Z'));
+    try {
+      prisma.driverProfile.findUnique.mockResolvedValue({ id: 'driver-1', supportsCourier: true });
+      prisma.ride.findMany.mockResolvedValue([
+        { finishedAt: new Date('2026-12-16T18:59:59Z'), finalPrice: 400 },
+        { finishedAt: new Date('2026-12-16T19:00:00Z'), finalPrice: 700 },
+      ]);
+      prisma.courierOrder.findMany.mockResolvedValue([
+        { deliveredAt: new Date('2026-12-16T19:12:00Z'), estimatedPrice: 300 },
+      ]);
+      const metrics = await service.getMetrics('driver-user', 2);
+      expect(metrics.todayEarnings).toBe(1000);
+      expect(metrics.dailyBuckets).toMatchObject([
+        { date: '2026-12-16', earnings: 400 },
+        { date: '2026-12-17', earnings: 1000 },
+      ]);
+      expect(prisma.ride.findMany.mock.calls[0][0].where.finishedAt.gte)
+        .toEqual(new Date('2026-12-15T19:00:00Z'));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('stops sharing location immediately when an assignment ends', async () => {
+    redisService.getActiveAssignment.mockResolvedValueOnce({ entityId: 'ride-1' }).mockResolvedValue(null);
+    prisma.driverProfile.findUnique.mockResolvedValue({ id: 'driver-1' });
+    prisma.ride.findFirst.mockResolvedValue(null);
+    await service.updateLocation('driver-user', 43.2, 76.9);
+    await service.updateLocation('driver-user', 43.3, 76.9);
+    expect(ridesGateway.emitDriverMoved).toHaveBeenCalledTimes(1);
   });
 
   it('caches location in redis and emits live movement for active ride', async () => {

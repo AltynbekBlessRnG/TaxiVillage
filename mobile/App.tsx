@@ -8,6 +8,8 @@ import {
   type NavigationState,
   Theme,
 } from '@react-navigation/native';
+import { loadAsync } from 'expo-font';
+import { fonts } from './src/theme/Typography';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -41,7 +43,7 @@ const navigationTheme = (scheme: 'light' | 'dark'): Theme => {
   return {
     ...base,
     dark: scheme === 'dark',
-    colors: { ...base.colors, background: colors.bg, card: colors.bg, text: colors.text, border: colors.border },
+    colors: { ...base.colors, primary: colors.accent, background: colors.bg, card: colors.bg, text: colors.text, border: colors.border },
   };
 };
 
@@ -73,7 +75,7 @@ export default function App() {
   }
 
   React.useEffect(() => {
-    Promise.all([loadThemePreference(), loadLanguage()]).finally(() => setThemeReady(true));
+    Promise.all([loadThemePreference(), loadLanguage(), loadAsync(fonts).catch(() => null)]).finally(() => setThemeReady(true));
   }, []);
 
   React.useEffect(() => {

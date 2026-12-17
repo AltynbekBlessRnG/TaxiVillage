@@ -1,10 +1,10 @@
 import React from 'react';
+import { Text } from '../theme/Typography';
 import {
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { colors, themed } from '../theme/colors';

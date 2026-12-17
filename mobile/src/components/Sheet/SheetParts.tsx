@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../../theme/Typography';
+import { Linking, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, themed } from '../../theme/colors';
@@ -54,7 +55,7 @@ export const SeatIcons: React.FC<{ free: number; total: number; size?: number }>
   );
 };
 
-/** Blue dot, line, red square: the same marks as the route on the map. */
+/** Pickup dot, line, destination square: the same marks as the route on the map. */
 export const RouteLine: React.FC<{
   from: string;
   to: string;
@@ -150,7 +151,7 @@ const styles = themed(() => StyleSheet.create({
     gap: 12,
   },
   routeDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.info },
-  routeSquare: { width: 10, height: 10, backgroundColor: colors.danger },
+  routeSquare: { width: 10, height: 10, backgroundColor: colors.text },
   routeStem: {
     width: 2,
     height: 16,

@@ -1,15 +1,13 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { Text, TextInput } from '../../theme/Typography';
 import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

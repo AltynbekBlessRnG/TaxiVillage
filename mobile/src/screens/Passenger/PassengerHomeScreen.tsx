@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { showGuideOnce } from '../GuideScreen';
+import { Text } from '../../theme/Typography';
 import {
   ActivityIndicator,
   Animated,
@@ -9,7 +10,6 @@ import {
   LayoutAnimation,
   StatusBar,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { drawerTiming } from '../../theme/motion';
@@ -200,10 +200,14 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
     },
   });
 
-  const handleRideReturnedToIdle = useCallback(() => {
+  const handleRideReturnedToIdle = useCallback((status: 'CANCELED' | 'COMPLETED') => {
+    if (status === 'COMPLETED') {
+      resetTaxiDraft();
+      if (userLocation) void locateNow();
+    }
     setShowSearchingDetails(false);
     changeState('IDLE');
-  }, [changeState, setShowSearchingDetails]);
+  }, [changeState, locateNow, resetTaxiDraft, setShowSearchingDetails, userLocation]);
 
   const handleCourierReturnedToIdle = useCallback(() => {
     setShowSearchingDetails(false);
@@ -263,6 +267,7 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
+    let cancelled = false;
     const timeoutId = setTimeout(() => {
       resolveRideRoute({
         status: 'SEARCHING_DRIVER',
@@ -270,11 +275,18 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
         toCoord,
         stops,
       })
-        .then((result) => setDisplayRoute(result.coordinates.length > 0 ? result.coordinates : routeCoordinates))
-        .catch(() => setDisplayRoute(routeCoordinates));
+        .then((result) => {
+          if (!cancelled) setDisplayRoute(result.coordinates.length > 0 ? result.coordinates : routeCoordinates);
+        })
+        .catch(() => {
+          if (!cancelled) setDisplayRoute(routeCoordinates);
+        });
     }, 250);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
   }, [fromCoord, routeCoordinates, setDisplayRoute, stops, toCoord]);
 
   useEffect(() => {
@@ -574,7 +586,6 @@ export const PassengerHomeScreen: React.FC<Props> = ({ navigation, route }) => {
           mapRef={mapRef}
           initialRegion={initialRegion}
           screenState={screenState}
-          activeService={activeService}
         userLocation={userLocation}
         nearbyDrivers={nearbyDrivers}
         activeRide={activeRide}

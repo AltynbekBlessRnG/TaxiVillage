@@ -43,6 +43,8 @@ type Props = {
    * the panels leave visible.
    */
   fitCoordinates?: Coordinate[];
+  /** Identify a moving route by trip and stage, so GPS fixes preserve manual zoom. */
+  fitId?: string;
   fitPadding?: { top: number; right: number; bottom: number; left: number };
   /** False for small preview maps that only show where something is. */
   interactive?: boolean;
@@ -68,6 +70,7 @@ export const AppMap = forwardRef<AppMapRef, Props>(function AppMap(
     onRegionChangeComplete,
     onPanDrag,
     fitCoordinates,
+    fitId,
     fitPadding,
     interactive = true,
     children,
@@ -86,11 +89,17 @@ export const AppMap = forwardRef<AppMapRef, Props>(function AppMap(
   const fitKey =
     fitCoordinates && fitCoordinates.length >= 2
       ? [
-          fitCoordinates.length,
-          fitCoordinates[0].latitude,
-          fitCoordinates[0].longitude,
-          fitCoordinates[fitCoordinates.length - 1].latitude,
-          fitCoordinates[fitCoordinates.length - 1].longitude,
+          fitPadding?.top,
+          fitPadding?.right,
+          fitPadding?.bottom,
+          fitPadding?.left,
+          fitId ?? [
+            fitCoordinates.length,
+            fitCoordinates[0].latitude,
+            fitCoordinates[0].longitude,
+            fitCoordinates[fitCoordinates.length - 1].latitude,
+            fitCoordinates[fitCoordinates.length - 1].longitude,
+          ].join(','),
         ].join('|')
       : null;
   // Camera moves sent before the style has loaded are dropped natively.
@@ -253,7 +262,7 @@ export const MapRoute: React.FC<RouteProps> = ({ id, coordinates, color, width =
 const styles = themed(() => StyleSheet.create({
   pin: {
     borderWidth: 3,
-    borderColor: colors.white,
+    borderColor: colors.surface,
     shadowColor: colors.shadow,
     shadowOpacity: 0.4,
     shadowRadius: 3,

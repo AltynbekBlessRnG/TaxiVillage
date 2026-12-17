@@ -3,13 +3,13 @@ import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppMap, MapPin, MapRoute, MapViewMarker, type AppMapRef, type Region } from '../../../components/map/AppMap';
 import { colors, themed } from '../../../theme/colors';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
+import { distanceMeters } from '../../../utils/map';
 import { CarBadge } from '../../../components/Car/CarBadge';
 
 type Props = {
   mapRef: React.RefObject<AppMapRef | null>;
   initialRegion: Region;
   screenState: 'IDLE' | 'SEARCH' | 'MAP_PICK' | 'ORDER_SETUP' | 'SEARCHING';
-  activeService: 'Такси' | 'Курьер' | 'Еда' | 'Межгород' | 'Грузовое';
   userLocation?: { lat: number; lng: number } | null;
   nearbyDrivers: Array<{ id: string; lat: number; lng: number; fullName: string }>;
   activeRide?: any;
@@ -107,7 +107,6 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
   mapRef,
   initialRegion,
   screenState,
-  activeService,
   userLocation,
   nearbyDrivers,
   activeRide,
@@ -120,6 +119,14 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
   showSearchingRadar,
 }) => {
   const { height } = useWindowDimensions();
+  // Routing snaps the pickup onto a road, often a few metres from the GPS fix.
+  const pickup = !activeRide && !activeCourierOrder && routeCoordinates.length >= 2
+    ? routeCoordinates[0]
+    : null;
+  const atPickup = userLocation && pickup && distanceMeters(userLocation, {
+    lat: pickup.latitude,
+    lng: pickup.longitude,
+  }) < 35;
   return (
     <View style={styles.mapContainer}>
       <AppMap
@@ -134,24 +141,24 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
         <MapRoute
           id="passenger-route"
           coordinates={routeCoordinates}
-          color={activeService === 'Курьер' || activeCourierOrder ? colors.warning : colors.info}
+          color={colors.accent}
           width={5}
         />
 
         {/* Ends of the route being ordered; a live ride draws its own below. */}
-        {!activeRide && !activeCourierOrder && routeCoordinates.length >= 2 ? (
+        {pickup ? (
           <>
-            <MapPin coordinate={routeCoordinates[0]} color={colors.infoStrong} />
+            <MapPin coordinate={pickup} color={colors.accent} />
             <MapPin
               coordinate={routeCoordinates[routeCoordinates.length - 1]}
-              color={activeService === 'Курьер' ? colors.warning : colors.dangerStrong}
+              color={colors.text}
               shape="square"
             />
           </>
         ) : null}
 
-        {userLocation && !showSearchingRadar ? (
-          <MapPin coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} color={colors.infoStrong} size={16} />
+        {userLocation && !showSearchingRadar && !atPickup ? (
+          <MapPin coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} color={colors.accent} size={16} />
         ) : null}
 
         {showSearchingRadar && userLocation ? (
@@ -165,23 +172,23 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
           : null}
 
         {activeRide?.fromLat && activeRide?.fromLng ? (
-          <MapPin coordinate={{ latitude: activeRide.fromLat, longitude: activeRide.fromLng }} color={colors.infoStrong} />
+          <MapPin coordinate={{ latitude: activeRide.fromLat, longitude: activeRide.fromLng }} color={colors.accent} />
         ) : null}
         {activeRide?.stops?.map((stop: any, index: number) => (
           <MapPin key={`${activeRide.id}-stop-${index}`} coordinate={{ latitude: stop.lat, longitude: stop.lng }} color={colors.foodStrong} />
         ))}
         {activeRide?.toLat && activeRide?.toLng ? (
-          <MapPin coordinate={{ latitude: activeRide.toLat, longitude: activeRide.toLng }} color={colors.dangerStrong} shape="square" />
+          <MapPin coordinate={{ latitude: activeRide.toLat, longitude: activeRide.toLng }} color={colors.text} shape="square" />
         ) : null}
         {driverLocation ? (
           <CarMarker lat={driverLocation.lat} lng={driverLocation.lng} colorName={activeRide?.driver?.car?.color} />
         ) : null}
 
         {activeCourierOrder?.pickupLat && activeCourierOrder?.pickupLng ? (
-          <MapPin coordinate={{ latitude: activeCourierOrder.pickupLat, longitude: activeCourierOrder.pickupLng }} color={colors.infoStrong} />
+          <MapPin coordinate={{ latitude: activeCourierOrder.pickupLat, longitude: activeCourierOrder.pickupLng }} color={colors.accent} />
         ) : null}
         {activeCourierOrder?.dropoffLat && activeCourierOrder?.dropoffLng ? (
-          <MapPin coordinate={{ latitude: activeCourierOrder.dropoffLat, longitude: activeCourierOrder.dropoffLng }} color={colors.dangerStrong} shape="square" />
+          <MapPin coordinate={{ latitude: activeCourierOrder.dropoffLat, longitude: activeCourierOrder.dropoffLng }} color={colors.text} shape="square" />
         ) : null}
         {courierLocation ? (
           <MapPin coordinate={{ latitude: courierLocation.lat, longitude: courierLocation.lng }} color={colors.warning} />
@@ -228,16 +235,16 @@ const styles = themed(() => StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: 'rgba(59,130,246,0.18)',
+    backgroundColor: colors.accent + '2E',
     borderWidth: 1,
-    borderColor: 'rgba(59,130,246,0.35)',
+    borderColor: colors.accent + '59',
   },
   radarCore: {
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: colors.info,
+    backgroundColor: colors.accent,
     borderWidth: 3,
-    borderColor: colors.infoTextSoft,
+    borderColor: colors.surface,
   },
 }));

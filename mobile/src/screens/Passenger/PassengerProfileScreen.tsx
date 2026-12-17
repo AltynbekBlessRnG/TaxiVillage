@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../../theme/Typography';
+import { ActivityIndicator, Image, Linking, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';

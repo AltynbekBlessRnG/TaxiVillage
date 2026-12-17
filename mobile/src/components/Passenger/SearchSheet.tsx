@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Text, typeStyle } from '../../theme/Typography';
 import {
   KeyboardAvoidingView,
   Platform,
   View,
-  Text,
   StyleSheet,
   FlatList,
   ActivityIndicator,
@@ -437,7 +437,7 @@ export const SearchSheet: React.FC<Props> = ({
                   <View style={styles.inputRow}>
                     <BottomSheetTextInput
                       ref={fromInputRef}
-                      style={[styles.inputField, styles.inputFieldFlex]}
+                      style={typeStyle([styles.inputField, styles.inputFieldFlex])}
                       value={fromInputValue}
                       onChangeText={(text) => {
                         setFromInputValue(text);
@@ -467,7 +467,7 @@ export const SearchSheet: React.FC<Props> = ({
               <View style={styles.inputRow}>
                 <BottomSheetTextInput
                   ref={toInputRef}
-                  style={[styles.inputField, styles.inputFieldFlex]}
+                  style={typeStyle([styles.inputField, styles.inputFieldFlex])}
                   placeholder={mode === 'stop' ? t("Адрес заезда...") : toPlaceholder}
                   placeholderTextColor={colors.textTertiary}
                   value={mode === 'stop' ? stopAddress : toInputValue}
@@ -615,7 +615,7 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.sheet,
     borderWidth: 1,
     borderColor: colors.border,
   },

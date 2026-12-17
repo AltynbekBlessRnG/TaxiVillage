@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '../theme/Typography';
+import { StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { colors, themed, themedList } from '../theme/colors';
 import { setLanguage, t, useLanguage, type Language } from '../i18n';

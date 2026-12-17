@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
@@ -86,7 +86,7 @@ export const SearchingDetailsSheet: React.FC<Props> = ({
             ))}
 
             <View style={styles.routeRow}>
-              <View style={styles.dotRed} />
+              <View style={styles.destinationSquare} />
               <View style={styles.routeTextWrap}>
                 <Text style={styles.routeLabel}>{t("Куда")}</Text>
                 <Text style={styles.routeText} numberOfLines={2}>
@@ -157,7 +157,7 @@ const styles = themed(() => StyleSheet.create({
   routeText: { color: colors.text, fontSize: 14, fontWeight: '500' },
   dotBlue: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.info, marginTop: 4, marginRight: 12 },
   dotStop: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.foodStrong, marginTop: 4, marginRight: 12 },
-  dotRed: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, marginTop: 4, marginRight: 12 },
+  destinationSquare: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.text, marginTop: 4, marginRight: 12 },
   routeDivider: { height: 1, backgroundColor: colors.surfaceRaised, marginTop: 4, marginBottom: 10 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   priceLabel: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },

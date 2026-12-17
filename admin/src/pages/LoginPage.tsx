@@ -1,3 +1,4 @@
+import { Brand, ThemeToggle } from './Identity';
 import React, { useState } from 'react';
 import axios from 'axios';
 import { AdminAuthSession } from '../auth';
@@ -37,28 +38,35 @@ export const LoginPage: React.FC<Props> = ({ onLoggedIn }) => {
 
   return (
     <div className="login-wrapper">
+      <ThemeToggle />
       <form className="login-card" onSubmit={handleSubmit}>
-        <h1>TaxiVillage Admin</h1>
-        <p>Войдите под администраторской учётной записью.</p>
+        <Brand />
+        <h1>Кабинет оператора</h1>
         <input
           className="input"
+          type="tel"
+          autoComplete="username"
+          required
+          aria-label="Телефон"
           placeholder="Телефон"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
         <input
           type="password"
+          autoComplete="current-password"
+          required
+          aria-label="Пароль"
           className="input"
           placeholder="Пароль"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
         {error && <div className="error">{error}</div>}
-        <button className="button" type="submit" disabled={loading}>
+        <button className="button button-primary" type="submit" disabled={loading}>
           {loading ? 'Вход...' : 'Войти'}
         </button>
       </form>
     </div>
   );
 };
-

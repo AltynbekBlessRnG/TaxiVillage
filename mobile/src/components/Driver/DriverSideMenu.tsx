@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { Text } from '../../theme/Typography';
 import {
   View,
-  Text,
   StyleSheet,
   Animated,
   BackHandler,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../theme/Typography';
+import { Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from './Touchable';
 import { colors, themed, themedList } from '../theme/colors';

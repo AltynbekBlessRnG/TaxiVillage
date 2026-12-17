@@ -1,10 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { Text } from '../theme/Typography';
 import {
   FlatList,
   NativeScrollEvent,
   NativeSyntheticEvent,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';

@@ -1,3 +1,5 @@
+import { localDay, localDayStart } from '../common/local-day';
+export { localDayStart } from '../common/local-day';
 import {
   BadRequestException,
   ConflictException,
@@ -24,8 +26,6 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const SETTINGS_ID = 'free-ride';
 const BONUS_SETTINGS_ID = 'driver-bonus';
-/** Kazakhstan is on UTC+5 all year. */
-const LOCAL_OFFSET_MS = 5 * 60 * 60 * 1000;
 const MIN_ROUTE_KM = 0.5;
 const MIN_DURATION_MS = 3 * 60 * 1000;
 const PAIR_DAILY_LIMIT = 2;
@@ -151,16 +151,6 @@ export function routeKm(from: Point, to: Point, stops: Point[] = []) {
     km += haversineKm(points[i], points[i + 1]);
   }
   return km;
-}
-
-/** Local midnight of the day (or of that week's Monday) as a UTC instant. */
-export function localDayStart(at: Date, startOfWeek = false) {
-  const local = new Date(at.getTime() + LOCAL_OFFSET_MS);
-  const back = startOfWeek ? (local.getUTCDay() + 6) % 7 : 0;
-  return new Date(
-    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - back) -
-      LOCAL_OFFSET_MS,
-  );
 }
 
 /**
@@ -555,7 +545,7 @@ export class RidePromoService {
 
     // ">=" so a driver who reached the target while the pool was short gets
     // it on a later ride; the key keeps it to once a day.
-    const day = new Date(dayStart.getTime() + LOCAL_OFFSET_MS).toISOString().slice(0, 10);
+    const day = localDay(dayStart);
     const dailyKey = `daily:${ride.driverId}:${day}`;
     if (
       settings.dailyTarget > 0 &&
