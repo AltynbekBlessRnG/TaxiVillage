@@ -51,9 +51,9 @@ Zhetysu Go — приложение для Ушарала и Алакольск�
 
 ## Контакты
 
-- Privacy: `https://taxivillage-docs-xp2f.onrender.com/privacy-policy.html`
-- Support: `https://taxivillage-docs-xp2f.onrender.com/support.html`
-- Delete account: `https://taxivillage-docs-xp2f.onrender.com/delete-account.html`
+- Privacy: `https://taxi.vensence.com/privacy-policy.html`
+- Support: `https://taxi.vensence.com/support.html`
+- Delete account: `https://taxi.vensence.com/delete-account.html`
 - Email: `zhetysugo@internet.ru`
 - Телефон для Apple (не публикуется): `+77767415410`
 
