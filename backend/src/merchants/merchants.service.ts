@@ -1,16 +1,53 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { phonesMatch } from '../auth/telegram-phone.util';
 
 @Injectable()
 export class MerchantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
-  listPublicMerchants() {
-    return this.prisma.merchant.findMany({
+  private reviewPhones(): string[] {
+    return String(this.config.get('APP_REVIEW_PHONES') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+  }
+
+  /**
+   * The store-review cafe exists only so app reviewers can try food
+   * ordering. Real people never see it; review accounts do.
+   */
+  async listPublicMerchants(viewerUserId?: string) {
+    const merchants = await this.prisma.merchant.findMany({
       where: { isOpen: true, verificationStatus: 'VERIFIED' },
       orderBy: [{ rating: 'desc' }, { name: 'asc' }],
+      include: { user: { select: { phone: true } } },
     });
+    const reviewPhones = this.reviewPhones();
+    const isReviewPhone = (phone?: string | null) =>
+      !!phone && reviewPhones.some((reviewPhone) => phonesMatch(reviewPhone, phone));
+
+    let viewerIsReview = false;
+    if (viewerUserId && reviewPhones.length > 0) {
+      const viewer = await this.prisma.user.findUnique({
+        where: { id: viewerUserId },
+        select: { phone: true },
+      });
+      viewerIsReview = isReviewPhone(viewer?.phone);
+    }
+
+    return merchants
+      .filter((merchant) => viewerIsReview || !isReviewPhone(merchant.user?.phone))
+      .map((merchant) => {
+        const { user, ...rest } = merchant;
+        void user;
+        return rest;
+      });
   }
 
   async getMerchantMenu(merchantId: string) {

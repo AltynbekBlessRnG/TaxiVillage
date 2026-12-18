@@ -29,6 +29,7 @@ import { memoryStorage } from 'multer';
 import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
+import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { UserRole } from '@prisma/client';
 import { MerchantsService } from './merchants.service';
 import { UploadService } from '../upload/upload.service';
@@ -206,8 +207,9 @@ export class MerchantsController {
   ) {}
 
   @Get('public')
-  listPublic() {
-    return this.merchantsService.listPublicMerchants();
+  @UseGuards(OptionalJwtGuard)
+  listPublic(@Req() req: any) {
+    return this.merchantsService.listPublicMerchants(req.user?.userId);
   }
 
   @Get(':id/menu')
