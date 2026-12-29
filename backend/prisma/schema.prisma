@@ -770,6 +770,9 @@ model FoodOrder {
   totalPrice      Decimal          @db.Decimal(10, 2)
   passengerPhoneSnapshot String?
   merchantPhoneSnapshot String?
+  /// The number the restaurant sends the Kaspi invoice to; the customer's own
+  /// phone unless they gave another one.
+  kaspiPhone      String?
   cancellationReason String?
   acceptedAt      DateTime?
   searchingDriverAt DateTime?

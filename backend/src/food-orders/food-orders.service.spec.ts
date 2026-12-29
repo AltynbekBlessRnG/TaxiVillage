@@ -134,6 +134,8 @@ describe('FoodOrdersService beta flow', () => {
             expect(Number(data.deliveryFee)).toBe(700);
             expect(Number(data.driverPayout)).toBe(700);
             expect(Number(data.totalPrice)).toBe(3100);
+            // No number given: the invoice goes to the customer's own phone.
+            expect(data.kaspiPhone).toBe('+77010000000');
             return { id: 'order' };
           }),
         },
@@ -319,6 +321,48 @@ describe('FoodOrdersService beta flow', () => {
       await expect(
         service.updateOrderStatusForMerchant('merchant-user', 'order', FoodOrderStatus.DELIVERED),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('lets the customer close an order the own courier brought', async () => {
+      const { service, prisma, gateway } = makeService();
+      const onTheWay = shownOrder({ status: FoodOrderStatus.ON_DELIVERY, ownCourier: true });
+      prisma.foodOrder.findUnique
+        .mockResolvedValueOnce(onTheWay)
+        .mockResolvedValueOnce({ ...onTheWay, status: FoodOrderStatus.DELIVERED });
+      prisma.$transaction.mockResolvedValue(undefined);
+
+      const result = await service.confirmReceived('passenger-user', 'order');
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(result.status).toBe(FoodOrderStatus.DELIVERED);
+      expect(gateway.emitOrderUpdated).toHaveBeenCalled();
+    });
+
+    it("does not let the customer close an order one of our drivers carries", async () => {
+      const { service, prisma } = makeService();
+      prisma.foodOrder.findUnique.mockResolvedValueOnce(
+        shownOrder({ status: FoodOrderStatus.ON_DELIVERY, ownCourier: false }),
+      );
+
+      await expect(
+        service.confirmReceived('passenger-user', 'order'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('closes forgotten own deliveries and skips one closed meanwhile', async () => {
+      const { service, prisma, gateway, notifications } = makeService();
+      prisma.foodOrder.findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
+      prisma.$transaction
+        .mockRejectedValueOnce(new ConflictException())
+        .mockResolvedValueOnce(undefined);
+      prisma.foodOrder.findUniqueOrThrow.mockResolvedValue(
+        shownOrder({ id: 'b', status: FoodOrderStatus.DELIVERED, ownCourier: true }),
+      );
+
+      await service.closeForgottenOwnDeliveries();
+
+      expect(gateway.emitOrderUpdated).toHaveBeenCalledTimes(1);
+      expect(notifications.sendPush).not.toHaveBeenCalled();
     });
   });
 });

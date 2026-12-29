@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { FoodOrderStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { FoodOrdersService } from './food-orders.service';
 
 @Injectable()
 export class FoodOrderAlertsService implements OnModuleInit, OnModuleDestroy {
@@ -11,12 +12,16 @@ export class FoodOrderAlertsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly foodOrdersService: FoodOrdersService,
   ) {}
 
   onModuleInit() {
     this.timer = setInterval(() => {
       void this.checkStalledOrders().catch((error) =>
         this.logger.error('Failed to check stalled food orders', error),
+      );
+      void this.foodOrdersService.closeForgottenOwnDeliveries().catch((error) =>
+        this.logger.error('Failed to close forgotten food deliveries', error),
       );
     }, 60_000);
     this.timer.unref();

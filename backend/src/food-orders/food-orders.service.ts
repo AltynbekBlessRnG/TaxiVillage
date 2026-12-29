@@ -25,8 +25,12 @@ type OrderInput = {
   comment?: string;
   items: OrderItemInput[];
   paymentMethod: PaymentMethod;
+  kaspiPhone?: string;
   promoCode?: string;
 };
+
+/** An order out with the restaurant's own courier closes itself after this. */
+const OWN_COURIER_AUTO_CLOSE_MS = 2 * 60 * 60_000;
 
 @Injectable()
 export class FoodOrdersService {
@@ -85,6 +89,10 @@ export class FoodOrdersService {
             deliveryLng: data.deliveryLng,
             comment: data.comment?.trim() || null,
             paymentMethod: data.paymentMethod,
+            kaspiPhone:
+              data.paymentMethod === PaymentMethod.KASPI_TRANSFER
+                ? data.kaspiPhone || passenger.user.phone
+                : null,
             subtotal: new Prisma.Decimal(priced.subtotal),
             deliveryFee: priced.merchant.deliveryFee,
             discountAmount: new Prisma.Decimal(priced.discountAmount),
@@ -316,6 +324,53 @@ export class FoodOrdersService {
     return updated;
   }
 
+  /** The customer got the food from the restaurant's own courier. */
+  async confirmReceived(userId: string, orderId: string) {
+    const order = await this.getOrderByIdForUser(userId, UserRole.PASSENGER, orderId);
+    if (order.passenger.userId !== userId) {
+      throw new NotFoundException('Food order not found');
+    }
+    // The restaurant or the timer may have closed it a moment earlier.
+    if (order.status === FoodOrderStatus.DELIVERED) return order;
+    if (!order.ownCourier || order.status !== FoodOrderStatus.ON_DELIVERY) {
+      throw new BadRequestException('Заказ ещё не в пути');
+    }
+    await this.completeDelivery(orderId);
+    const updated = await this.getOrderByIdForUser(userId, UserRole.PASSENGER, orderId);
+    this.foodOrdersGateway.emitOrderUpdated(updated);
+    return updated;
+  }
+
+  /**
+   * Restaurants forget to mark their own deliveries as done, so an order
+   * nobody closed is finished here. No push: the food was eaten long ago.
+   */
+  async closeForgottenOwnDeliveries() {
+    const forgotten = await this.prisma.foodOrder.findMany({
+      where: {
+        status: FoodOrderStatus.ON_DELIVERY,
+        ownCourier: true,
+        pickedUpAt: { lt: new Date(Date.now() - OWN_COURIER_AUTO_CLOSE_MS) },
+      },
+      select: { id: true },
+      take: 50,
+    });
+    for (const { id } of forgotten) {
+      try {
+        await this.completeDelivery(id);
+      } catch (error) {
+        // Closed by a person between the search and now.
+        if (error instanceof ConflictException) continue;
+        throw error;
+      }
+      const updated = await this.prisma.foodOrder.findUniqueOrThrow({
+        where: { id },
+        include: this.getOrderInclude(),
+      });
+      this.foodOrdersGateway.emitOrderUpdated(updated);
+    }
+  }
+
   async repeatOrder(
     userId: string,
     orderId: string,
@@ -334,10 +389,9 @@ export class FoodOrdersService {
         deliveryLat: previous.deliveryLat ?? undefined,
         deliveryLng: previous.deliveryLng ?? undefined,
         comment: previous.comment ?? undefined,
-        paymentMethod:
-          previous.paymentMethod === PaymentMethod.KASPI_TRANSFER
-            ? PaymentMethod.KASPI_TRANSFER
-            : PaymentMethod.CASH,
+        // Food is paid by Kaspi invoice only; old cash orders repeat that way too.
+        paymentMethod: PaymentMethod.KASPI_TRANSFER,
+        kaspiPhone: previous.kaspiPhone ?? undefined,
         items: previous.items.map((item) => ({
           menuItemId: item.menuItemId,
           qty: item.qty,
@@ -727,7 +781,11 @@ export class FoodOrdersService {
 
   private async afterStatusUpdate(order: any) {
     this.foodOrdersGateway.emitOrderUpdated(order);
-    const message = this.statusMessage(order.status, order.ownCourier);
+    const message = this.statusMessage(
+      order.status,
+      order.ownCourier,
+      order.paymentMethod === PaymentMethod.KASPI_TRANSFER,
+    );
     if (message) {
       await this.notificationsService.sendPush(order.passenger?.user?.pushToken, {
         ...message,
@@ -750,7 +808,16 @@ export class FoodOrdersService {
     }
   }
 
-  private statusMessage(status: FoodOrderStatus, ownCourier = false) {
+  private statusMessage(status: FoodOrderStatus, ownCourier = false, kaspi = false) {
+    if (kaspi && status === FoodOrderStatus.ACCEPTED) {
+      return {
+        title: 'Заказ принят',
+        body: 'Заведение пришлёт счёт в Kaspi. Оплатите его, и заказ начнут готовить.',
+      };
+    }
+    if (kaspi && status === FoodOrderStatus.PREPARING) {
+      return { title: 'Оплата получена', body: 'Ваш заказ готовят.' };
+    }
     if (ownCourier && status === FoodOrderStatus.ON_DELIVERY) {
       return { title: 'Заказ в пути', body: 'Курьер заведения везёт ваш заказ.' };
     }

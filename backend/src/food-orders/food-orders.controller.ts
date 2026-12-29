@@ -20,6 +20,7 @@ import {
   ValidateNested,
   IsLatitude,
   IsLongitude,
+  Matches,
   Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -72,6 +73,10 @@ class CreateFoodOrderDto {
 
   @IsEnum(PaymentMethod)
   paymentMethod!: PaymentMethod;
+
+  @IsOptional()
+  @Matches(/^\+7\d{10}$/, { message: 'Проверьте номер Kaspi' })
+  kaspiPhone?: string;
 
   @IsOptional()
   @IsString()
@@ -176,6 +181,13 @@ export class FoodOrdersController {
       id,
       dto.reason,
     );
+  }
+
+  @Post(':id/received')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.PASSENGER)
+  received(@Param('id') id: string, @Req() req: any) {
+    return this.foodOrdersService.confirmReceived(req.user.userId, id);
   }
 
   @Post(':id/repeat')
