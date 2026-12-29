@@ -52,7 +52,7 @@ export default {
       // иначе маска срезает верх и низ метки.
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B0F15"
+        "backgroundColor": "#101113"
       },
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -89,14 +89,14 @@ export default {
         }
       ],
       [
-        // The logo art sits on a #0B1016 square, so the splash uses that
-        // colour too - on the app's #09090B the square would show as a box.
+        // The splash matches the icon's own background, a shade lighter
+        // than the app's #09090B, so the two read as one mark.
         "expo-splash-screen",
         {
           "image": "./assets/adaptive-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#0B1016"
+          "backgroundColor": "#101113"
         }
       ],
       [
