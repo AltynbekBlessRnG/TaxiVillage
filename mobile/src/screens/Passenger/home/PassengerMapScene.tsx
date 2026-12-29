@@ -3,7 +3,6 @@ import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppMap, MapPin, MapRoute, MapViewMarker, type AppMapRef, type Region } from '../../../components/map/AppMap';
 import { colors, themed } from '../../../theme/colors';
 import { useReduceMotion } from '../../../hooks/useReduceMotion';
-import { distanceMeters } from '../../../utils/map';
 import { CarBadge } from '../../../components/Car/CarBadge';
 
 type Props = {
@@ -119,14 +118,12 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
   showSearchingRadar,
 }) => {
   const { height } = useWindowDimensions();
-  // Routing snaps the pickup onto a road, often a few metres from the GPS fix.
   const pickup = !activeRide && !activeCourierOrder && routeCoordinates.length >= 2
     ? routeCoordinates[0]
     : null;
-  const atPickup = userLocation && pickup && distanceMeters(userLocation, {
-    lat: pickup.latitude,
-    lng: pickup.longitude,
-  }) < 35;
+  // The pickup mark is the same dot as the passenger's own position. Two of them
+  // side by side read as two pickups, so the trip's start is the only one drawn.
+  const hasStartMark = Boolean(pickup || activeRide?.fromLat || activeCourierOrder?.pickupLat);
   return (
     <View style={styles.mapContainer}>
       <AppMap
@@ -157,7 +154,7 @@ export const PassengerMapScene: React.FC<Props> = React.memo(({
           </>
         ) : null}
 
-        {userLocation && !showSearchingRadar && !atPickup ? (
+        {userLocation && !showSearchingRadar && !hasStartMark ? (
           <MapPin coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} color={colors.accent} size={16} />
         ) : null}
 
