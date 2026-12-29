@@ -9,6 +9,7 @@ import { ForbiddenException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '../auth/auth.service';
 import { RedisService } from '../redis/redis.service';
+import { stripSecrets } from '../common/strip-secrets';
 
 interface RidePayload {
   id: string;
@@ -78,7 +79,7 @@ export class RidesGateway implements OnGatewayConnection, OnGatewayDisconnect {
       rooms.push(`user:${ride.driver.userId}`);
     }
     for (const room of rooms) {
-      this.server.to(room).emit('ride:created', ride);
+      this.server.to(room).emit('ride:created', stripSecrets(ride));
     }
   }
 
@@ -91,13 +92,13 @@ export class RidesGateway implements OnGatewayConnection, OnGatewayDisconnect {
       rooms.push(`user:${ride.driver.userId}`);
     }
     for (const room of rooms) {
-      this.server.to(room).emit('ride:updated', ride);
+      this.server.to(room).emit('ride:updated', stripSecrets(ride));
     }
   }
 
   emitRideUpdatedToUser(userId: string, ride: RidePayload) {
     const room = `user:${userId}`;
-    this.server.to(room).emit('ride:updated', ride);
+    this.server.to(room).emit('ride:updated', stripSecrets(ride));
   }
 
   emitDriverMoved(rideId: string, lat: number, lng: number) {
@@ -107,7 +108,7 @@ export class RidesGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   emitRideOffer(driverUserId: string, ride: RidePayload) {
     const room = `user:${driverUserId}`;
-    this.server.to(room).emit('ride:offer', ride);
+    this.server.to(room).emit('ride:offer', stripSecrets(ride));
   }
 
   private rejectUnauthorized(client: import('socket.io').Socket) {

@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from '../auth/auth.service';
 import { RedisService } from '../redis/redis.service';
+import { stripSecrets } from '../common/strip-secrets';
 
 interface FoodOrderPayload {
   id: string;
@@ -90,29 +91,29 @@ export class FoodOrdersGateway implements OnGatewayConnection, OnGatewayDisconne
 
   emitOrderCreated(order: FoodOrderPayload) {
     if (order.passenger?.userId) {
-      this.server.to(`user:${order.passenger.userId}`).emit('food-order:created', order);
+      this.server.to(`user:${order.passenger.userId}`).emit('food-order:created', stripSecrets(order));
     }
     if (order.merchant?.userId) {
-      this.server.to(`user:${order.merchant.userId}`).emit('food-order:created', order);
+      this.server.to(`user:${order.merchant.userId}`).emit('food-order:created', stripSecrets(order));
     }
   }
 
   emitOrderUpdated(order: FoodOrderPayload) {
     if (order.passenger?.userId) {
-      this.server.to(`user:${order.passenger.userId}`).emit('food-order:updated', order);
+      this.server.to(`user:${order.passenger.userId}`).emit('food-order:updated', stripSecrets(order));
     }
     if (order.merchant?.userId) {
-      this.server.to(`user:${order.merchant.userId}`).emit('food-order:updated', order);
+      this.server.to(`user:${order.merchant.userId}`).emit('food-order:updated', stripSecrets(order));
     }
     if (order.driver?.userId) {
-      this.server.to(`user:${order.driver.userId}`).emit('food-order:updated', order);
+      this.server.to(`user:${order.driver.userId}`).emit('food-order:updated', stripSecrets(order));
     }
-    this.server.to(`food-order:${order.id}`).emit('food-order:updated', order);
+    this.server.to(`food-order:${order.id}`).emit('food-order:updated', stripSecrets(order));
   }
 
   emitDeliveryAvailable(order: FoodOrderPayload, driverUserIds: string[]) {
     for (const userId of driverUserIds) {
-      this.server.to(`user:${userId}`).emit('food-delivery:available', order);
+      this.server.to(`user:${userId}`).emit('food-delivery:available', stripSecrets(order));
     }
   }
 

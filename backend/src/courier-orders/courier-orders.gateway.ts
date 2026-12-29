@@ -14,6 +14,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from '../auth/auth.service';
 import { RedisService } from '../redis/redis.service';
+import { stripSecrets } from '../common/strip-secrets';
 
 interface CourierOrderPayload {
   id: string;
@@ -90,29 +91,29 @@ export class CourierOrdersGateway implements OnGatewayConnection, OnGatewayDisco
 
   emitOrderCreated(order: CourierOrderPayload) {
     if (order.passenger?.userId) {
-      this.server.to(`user:${order.passenger.userId}`).emit('courier-order:created', order);
+      this.server.to(`user:${order.passenger.userId}`).emit('courier-order:created', stripSecrets(order));
     }
     if (order.courier?.userId) {
-      this.server.to(`user:${order.courier.userId}`).emit('courier-order:created', order);
+      this.server.to(`user:${order.courier.userId}`).emit('courier-order:created', stripSecrets(order));
     }
   }
 
   emitOrderUpdated(order: CourierOrderPayload) {
     if (order.passenger?.userId) {
-      this.server.to(`user:${order.passenger.userId}`).emit('courier-order:updated', order);
+      this.server.to(`user:${order.passenger.userId}`).emit('courier-order:updated', stripSecrets(order));
     }
     if (order.courier?.userId) {
-      this.server.to(`user:${order.courier.userId}`).emit('courier-order:updated', order);
+      this.server.to(`user:${order.courier.userId}`).emit('courier-order:updated', stripSecrets(order));
     }
-    this.server.to(`courier-order:${order.id}`).emit('courier-order:updated', order);
+    this.server.to(`courier-order:${order.id}`).emit('courier-order:updated', stripSecrets(order));
   }
 
   emitOrderUpdatedToUser(userId: string, order: CourierOrderPayload) {
-    this.server.to(`user:${userId}`).emit('courier-order:updated', order);
+    this.server.to(`user:${userId}`).emit('courier-order:updated', stripSecrets(order));
   }
 
   emitCourierOffer(courierUserId: string, order: CourierOrderPayload) {
-    this.server.to(`user:${courierUserId}`).emit('courier-order:offer', order);
+    this.server.to(`user:${courierUserId}`).emit('courier-order:offer', stripSecrets(order));
   }
 
   emitCourierMoved(orderId: string, lat: number, lng: number) {

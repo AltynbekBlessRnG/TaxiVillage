@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Server, Socket } from 'socket.io';
 import { JwtPayload } from '../auth/auth.service';
 import { RedisService } from '../redis/redis.service';
+import { stripSecrets } from '../common/strip-secrets';
 
 @WebSocketGateway({
   namespace: '/app',
@@ -82,29 +83,29 @@ export class IntercityGateway implements OnGatewayConnection, OnGatewayDisconnec
   }
 
   emitOrderUpdated(order: any) {
-    this.server.to(`intercity-order:${order.id}`).emit('intercity-order:updated', order);
+    this.server.to(`intercity-order:${order.id}`).emit('intercity-order:updated', stripSecrets(order));
     if (order?.passenger?.userId) {
-      this.server.to(`user:${order.passenger.userId}`).emit('intercity-order:updated', order);
+      this.server.to(`user:${order.passenger.userId}`).emit('intercity-order:updated', stripSecrets(order));
     }
     if (order?.driver?.userId) {
-      this.server.to(`user:${order.driver.userId}`).emit('intercity-order:updated', order);
+      this.server.to(`user:${order.driver.userId}`).emit('intercity-order:updated', stripSecrets(order));
     }
   }
 
   emitBookingUpdated(booking: any) {
-    this.server.to(`intercity-booking:${booking.id}`).emit('intercity-booking:updated', booking);
+    this.server.to(`intercity-booking:${booking.id}`).emit('intercity-booking:updated', stripSecrets(booking));
     if (booking?.passenger?.user?.id) {
-      this.server.to(`user:${booking.passenger.user.id}`).emit('intercity-booking:updated', booking);
+      this.server.to(`user:${booking.passenger.user.id}`).emit('intercity-booking:updated', stripSecrets(booking));
     }
     if (booking?.trip?.driver?.user?.id) {
-      this.server.to(`user:${booking.trip.driver.user.id}`).emit('intercity-booking:updated', booking);
+      this.server.to(`user:${booking.trip.driver.user.id}`).emit('intercity-booking:updated', stripSecrets(booking));
     }
   }
 
   emitTripUpdated(trip: any) {
-    this.server.to(`intercity-trip:${trip.id}`).emit('intercity-trip:updated', trip);
+    this.server.to(`intercity-trip:${trip.id}`).emit('intercity-trip:updated', stripSecrets(trip));
     if (trip?.driver?.user?.id) {
-      this.server.to(`user:${trip.driver.user.id}`).emit('intercity-trip:updated', trip);
+      this.server.to(`user:${trip.driver.user.id}`).emit('intercity-trip:updated', stripSecrets(trip));
     }
   }
 
