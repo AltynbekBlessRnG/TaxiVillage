@@ -145,9 +145,6 @@ export const CargoHomeScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       }
     >
-      <Text style={[s.hint, { marginBottom: 14 }]}>
-        {t("Назовите свою цену. Водители грузовых машин предложат свои, а вы выберете, с кем ехать.")}</Text>
-
       <AddressField label={t("Откуда забрать")} value={from} onChange={setFrom} />
       <AddressField label={t("Куда отвезти")} value={to} onChange={setTo} color={colors.danger} />
 

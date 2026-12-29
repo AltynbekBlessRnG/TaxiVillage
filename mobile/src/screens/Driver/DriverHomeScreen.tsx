@@ -61,6 +61,12 @@ const LOCATION_JITTER_METERS = 5;
  */
 const IDLE_LOCATION_INTERVAL_MS = 15000;
 const TRIP_LOCATION_INTERVAL_MS = 5000;
+/**
+ * iOS ignores the intervals above and reports every fix, about one a second,
+ * which kept the phone busy and hot. Distance is the only limit it honours.
+ */
+const IDLE_LOCATION_DISTANCE_METERS = 30;
+const TRIP_LOCATION_DISTANCE_METERS = 10;
 const NO_LOCATION = 'no-location';
 
 interface RideOffer {
@@ -571,7 +577,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
           profile?.driverMode === 'COURIER'
             ? apiClient.post('/couriers/status', { isOnline: false })
             : apiClient.post('/drivers/status', { isOnline: false }),
-          profile?.driverMode === 'COURIER' ? Promise.resolve() : stopDriverBackgroundTracking(),
+          stopDriverBackgroundTracking(),
         ]);
       } catch {
         // Ignore offline cleanup errors.
@@ -595,7 +601,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         profile?.driverMode === 'COURIER'
           ? apiClient.post('/couriers/status', { isOnline: false })
           : apiClient.post('/drivers/status', { isOnline: false }),
-        profile?.driverMode === 'COURIER' ? Promise.resolve() : stopDriverBackgroundTracking(),
+        stopDriverBackgroundTracking(),
       ]);
     }
 
@@ -1192,6 +1198,14 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, [isFocused, isOnline, profile?.driverMode]);
 
+  // Tracking outlives the app, and the server can end a shift by itself (the
+  // phone was offline, documents expired). Off the line it must never run.
+  useEffect(() => {
+    if (profileReady && !isOnline) {
+      stopDriverBackgroundTracking().catch(() => {});
+    }
+  }, [isOnline, profileReady]);
+
   // The Google map used to report the driver's position itself; MapLibre
   // does not, so the position comes straight from expo-location at the same
   // pace: every few seconds on a trip, every 15 s while waiting for orders.
@@ -1210,7 +1224,7 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         {
           accuracy: hasActiveTrip ? Location.Accuracy.High : Location.Accuracy.Balanced,
           timeInterval: interval,
-          distanceInterval: 0,
+          distanceInterval: hasActiveTrip ? TRIP_LOCATION_DISTANCE_METERS : IDLE_LOCATION_DISTANCE_METERS,
         },
         (position) => handleUserLocationChangeRef.current(position.coords),
       ).catch(() => null);
@@ -1402,7 +1416,10 @@ export const DriverHomeScreen: React.FC<Props> = ({ navigation }) => {
         )}
       </AppMap>
 
-      <ConnectionBanner visible={isOnline && socketState !== 'connected'} />
+      {/* Intercity keeps no live connection open, so there is none to lose. */}
+      <ConnectionBanner
+        visible={isOnline && profile?.driverMode !== 'INTERCITY' && socketState !== 'connected'}
+      />
 
       <TouchableOpacity
         style={[styles.burgerBtn, { top: topInset + 8 }]}

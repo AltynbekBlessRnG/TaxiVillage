@@ -13,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../../components/Touchable';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhoto } from '../../utils/pickPhoto';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -157,27 +157,15 @@ export const MenuEditorScreen: React.FC<Props> = ({ navigation }) => {
 
   const pickAndUploadItemImage = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (permission.status !== 'granted') {
-        showAlert(t("Нужен доступ"), t("Разрешите доступ к галерее, чтобы загрузить фото блюда."));
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.85,
-      });
-
-      if (result.canceled || !result.assets[0]) {
+      const uri = await pickPhoto([1, 1]);
+      if (!uri) {
         return;
       }
 
       setUploadingImage(true);
       const formData = new FormData();
       formData.append('file', {
-        uri: result.assets[0].uri,
+        uri,
         type: 'image/jpeg',
         name: `menu_item_${Date.now()}.jpg`,
       } as any);

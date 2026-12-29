@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import * as ImagePicker from 'expo-image-picker';
+import { pickPhoto } from '../../utils/pickPhoto';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
@@ -99,37 +100,30 @@ export const DriverDocumentsScreen: React.FC<Props> = ({ navigation, route }) =>
         // Photographing the document is what people actually do - it is lying
         // on the table in front of them. Sending them to the gallery first
         // meant taking the picture in another app and coming back.
-        const permissionResult =
-          source === 'camera'
-            ? await ImagePicker.requestCameraPermissionsAsync()
-            : await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (permissionResult.status !== 'granted') {
-          showAlert(
-            t("Ошибка"),
-            source === 'camera'
-              ? t("Нужен доступ к камере, чтобы сфотографировать документ")
-              : t("Нужен доступ к галерее для загрузки документов"),
-          );
-          return;
+        let uri: string | null = null;
+        if (source === 'camera') {
+          const permission = await ImagePicker.requestCameraPermissionsAsync();
+          if (permission.status !== 'granted') {
+            showAlert(t("Ошибка"), t("Нужен доступ к камере, чтобы сфотографировать документ"));
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [4, 3],
+            quality: 0.8,
+          });
+          uri = result.canceled ? null : (result.assets[0]?.uri ?? null);
+        } else {
+          uri = await pickPhoto([4, 3], 0.8);
         }
 
-        const pickerOptions = {
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          allowsEditing: true,
-          aspect: [4, 3] as [number, number],
-          quality: 0.8,
-        };
-        const result =
-          source === 'camera'
-            ? await ImagePicker.launchCameraAsync(pickerOptions)
-            : await ImagePicker.launchImageLibraryAsync(pickerOptions);
-
-        if (!result.canceled && result.assets[0]) {
+        if (uri) {
           setUploadingDoc(docType);
           const formData = new FormData();
           formData.append('type', docType);
           formData.append('file', {
-            uri: result.assets[0].uri,
+            uri,
             type: 'image/jpeg',
             name: `${docType}_${Date.now()}.jpg`,
           } as any);

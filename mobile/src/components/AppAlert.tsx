@@ -3,12 +3,13 @@ import { Text } from '../theme/Typography';
 import {
   Alert,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
-import { colors, themed } from '../theme/colors';
+import { colors, currentScheme, themed } from '../theme/colors';
 import { t } from '../i18n';
 
 export type AppAlertButton = {
@@ -35,10 +36,16 @@ type Presenter = (request: AppAlertRequest) => void;
 let presenter: Presenter | null = null;
 let nextRequestId = 1;
 
+const DISMISS_BUTTON: AppAlertButton = themed(() => ({ text: t("Понятно") }));
+
 /**
  * Drop-in replacement for `Alert.alert`. Same argument shape, so call sites
  * only swap the identifier, but it renders the app's own dark card instead of
  * the OS dialog, which arrives in the system light theme on Android.
+ *
+ * On iOS it is the system alert. The card is a Modal at the app root, and iOS
+ * will not show that over a screen that is itself presented modally, which
+ * every sheet is: the alert stayed invisible and the app stopped responding.
  */
 export function showAlert(
   title: string,
@@ -46,6 +53,14 @@ export function showAlert(
   buttons?: AppAlertButton[],
   options?: { cancelable?: boolean },
 ): void {
+  if (Platform.OS === 'ios') {
+    Alert.alert(title, message, buttons?.length ? buttons : [DISMISS_BUTTON], {
+      ...options,
+      userInterfaceStyle: currentScheme(),
+    });
+    return;
+  }
+
   const request: AppAlertRequest = {
     id: nextRequestId++,
     title,
@@ -63,8 +78,6 @@ export function showAlert(
 
   presenter(request);
 }
-
-const DISMISS_BUTTON: AppAlertButton = themed(() => ({ text: t("Понятно") }));
 
 export const AlertHost: React.FC = () => {
   const [queue, setQueue] = useState<AppAlertRequest[]>([]);

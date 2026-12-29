@@ -1,11 +1,13 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Text } from '../theme/Typography';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 import { TouchableOpacity } from './Touchable';
@@ -17,6 +19,18 @@ import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'rea
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScreen, useSheet } from './BottomSheetScreen';
 import { t } from '../i18n';
+
+type Measurable = {
+  measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+};
+
+const RevealContext = createContext<(node: Measurable | null) => void>(() => undefined);
+
+/**
+ * Scrolls the screen just enough to lift something out from under the
+ * keyboard, for content that appears while typing (address suggestions).
+ */
+export const useReveal = () => useContext(RevealContext);
 
 type ServiceScreenProps = {
   accentColor: string;
@@ -127,6 +141,10 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
   // and a pull down at the top of the content puts the sheet away.
   const sheet = useSheet();
   const ownScrollY = useSharedValue(0);
+  const ownScrollRef = useRef<any>(null);
+  const listRef = scrollRef ?? ownScrollRef;
+  const footerHeight = useRef(0);
+  const keyboardTop = useRef<number | null>(null);
   const sheetScrollY = sheet?.scrollY ?? ownScrollY;
   const reportScroll = useAnimatedScrollHandler(
     (event) => {
@@ -137,10 +155,44 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
     },
     [onScrollY],
   );
+  const reveal = useCallback(
+    (node: Measurable | null) => {
+      if (!node || keyboardTop.current === null) {
+        return;
+      }
+      const bottomEdge = keyboardTop.current - footerHeight.current - 16;
+      node.measureInWindow((_x, y, _width, height) => {
+        const hidden = y + height - bottomEdge;
+        if (hidden <= 0) {
+          return;
+        }
+        // Something taller than the space left keeps its top on the screen.
+        const room = Math.max(0, y - ((sheet?.contentTop ?? 0) + 12));
+        listRef.current?.scrollTo?.({ y: sheetScrollY.value + Math.min(hidden, room), animated: true });
+      });
+    },
+    [listRef, sheet?.contentTop, sheetScrollY],
+  );
+  // The keyboard covered the field being typed into (the comment and the
+  // price at the bottom of a form); once it is up, bring that field in view.
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      const field = TextInput.State.currentlyFocusedInput() as unknown as Measurable | null;
+      requestAnimationFrame(() => reveal(field));
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTop.current = null;
+    });
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [reveal]);
   const Scroll = sheet ? Animated.ScrollView : ScrollView;
   const scroll = (
       <Scroll
-        ref={scrollRef}
+        ref={listRef}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -148,11 +200,18 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
         // No rubber band inside a sheet: the pull at the top belongs to the sheet.
         overScrollMode={sheet ? 'never' : undefined}
         bounces={!sheet}
-        scrollEventThrottle={sheet ? 16 : undefined}
-        onScroll={sheet ? reportScroll : onScrollY ? (event: any) => onScrollY(event.nativeEvent.contentOffset.y) : undefined}
+        scrollEventThrottle={16}
+        onScroll={
+          sheet
+            ? reportScroll
+            : (event: any) => {
+                ownScrollY.value = event.nativeEvent.contentOffset.y;
+                onScrollY?.(event.nativeEvent.contentOffset.y);
+              }
+        }
       >
         {sheet || !subtitle ? null : <Text style={styles.subtitle}>{subtitle}</Text>}
-        {children}
+        <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
       </Scroll>
   );
   // A full page draws the same header a sheet does: round back, big title.
@@ -182,7 +241,8 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+      // It measures itself from its parent; in a sheet that starts lower down.
+      keyboardVerticalOffset={(sheet?.contentTop ?? 0) + (Platform.OS === 'ios' ? 12 : 0)}
     >
       {pageHeader}
       {loading ? (
@@ -194,7 +254,16 @@ const ServiceBody: React.FC<ServiceScreenProps> = ({
       ) : (
         scroll
       )}
-      {footer && !loading ? <View style={[styles.footer, styles.sheetFooter]}>{footer}</View> : null}
+      {footer && !loading ? (
+        <View
+          style={[styles.footer, styles.sheetFooter]}
+          onLayout={(event) => {
+            footerHeight.current = event.nativeEvent.layout.height;
+          }}
+        >
+          {footer}
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   </SafeAreaView>
   );

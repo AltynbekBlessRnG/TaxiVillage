@@ -26,7 +26,11 @@ const STEPS: ProgressStep[] = themedList(() => ([
   { icon: 'flag-outline', label: t("Отдал") },
 ]));
 const STEP_OF: Record<string, number> = { DRIVER_ASSIGNED: 0, AT_MERCHANT: 1, ON_DELIVERY: 2, DELIVERED: 3 };
-const payLabel = (method?: string) => (method === 'KASPI_TRANSFER' ? t("Перевод Kaspi") : t("Наличными"));
+/** Where the courier's money comes from: a paid order is settled at the restaurant. */
+const payLabel = (order: any) =>
+  order.paymentMethod === 'KASPI_TRANSFER'
+    ? t("{0} ₸ получите в заведении. С клиента ничего не берите", [Math.round(Number(order.driverPayout || 0))])
+    : t("Клиент платит наличными: {0} ₸", [Math.round(Number(order.totalPrice || 0))]);
 
 const nextStatus: Record<string, { status: string; label: string } | undefined> = themed(() => ({
   DRIVER_ASSIGNED: { status: 'AT_MERCHANT', label: t("Я в заведении") },
@@ -135,7 +139,7 @@ export const FoodDeliveriesScreen: React.FC<Props> = () => {
     <View style={styles.facts}>
       <View style={styles.fact}>
         <Ionicons name="wallet-outline" size={18} color={colors.sheetTextSecondary} />
-        <Text style={styles.factText}>{payLabel(order.paymentMethod)}</Text>
+        <Text style={styles.factText}>{payLabel(order)}</Text>
       </View>
       {order.distanceToMerchantKm != null ? (
         <View style={styles.fact}>
@@ -263,8 +267,8 @@ const styles = themed(() => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.sheetBorder,
   },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  factText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  factText: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '700' },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   routeChip: {
     flex: 1,

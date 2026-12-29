@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text } from '../../theme/Typography';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,6 +11,8 @@ import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { createFoodOrdersSocket } from '../../api/socket';
 import { loadAuth } from '../../storage/authStorage';
+import { RoundIcon } from '../../components/Sheet/SheetParts';
+import { formatPhoneInput } from '../../utils/phone';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed } from '../../theme/colors';
@@ -24,7 +27,31 @@ type OrderAction = {
   kind: 'primary' | 'secondary';
   /** Asked before an action that can't be undone. */
   confirm?: { title: string; message: string; button: string };
+  /** Accepting also copies the number the Kaspi invoice goes to. */
+  copyKaspiPhone?: boolean;
 };
+
+const kaspiPhoneOf = (order: any): string | null =>
+  order.paymentMethod === 'KASPI_TRANSFER' ? order.kaspiPhone || order.passengerPhoneSnapshot || null : null;
+
+/** What the restaurant should do with the money right now, if anything. */
+function moneyHint(order: any): string | null {
+  if (order.paymentMethod !== 'KASPI_TRANSFER') {
+    return null;
+  }
+  const phone = kaspiPhoneOf(order);
+  if (['PLACED', 'ACCEPTED'].includes(order.status) && phone) {
+    return t("Выставьте удалёнку в Kaspi: {0} ₸ на {1}. Готовьте, когда деньги придут.", [
+      Math.round(Number(order.totalPrice || 0)),
+      formatPhoneInput(phone),
+    ]);
+  }
+  const payout = Math.round(Number(order.driverPayout || 0));
+  if (['DRIVER_ASSIGNED', 'AT_MERCHANT'].includes(order.status) && payout > 0) {
+    return t("Отдайте курьеру {0} ₸ за доставку, когда он заберёт заказ.", [payout]);
+  }
+  return null;
+}
 
 const FIND_COURIER: OrderAction = themed(() => ({
   status: 'SEARCHING_DRIVER',
@@ -39,7 +66,7 @@ const OWN_COURIER: OrderAction = themed(() => ({
     title: t("Отдать своему курьеру?"),
     message:
       t("Заказ повезёт ваш курьер, курьеры приложения его больше не увидят. Плата за доставку остаётся вам. Отменить это нельзя."),
-    button: 'Отдать',
+    button: t("Отдать"),
   },
 }));
 
@@ -51,9 +78,19 @@ const OWN_COURIER: OrderAction = themed(() => ({
 function orderActions(order: any): OrderAction[] {
   switch (order.status) {
     case 'PLACED':
-      return [{ status: 'ACCEPTED', label: t("Принять заказ"), kind: 'primary' }];
+      return [
+        kaspiPhoneOf(order)
+          ? { status: 'ACCEPTED', label: t("Принять и скопировать номер"), kind: 'primary', copyKaspiPhone: true }
+          : { status: 'ACCEPTED', label: t("Принять заказ"), kind: 'primary' },
+      ];
     case 'ACCEPTED':
-      return [{ status: 'PREPARING', label: t("Начать готовить"), kind: 'primary' }];
+      return [
+        {
+          status: 'PREPARING',
+          label: order.paymentMethod === 'KASPI_TRANSFER' ? t("Оплачено, готовим") : t("Начать готовить"),
+          kind: 'primary',
+        },
+      ];
     case 'PREPARING':
     case 'READY_FOR_PICKUP':
       return [FIND_COURIER, OWN_COURIER];
@@ -69,7 +106,7 @@ function orderActions(order: any): OrderAction[] {
               confirm: {
                 title: t("Заказ доставлен?"),
                 message: t("Отметьте, только когда клиент получил заказ."),
-                button: 'Доставлен',
+                button: t("Доставлен"),
               },
             },
           ]
@@ -125,6 +162,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
   const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab | null>(null);
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
 
   const loadOrders = useCallback(() =>
     apiClient
@@ -180,6 +218,10 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
     try {
       await apiClient.post(`/food-orders/${orderId}/status`, { status: nextStatus });
       await loadOrders();
+      // The accepted order moves to the other tab; follow it, its next step is there.
+      if (nextStatus === 'ACCEPTED') {
+        setTab('active');
+      }
     } catch (error: any) {
       const message = error?.response?.data?.message || t("Не удалось обновить статус");
       showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
@@ -188,7 +230,22 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
     }
   };
 
-  const runAction = (orderId: string, action: OrderAction) => {
+  const copyKaspiPhone = (order: any) => {
+    const phone = kaspiPhoneOf(order);
+    if (!phone) {
+      return;
+    }
+    // Ten digits: fields that show +7 themselves lose digits when it is pasted too.
+    Clipboard.setStringAsync(phone.replace(/^\+7/, ''))
+      .then(() => setCopiedOrderId(order.id))
+      .catch(() => null);
+  };
+
+  const runAction = (order: any, action: OrderAction) => {
+    const orderId = order.id;
+    if (action.copyKaspiPhone) {
+      copyKaspiPhone(order);
+    }
     if (!action.confirm) {
       advanceStatus(orderId, action.status).catch(() => null);
       return;
@@ -204,30 +261,39 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
     ]);
   };
 
-  const cancelOrder = (orderId: string) => {
+  const cancelWith = (orderId: string, reason: string) => {
+    apiClient
+      .post(`/food-orders/${orderId}/cancel`, { reason })
+      .then(loadOrders)
+      .catch((error: any) => {
+        const message = error?.response?.data?.message || t("Не удалось отменить заказ");
+        showAlert(t("Ошибка"), Array.isArray(message) ? message.join(', ') : message);
+      });
+  };
+
+  const cancelOrder = (order: any) => {
+    const kaspi = order.paymentMethod === 'KASPI_TRANSFER';
+    const paid = kaspi && !['PLACED', 'ACCEPTED'].includes(order.status);
     showAlert(
       t("Отменить заказ?"),
-      t("Клиент сразу получит уведомление. Используйте отмену, если блюдо недоступно."),
+      paid
+        ? t("Клиент уже оплатил. Верните ему деньги в Kaspi. Он сразу получит уведомление об отмене.")
+        : t("Клиент сразу получит уведомление."),
       [
         { text: t("Назад"), style: 'cancel' },
+        ...(kaspi && order.status === 'ACCEPTED'
+          ? [
+              {
+                text: t("Клиент не оплатил"),
+                style: 'destructive' as const,
+                onPress: () => cancelWith(order.id, t("Счёт в Kaspi не оплачен")),
+              },
+            ]
+          : []),
         {
           text: t("Блюдо недоступно"),
           style: 'destructive',
-          onPress: () => {
-            apiClient
-              .post(`/food-orders/${orderId}/cancel`, {
-                reason: t("Одно или несколько блюд недоступны"),
-              })
-              .then(loadOrders)
-              .catch((error: any) => {
-                const message =
-                  error?.response?.data?.message || t("Не удалось отменить заказ");
-                showAlert(
-                  t("Ошибка"),
-                  Array.isArray(message) ? message.join(', ') : message,
-                );
-              });
-          },
+          onPress: () => cancelWith(order.id, t("Одно или несколько блюд недоступны")),
         },
       ],
     );
@@ -286,6 +352,8 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
         const primary = actions.find((action) => action.kind === 'primary');
         const secondary = actions.find((action) => action.kind === 'secondary');
         const busy = busyOrderId === order.id;
+        const clientPhone = order.passengerPhoneSnapshot || order.passenger?.user?.phone;
+        const money = moneyHint(order);
         const highlighted = route.params?.orderId === order.id;
         return (
           <View key={order.id} style={[styles.card, highlighted && styles.cardHighlighted]}>
@@ -305,10 +373,18 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
               <Ionicons name="location-outline" size={20} color={colors.foodText} />
               <View style={styles.flex}>
                 <Text style={styles.address}>{order.deliveryAddress}</Text>
-                <Text style={styles.client}>
-                  {order.passenger?.fullName || order.passenger?.user?.phone || t("Клиент")}
-                </Text>
+                <Text style={styles.client}>{order.passenger?.fullName || t("Клиент")}</Text>
+                {clientPhone ? <Text style={styles.client}>{formatPhoneInput(clientPhone)}</Text> : null}
               </View>
+              {clientPhone && !['DELIVERED', 'CANCELED'].includes(order.status) ? (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(`tel:${clientPhone}`).catch(() => null)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Позвонить клиенту")}
+                >
+                  <RoundIcon name="call-outline" accent />
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             <View style={styles.items}>
@@ -324,6 +400,25 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
               <Text style={styles.total}>{Math.round(Number(order.totalPrice || 0))} ₸</Text>
             </View>
 
+            {order.comment ? <Text style={styles.hint}>{t("Комментарий: {0}", [order.comment])}</Text> : null}
+            {money ? <Text style={styles.hint}>{money}</Text> : null}
+            {order.status === 'ACCEPTED' && kaspiPhoneOf(order) ? (
+              <TouchableOpacity
+                style={styles.copyRow}
+                onPress={() => copyKaspiPhone(order)}
+                accessibilityRole="button"
+              >
+                <Ionicons
+                  name={copiedOrderId === order.id ? 'checkmark' : 'copy-outline'}
+                  size={18}
+                  color={colors.foodText}
+                />
+                <Text style={styles.copyText}>
+                  {copiedOrderId === order.id ? t("Номер скопирован") : t("Скопировать номер")}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
             {order.status === 'SEARCHING_DRIVER' ? (
               <Text style={styles.hint}>{t("Ищем курьера. Если долго никто не берёт — отправьте своим.")}</Text>
             ) : null}
@@ -333,7 +428,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                 {secondary ? (
                   <TouchableOpacity
                     style={[styles.ghost, busy && styles.dimmed]}
-                    onPress={() => runAction(order.id, secondary)}
+                    onPress={() => runAction(order, secondary)}
                     disabled={busy}
                     accessibilityRole="button"
                   >
@@ -343,7 +438,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
                 {primary ? (
                   <TouchableOpacity
                     style={[styles.primary, busy && styles.dimmed]}
-                    onPress={() => runAction(order.id, primary)}
+                    onPress={() => runAction(order, primary)}
                     disabled={busy}
                     accessibilityRole="button"
                   >
@@ -354,7 +449,7 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
             ) : null}
 
             {['PLACED', 'ACCEPTED', 'PREPARING', 'SEARCHING_DRIVER'].includes(order.status) ? (
-              <TouchableOpacity style={styles.cancel} onPress={() => cancelOrder(order.id)} accessibilityRole="button">
+              <TouchableOpacity style={styles.cancel} onPress={() => cancelOrder(order)} accessibilityRole="button">
                 <Text style={styles.cancelText}>{t("Отменить заказ")}</Text>
               </TouchableOpacity>
             ) : null}
@@ -367,6 +462,8 @@ export const MerchantOrdersScreen: React.FC<Props> = ({ navigation, route }) => 
 };
 
 const styles = themed(() => StyleSheet.create({
+  copyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  copyText: { color: colors.foodText, fontSize: 15, fontWeight: '800' },
   flex: { flex: 1, minWidth: 0 },
   dimmed: { opacity: 0.55 },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 12 },

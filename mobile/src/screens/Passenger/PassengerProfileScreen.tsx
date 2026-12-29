@@ -5,7 +5,7 @@ import { TouchableOpacity } from '../../components/Touchable';
 import { ServiceScreen } from '../../components/ServiceScreen';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhoto } from '../../utils/pickPhoto';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient, logout } from '../../api/client';
 import { becomeDriver, fetchRoles, switchRole, type RolesInfo } from '../../api/roles';
@@ -85,33 +85,15 @@ export const PassengerProfileScreen: React.FC<Props> = ({ navigation }) => {
 
   const pickAndUploadAvatar = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (permission.status !== 'granted') {
-        setModal({
-          visible: true,
-          title: t("Нужен доступ"),
-          message: permission.canAskAgain
-            ? t("Разрешите доступ к галерее, чтобы поставить фото профиля.")
-            : t("Доступ к галерее отключён. Откройте настройки приложения и включите фото и видео."),
-        });
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.85,
-      });
-
-      if (result.canceled || !result.assets[0]) {
+      const uri = await pickPhoto([1, 1]);
+      if (!uri) {
         return;
       }
 
       setUploadingAvatar(true);
       const formData = new FormData();
       formData.append('file', {
-        uri: result.assets[0].uri,
+        uri,
         type: 'image/jpeg',
         name: `avatar_${Date.now()}.jpg`,
       } as any);

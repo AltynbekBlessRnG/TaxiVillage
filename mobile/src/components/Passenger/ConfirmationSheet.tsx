@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TextInput, typeStyle } from '../../theme/Typography';
 import {
   ActivityIndicator,
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
+  PixelRatio,
   Platform,
   StyleSheet,
   View,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../Touchable';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet, {
   BottomSheetTextInput,
   BottomSheetScrollView,
@@ -20,6 +21,9 @@ import type { RideQuote } from '../../screens/Passenger/home/useRideQuote';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed } from '../../theme/colors';
 import { t } from '../../i18n';
+
+/** A little more than one digit of the price takes, at the user's text size. */
+const PRICE_DIGIT_WIDTH = 17;
 
 /** Steps the passenger can nudge the price by, in tenge. */
 const PRICE_STEP = 100;
@@ -79,38 +83,8 @@ export const ConfirmationSheet: React.FC<Props> = ({
 }) => {
   const [isCommentModalVisible, setCommentModalVisible] = useState(false);
   const [tempComment, setTempComment] = useState(comment);
-  const [isKeyboardVisible, setKeyboardVisible] = useState(false);
   const { height: windowHeight } = useWindowDimensions();
-  const snapPoints = useMemo(() => {
-    // The order button sits at the bottom of a fixed-height sheet. On short
-    // phones (iPhone SE) the same share of the screen cuts it off, so the
-    // sheet takes more of the screen there.
-    const share = (percent: number) =>
-      `${windowHeight < 740 ? Math.min(percent + 14, 88) : percent}%`;
-    if (isKeyboardVisible) {
-      return serviceType === 'courier' ? [share(78)] : [share(72)];
-    }
-
-    if (serviceType === 'courier') {
-      return [share(52)];
-    }
-    // The promo card adds a row; without the extra room it pushes the order
-    // button under the bottom edge.
-    return [rideQuote?.promo?.active ? share(52) : share(44)];
-  }, [isKeyboardVisible, serviceType, rideQuote?.promo?.active, windowHeight]);
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const showSubscription = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
+  const insets = useSafeAreaInsets();
 
   // Prefill the suggested price, and again whenever the route changes: an
   // offer made for the old route is wrong for the new one (a far-away first
@@ -194,17 +168,21 @@ export const ConfirmationSheet: React.FC<Props> = ({
       <View style={styles.fullOverlay} pointerEvents="box-none">
         <BottomSheet
           index={0}
-          snapPoints={snapPoints}
+          // As tall as what is in it. Fixed shares of the screen left a gap
+          // under the button on tall phones and cut it off on short ones.
+          enableDynamicSizing
+          maxDynamicContentSize={windowHeight * 0.88}
           enablePanDownToClose
           onClose={onSwipeDown}
           handleIndicatorStyle={styles.handle}
           backgroundStyle={styles.sheetBackground}
           keyboardBehavior="interactive"
           keyboardBlurBehavior="restore"
-          android_keyboardInputMode="adjustResize"
-          enableDynamicSizing={false}
+          // Edge to edge, Android no longer shrinks the window for the keyboard,
+          // so the sheet has to lift itself there as it does on iOS.
+          android_keyboardInputMode="adjustPan"
         >
-          <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
+          <BottomSheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
             <View style={styles.addressBox}>
               <View style={styles.routeRow}>
                 <View style={styles.pickupDot} />
@@ -344,7 +322,12 @@ export const ConfirmationSheet: React.FC<Props> = ({
                 ) : null}
                 <View style={styles.amount}>
                   <BottomSheetTextInput
-                    style={typeStyle(styles.priceInput)}
+                    // iOS does not widen a field when its value is set from
+                    // code, so 600 set with the + button showed as "60".
+                    style={typeStyle([
+                      styles.priceInput,
+                      price ? { width: (price.length * PRICE_DIGIT_WIDTH + 12) * PixelRatio.getFontScale() } : null,
+                    ])}
                     accessibilityLabel={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
                     placeholder={serviceType === 'courier' ? t("Цена доставки") : t("Ваша цена")}
                     placeholderTextColor={colors.textTertiary}
@@ -459,7 +442,6 @@ const styles = themed(() => StyleSheet.create({
   },
   sheetContent: {
     paddingHorizontal: 20,
-    paddingBottom: 12,
   },
   addressBox: { paddingBottom: 4 },
   routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 0 },
@@ -496,7 +478,7 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: 12,
   },
   sideActionText: { color: colors.text, fontSize: 12, fontWeight: '800' },
-  plusBtn: { minWidth: 40, width: 40 },
+  plusBtn: { minWidth: 44, width: 44, minHeight: 44, paddingHorizontal: 0 },
   plusText: { color: colors.text, fontSize: 20, fontWeight: '700' },
   stepperBtn: {
     width: 48,

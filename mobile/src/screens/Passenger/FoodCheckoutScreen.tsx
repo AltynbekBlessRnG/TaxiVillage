@@ -6,19 +6,16 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as Location from 'expo-location';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import { DarkAlertModal } from '../../components/DarkAlertModal';
-import { Ionicons } from '@expo/vector-icons';
 import { ServiceScreen } from '../../components/ServiceScreen';
-import { resolveAddressForPoint } from '../../api/places';
-import { usePassengerFlowStore } from './home/usePassengerFlowStore';
+import { AddressField, knownPassengerAddress, type AddressValue } from '../../components/Sheet/AddressField';
+import { formatPhoneInput, toE164 } from '../../utils/phone';
 import { colors, themed } from '../../theme/colors';
 import { t } from '../../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FoodCheckout'>;
-type PaymentMethod = 'CASH' | 'KASPI_TRANSFER';
 
 const createIdempotencyKey = () =>
   `food-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
@@ -27,19 +24,11 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
   const { total, items } = route.params;
   // Start from where the app already placed the person on the map, so the
   // usual case — delivery home — needs no typing at all.
-  const pickup = usePassengerFlowStore.getState();
-  const knownPoint = pickup.fromCoord && pickup.fromLocationPrecision === 'EXACT'
-    && !/Определяем|Откуда вас|Точка на карте/.test(pickup.fromAddress)
-    ? pickup
-    : null;
-  const [address, setAddress] = useState(knownPoint?.fromAddress ?? '');
+  const [address, setAddress] = useState<AddressValue>(knownPassengerAddress);
   const [comment, setComment] = useState('');
-  const [deliveryCoords, setDeliveryCoords] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(knownPoint?.fromCoord ?? null);
   const [promoCode, setPromoCode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
+  // The restaurant sends a Kaspi invoice to this number; usually one's own.
+  const [kaspiPhone, setKaspiPhone] = useState('');
   const [deliveryFee, setDeliveryFee] = useState(700);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -64,6 +53,16 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
       })
       .catch(() => null);
   }, [route.params.restaurantId]);
+
+  useEffect(() => {
+    apiClient
+      .get('/users/me')
+      .then((response) => {
+        const own = formatPhoneInput(response.data?.phone || '');
+        setKaspiPhone((typed) => typed || own);
+      })
+      .catch(() => null);
+  }, []);
 
   const showError = (title: string, message: string) =>
     setModal({ visible: true, title, message });
@@ -94,34 +93,14 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const locateMe = async () => {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (permission.status !== 'granted') {
-      showError(
-        t("Геолокация не разрешена"),
-        t("Можно продолжить и ввести адрес и ориентир вручную."),
-      );
+  const submitOrder = async () => {
+    if (!address.address.trim()) {
+      showError(t("Нужен адрес"), t("Укажите адрес доставки перед отправкой заказа."));
       return;
     }
-    const position = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-    const coords = {
-      lat: position.coords.latitude,
-      lng: position.coords.longitude,
-    };
-    setDeliveryCoords(coords);
-    // The same naming as the taxi pickup: house number from Google, landmark
-    // from our directory; the device geocoder spelled Usharal its own way.
-    const named = await resolveAddressForPoint(coords.lat, coords.lng).catch(() => '');
-    if (named && named !== 'Точка на карте') {
-      setAddress(named);
-    }
-  };
-
-  const submitOrder = async () => {
-    if (!address.trim()) {
-      showError(t("Нужен адрес"), t("Укажите адрес доставки перед отправкой заказа."));
+    const invoicePhone = toE164(kaspiPhone);
+    if (!invoicePhone) {
+      showError(t("Нужен номер Kaspi"), t("Напишите номер, на который заведение пришлёт счёт."));
       return;
     }
     setLoading(true);
@@ -130,11 +109,12 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         '/food-orders',
         {
           merchantId: route.params.restaurantId,
-          deliveryAddress: address.trim(),
-          deliveryLat: deliveryCoords?.lat,
-          deliveryLng: deliveryCoords?.lng,
+          deliveryAddress: address.address.trim(),
+          deliveryLat: address.coords?.lat,
+          deliveryLng: address.coords?.lng,
           comment: comment.trim() || undefined,
-          paymentMethod,
+          paymentMethod: 'KASPI_TRANSFER',
+          kaspiPhone: invoicePhone,
           promoCode: promoCode.trim() || undefined,
           items: items.map((item) => ({
             menuItemId: item.menuItemId,
@@ -182,38 +162,16 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
       }
     >
-      {/* Where to: one card, the pin, the address as an input, the locate button. */}
-      <View style={styles.addressCard}>
-        <Ionicons name="location-outline" size={22} color={colors.foodText} />
-        <View style={styles.flex}>
-          <Text style={styles.label}>{t("Куда привезти")}</Text>
-          <TextInput
-            value={address}
-            onChangeText={(value) => {
-              setAddress(value);
-              setDeliveryCoords(null);
-            }}
-            style={[styles.addressInput, !address && styles.addressInputEmpty]}
-            placeholder={t("Улица, дом, ориентир")}
-            placeholderTextColor={colors.textTertiary}
-            accessibilityLabel={t("Адрес доставки")}
-          />
-        </View>
-        <TouchableOpacity
-          style={[styles.locateButton, deliveryCoords && styles.locateButtonOn]}
-          onPress={() => {
-            locateMe().catch(() => null);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={deliveryCoords ? t("Геопозиция выбрана") : t("Использовать мою геопозицию")}
-        >
-          <Ionicons
-            name={deliveryCoords ? 'navigate' : 'locate-outline'}
-            size={20}
-            color={deliveryCoords ? colors.onFood : colors.text}
-          />
-        </TouchableOpacity>
-      </View>
+      <AddressField
+        label={t("Куда привезти")}
+        value={address}
+        onChange={setAddress}
+        color={colors.food}
+        onColor={colors.onFood}
+        onLocateDenied={() =>
+          showError(t("Геолокация не разрешена"), t("Можно продолжить и ввести адрес и ориентир вручную."))
+        }
+      />
 
       <TextInput
         value={comment}
@@ -224,28 +182,19 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
         multiline
       />
 
-      <Text style={styles.section}>{t("Оплата")}</Text>
-      <View style={styles.choiceRow}>
-        {([
-          ['CASH', 'Наличными', 'cash-outline'],
-          ['KASPI_TRANSFER', 'Перевод Kaspi', 'phone-portrait-outline'],
-        ] as const).map(([value, label, icon]) => {
-          const active = paymentMethod === value;
-          return (
-            <TouchableOpacity
-              key={value}
-              style={[styles.choiceButton, active && styles.choiceButtonActive]}
-              onPress={() => setPaymentMethod(value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <Ionicons name={icon} size={18} color={active ? colors.onFood : colors.sheetTextSecondary} />
-              <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-      <Text style={styles.hint}>{t("Платите курьеру или заведению, приложение деньги не списывает.")}</Text>
+      <Text style={styles.section}>{t("Оплата в Kaspi")}</Text>
+      <TextInput
+        value={kaspiPhone}
+        onChangeText={(value) => setKaspiPhone(formatPhoneInput(value))}
+        style={[styles.input, styles.singleLine]}
+        placeholder="+7 705 123 45 67"
+        placeholderTextColor={colors.textTertiary}
+        keyboardType="phone-pad"
+        accessibilityLabel={t("Номер Kaspi для счёта")}
+      />
+      <Text style={styles.hint}>
+        {t("Заведение пришлёт счёт на этот номер (удалёнку). Оплатите его в Kaspi, и заказ начнут готовить.")}
+      </Text>
 
       <View style={styles.promoRow}>
         <TextInput
@@ -293,47 +242,6 @@ export const FoodCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = themed(() => StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  addressCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingLeft: 14,
-    paddingRight: 10,
-    marginBottom: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    backgroundColor: colors.sheetCard,
-  },
-  label: {
-    color: colors.sheetTextSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  addressInput: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-    paddingVertical: 2,
-    paddingHorizontal: 0,
-  },
-  // The hint in plain weight, so an empty field never reads as filled in.
-  addressInputEmpty: {
-    fontWeight: '400',
-  },
-  locateButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.sheetRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locateButtonOn: {
-    backgroundColor: colors.food,
-  },
   input: {
     minHeight: 56,
     backgroundColor: colors.sheetCard,
@@ -353,35 +261,6 @@ const styles = themed(() => StyleSheet.create({
     marginTop: 18,
     marginBottom: 10,
   },
-  choiceRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  choiceButton: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 8,
-    minHeight: 48,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    backgroundColor: colors.sheetCard,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceButtonActive: {
-    backgroundColor: colors.food,
-    borderColor: colors.food,
-  },
-  choiceText: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  choiceTextActive: {
-    color: colors.onFood,
-    fontWeight: '800',
-  },
   hint: {
     color: colors.sheetTextSecondary,
     fontSize: 13,
@@ -394,6 +273,7 @@ const styles = themed(() => StyleSheet.create({
     marginTop: 18,
     marginBottom: 12,
   },
+  singleLine: { textAlignVertical: 'center' },
   promoInput: {
     flex: 1,
     textAlignVertical: 'center',

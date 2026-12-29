@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TextInput } from '../../theme/Typography';
 import {
   ActivityIndicator,
-  FlatList,
   KeyboardAvoidingView,
   Modal,
-  Platform,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -15,14 +14,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { apiClient } from '../../api/client';
 import {
-  formatGooglePredictionAddress,
-  getGooglePlaceDetails,
-  placeIdForPoint,
-  searchGooglePlaces,
-} from '../../utils/googleMaps';
-import { searchPlaces } from '../../api/places';
+  suggestionPoint,
+  useAddressSuggestions,
+  type AddressSuggestion,
+} from '../../hooks/useAddressSuggestions';
 import { showAlert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, themed } from '../../theme/colors';
 import { t } from '../../i18n';
 
@@ -36,28 +34,24 @@ interface FavoriteAddress {
   lng: number;
 }
 
-interface GooglePlacePrediction {
-  place_id: string;
-  description: string;
-  structured_formatting?: {
-    main_text?: string;
-    secondary_text?: string;
-  };
-}
-
 const PRESET_NAMES = ['Дом', 'Работа', 'Спортзал', 'Университет', 'Магазин'];
 
 const hasValidCoordinates = (lat: number, lng: number) =>
   Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
 
 export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const [addresses, setAddresses] = useState<FavoriteAddress[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState<FavoriteAddress | null>(null);
   const [formData, setFormData] = useState({ name: '', address: '', lat: 0, lng: 0 });
   const [loading, setLoading] = useState(false);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchResults, setSearchResults] = useState<GooglePlacePrediction[]>([]);
+  // What was typed since the last pick; a saved or picked address is not searched.
+  const [query, setQuery] = useState('');
+  const { results, loading: searchLoading, nothingFound } = useAddressSuggestions(query);
+  // Said inside the form: a dialog on top of this one is one window too many.
+  const [formError, setFormError] = useState<string | null>(null);
+  const searching = results.length > 0 || searchLoading || nothingFound;
 
   const loadAddresses = useCallback(async () => {
     try {
@@ -72,67 +66,26 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     loadAddresses().catch(() => {});
   }, [loadAddresses]);
 
-  useEffect(() => {
-    if (!showModal) {
-      setSearchResults([]);
-      setSearchLoading(false);
-      return;
-    }
-
-    const query = formData.address.trim();
-    if (query.length < 3) {
-      setSearchResults([]);
-      return;
-    }
-
-    const timeoutId = setTimeout(async () => {
-      setSearchLoading(true);
-      try {
-        // The village directory first ("больница", "базар"), then addresses.
-        const [local, addresses] = await Promise.all([
-          searchPlaces(query),
-          searchGooglePlaces(query).catch(() => [] as GooglePlacePrediction[]),
-        ]);
-        setSearchResults([
-          ...local.slice(0, 5).map((place) => ({
-            description: place.name,
-            place_id: placeIdForPoint(place.lat, place.lng),
-            structured_formatting: {
-              main_text: place.name,
-              secondary_text: place.categoryLabel || undefined,
-            },
-          })),
-          ...addresses,
-        ]);
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setSearchLoading(false);
-      }
-    }, 350);
-
-    return () => clearTimeout(timeoutId);
-  }, [formData.address, showModal]);
-
   const resetModal = () => {
     setShowModal(false);
     setEditingAddress(null);
     setFormData({ name: '', address: '', lat: 0, lng: 0 });
-    setSearchResults([]);
-    setSearchLoading(false);
+    setQuery('');
+    setFormError(null);
   };
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.address.trim()) {
-      showAlert(t("Ошибка"), t("Заполните название и адрес"));
+      setFormError(t("Заполните название и адрес"));
       return;
     }
 
     if (!hasValidCoordinates(formData.lat, formData.lng)) {
-      showAlert(t("Нужна точка"), t("Выберите адрес из подсказок. Сохранять адрес без координат нельзя."));
+      setFormError(t("Начните писать адрес и выберите его из списка."));
       return;
     }
 
+    setFormError(null);
     setLoading(true);
     try {
       if (editingAddress) {
@@ -144,7 +97,8 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
       resetModal();
       await loadAddresses();
     } catch (error: any) {
-      showAlert(t("Ошибка"), error.response?.data?.message || t("Не удалось сохранить адрес"));
+      const message = error?.response?.data?.message;
+      setFormError(Array.isArray(message) ? message.join(', ') : message || t("Не удалось сохранить адрес"));
     } finally {
       setLoading(false);
     }
@@ -196,6 +150,8 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleAddressInputChange = (text: string) => {
+    setQuery(text);
+    setFormError(null);
     setFormData((current) => ({
       ...current,
       address: text,
@@ -204,21 +160,14 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
     }));
   };
 
-  const handleSuggestionPress = async (prediction: GooglePlacePrediction) => {
-    setSearchLoading(true);
+  const handleSuggestionPress = async (suggestion: AddressSuggestion) => {
+    setQuery('');
+    setFormData((current) => ({ ...current, address: suggestion.address, lat: 0, lng: 0 }));
     try {
-      const location = await getGooglePlaceDetails(prediction.place_id);
-      setFormData((current) => ({
-        ...current,
-        address: formatGooglePredictionAddress(prediction),
-        lat: location.lat,
-        lng: location.lng,
-      }));
-      setSearchResults([]);
+      const { lat, lng } = await suggestionPoint(suggestion);
+      setFormData((current) => ({ ...current, lat, lng }));
     } catch {
-      showAlert(t("Ошибка"), t("Не удалось получить координаты адреса"));
-    } finally {
-      setSearchLoading(false);
+      setFormError(t("Не удалось получить координаты адреса"));
     }
   };
 
@@ -286,76 +235,84 @@ export const FavoriteAddressesScreen: React.FC<Props> = ({ navigation }) => {
       ) : null}
 
       <Modal visible={showModal} transparent animationType="fade" onRequestClose={resetModal}>
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingTop: insets.top + 8 }]}>
           <KeyboardAvoidingView
             style={styles.modalAvoiding}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+            // Not 'height': centred, it moves as it shrinks and keeps shrinking.
+            behavior="padding"
           >
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>{editingAddress ? t("Редактировать адрес") : t("Добавить адрес")}</Text>
-              <Text style={styles.presetLabel}>{t("Быстрый выбор")}</Text>
-              <View style={styles.presetButtons}>
-                {PRESET_NAMES.map((preset) => (
-                  <TouchableOpacity
-                    key={preset}
-                    // The name is the person's own text, saved in their language.
-                    style={[styles.presetButton, formData.name === t(preset) && styles.presetButtonActive]}
-                    onPress={() => setFormData((current) => ({ ...current, name: t(preset) }))}
-                  >
-                    <Text style={[styles.presetButtonText, formData.name === t(preset) && styles.presetButtonTextActive]}>{t(preset)}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <TextInput
-                style={styles.input}
-                placeholder={t("Название")}
-                placeholderTextColor={colors.textTertiary}
-                value={formData.name}
-                onChangeText={(text) => setFormData((current) => ({ ...current, name: text }))}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={t("Найдите адрес")}
-                placeholderTextColor={colors.textTertiary}
-                value={formData.address}
-                onChangeText={handleAddressInputChange}
-              />
-
-              <View style={styles.coordinateHint}>
-                <Text style={styles.coordinateHintText}>
-                  {hasValidCoordinates(formData.lat, formData.lng)
-                    ? t("Точка выбрана. Адрес можно сохранять.")
-                    : t("Сначала выберите адрес из подсказок ниже.")}
-                </Text>
-              </View>
-
-              {searchLoading ? (
-                <View style={styles.searchLoading}>
-                  <ActivityIndicator color={colors.text} size="small" />
-                  <Text style={styles.searchLoadingText}>{t("Ищем адрес...")}</Text>
-                </View>
-              ) : null}
-
-              {searchResults.length > 0 ? (
-                <FlatList
-                  data={searchResults}
-                  keyExtractor={(item) => item.place_id}
-                  style={styles.suggestionsList}
-                  keyboardShouldPersistTaps="handled"
-                  renderItem={({ item }) => (
-                    <TouchableOpacity style={styles.suggestionItem} onPress={() => void handleSuggestionPress(item)}>
-                      <Text style={styles.suggestionTitle}>
-                        {item.structured_formatting?.main_text || item.description}
-                      </Text>
-                      {item.structured_formatting?.secondary_text ? (
-                        <Text style={styles.suggestionSubtitle}>{item.structured_formatting.secondary_text}</Text>
-                      ) : null}
-                    </TouchableOpacity>
-                  )}
+              {/* The keyboard leaves little room: the form scrolls, the buttons
+                  stay, and while searching only the address and its list show. */}
+              <ScrollView
+                style={styles.formScroll}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {searching ? null : (
+                  <>
+                    <Text style={styles.presetLabel}>{t("Быстрый выбор")}</Text>
+                    <View style={styles.presetButtons}>
+                      {PRESET_NAMES.map((preset) => (
+                        <TouchableOpacity
+                          key={preset}
+                          // The name is the person's own text, saved in their language.
+                          style={[styles.presetButton, formData.name === t(preset) && styles.presetButtonActive]}
+                          onPress={() => setFormData((current) => ({ ...current, name: t(preset) }))}
+                        >
+                          <Text style={[styles.presetButtonText, formData.name === t(preset) && styles.presetButtonTextActive]}>{t(preset)}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                    <TextInput
+                      style={styles.input}
+                      placeholder={t("Название")}
+                      placeholderTextColor={colors.textTertiary}
+                      value={formData.name}
+                      onChangeText={(text) => setFormData((current) => ({ ...current, name: text }))}
+                    />
+                  </>
+                )}
+                <TextInput
+                  key="address"
+                  style={styles.input}
+                  placeholder={t("Найдите адрес")}
+                  placeholderTextColor={colors.textTertiary}
+                  value={formData.address}
+                  onChangeText={handleAddressInputChange}
                 />
-              ) : null}
+
+                {results.length > 0 ? (
+                  <View style={styles.suggestionsList}>
+                    {results.map((item) => (
+                      <TouchableOpacity
+                        key={item.id}
+                        style={styles.suggestionItem}
+                        onPress={() => void handleSuggestionPress(item)}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.suggestionTitle}>{item.title}</Text>
+                        {item.subtitle ? <Text style={styles.suggestionSubtitle}>{item.subtitle}</Text> : null}
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : searchLoading ? (
+                  <View style={styles.searchLoading}>
+                    <ActivityIndicator color={colors.text} size="small" />
+                    <Text style={styles.searchLoadingText}>{t("Ищем адрес...")}</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.coordinateHintText}>
+                    {nothingFound
+                      ? t("Ничего не нашли. Попробуйте улицу без номера дома или место рядом.")
+                      : hasValidCoordinates(formData.lat, formData.lng)
+                        ? t("Точка выбрана. Адрес можно сохранять.")
+                        : t("Начните писать адрес и выберите его из списка.")}
+                  </Text>
+                )}
+              </ScrollView>
+              {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity style={styles.cancelModalButton} onPress={resetModal}>
@@ -453,7 +410,9 @@ const styles = themed(() => StyleSheet.create({
   iconButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   deleteButton: { backgroundColor: colors.dangerSurface },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalAvoiding: { width: '100%' },
+  modalAvoiding: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  formScroll: { flexShrink: 1, flexGrow: 0 },
+  formError: { color: colors.dangerText, fontSize: 14, fontWeight: '700', marginTop: 10 },
   modalContent: {
     backgroundColor: colors.sheetCard,
     padding: 24,
@@ -462,7 +421,7 @@ const styles = themed(() => StyleSheet.create({
     maxWidth: 420,
     borderWidth: 1,
     borderColor: colors.sheetBorder,
-    maxHeight: '85%',
+    maxHeight: '92%',
   },
   modalTitle: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 18, textAlign: 'center' },
   presetLabel: { color: colors.sheetTextSecondary, fontSize: 13, marginBottom: 10 },
@@ -481,20 +440,10 @@ const styles = themed(() => StyleSheet.create({
     borderColor: colors.sheetBorder,
     marginBottom: 12,
   },
-  coordinateHint: {
-    backgroundColor: colors.sheet,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
-    marginBottom: 12,
-  },
   coordinateHintText: { color: colors.sheetTextSecondary, fontSize: 13, lineHeight: 18 },
   searchLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   searchLoadingText: { color: colors.sheetTextSecondary, marginLeft: 8, fontSize: 13 },
   suggestionsList: {
-    maxHeight: 220,
     backgroundColor: colors.sheet,
     borderRadius: 16,
     borderWidth: 1,

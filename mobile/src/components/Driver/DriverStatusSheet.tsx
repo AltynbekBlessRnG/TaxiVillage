@@ -665,7 +665,11 @@ export const DriverStatusSheet: React.FC<DriverStatusSheetProps> = ({
                       <Text style={styles.infoSummary}>{t("Сегодня {0} ₸", [Math.round(Number(metrics?.todayEarnings ?? 0))])}</Text>
                     ) : null}
                   </View>
-                  <Text style={styles.infoChevron}>{isStatsExpanded ? '⌃' : '⌄'}</Text>
+                  <Ionicons
+                    name={isStatsExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={22}
+                    color={colors.textTertiary}
+                  />
                 </TouchableOpacity>
                 {isStatsExpanded ? (
                   <View style={styles.chartRow}>
@@ -1047,9 +1051,7 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.accent,
   },
   goButtonOnline: {
-    backgroundColor: colors.sheetCard,
-    borderWidth: 1,
-    borderColor: colors.sheetBorder,
+    backgroundColor: colors.dangerStrong,
   },
   goButtonText: {
     color: colors.onAccent,
@@ -1057,7 +1059,7 @@ const styles = themed(() => StyleSheet.create({
     fontWeight: '900',
   },
   goButtonTextOnline: {
-    color: colors.text,
+    color: colors.white,
   },
   modeTabText: {
     color: colors.textMuted,
@@ -1093,12 +1095,6 @@ const styles = themed(() => StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     fontWeight: '800',
-  },
-  infoChevron: {
-    color: colors.textSecondary,
-    fontSize: 18,
-    fontWeight: '800',
-    marginLeft: 12,
   },
   infoSummary: {
     color: colors.textTertiary,

@@ -29,6 +29,8 @@ type SheetContextValue = {
   scrollY: SharedValue<number>;
   /** Goes on the content's scroll view, which waits for the sheet's drag to decline. */
   scrollGesture: ReturnType<typeof Gesture.Native>;
+  /** Where the content starts, from the top of the screen; keyboard maths needs it. */
+  contentTop: number;
 };
 
 const SheetContext = createContext<SheetContextValue | null>(null);
@@ -76,6 +78,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
   const reduceMotion = useReduceMotion();
   const isFocused = useIsFocused();
   const [mounted, setMounted] = useState(visible);
+  const [headerHeight, setHeaderHeight] = useState(0);
   const translateY = useSharedValue(sheetHeight);
   const scrollY = useSharedValue(0);
   const touchStartX = useSharedValue(0);
@@ -198,8 +201,8 @@ export const BottomSheetScreen: React.FC<Props> = ({
   }, [closing, requestClose, scrollY, sheetHeight, touchStartX, touchStartY, translateY]);
 
   const context = useMemo<SheetContextValue>(
-    () => ({ scrollY, scrollGesture }),
-    [scrollY, scrollGesture],
+    () => ({ scrollY, scrollGesture, contentTop: height - sheetHeight + headerHeight }),
+    [scrollY, scrollGesture, height, sheetHeight, headerHeight],
   );
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
@@ -223,7 +226,7 @@ export const BottomSheetScreen: React.FC<Props> = ({
       </Animated.View>
       <Animated.View style={[styles.sheet, { height: sheetHeight }, sheetStyle]} accessibilityViewIsModal>
         <GestureDetector gesture={headerGesture}>
-          <View style={styles.header}>
+          <View style={styles.header} onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
             <View style={styles.grabber} />
             <View style={styles.titleRow}>
               {onBack ? (

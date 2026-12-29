@@ -17,6 +17,7 @@ import { FoodCoverArt } from '../../components/Food/FoodCoverArt';
 import { showAlert } from '../../components/AppAlert';
 import { colors, themed, themedList } from '../../theme/colors';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { formatPhoneInput } from '../../utils/phone';
 import { FadeInScreen } from '../../components/FadeInScreen';
 import { t } from '../../i18n';
 
@@ -61,7 +62,14 @@ const stepOf = (status?: string) => {
   }
 };
 
+/** Accepted, but the kitchen waits for the Kaspi invoice to be paid. */
+const awaitsPayment = (order: any) =>
+  order?.status === 'ACCEPTED' && order?.paymentMethod === 'KASPI_TRANSFER';
+
 function statusLabel(order: any) {
+  if (awaitsPayment(order)) {
+    return t("Оплатите счёт в Kaspi");
+  }
   if (order?.ownCourier && order?.status === 'ON_DELIVERY') {
     return t("Курьер заведения везёт заказ");
   }
@@ -103,6 +111,17 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
         },
       },
     ]);
+  };
+
+  const confirmReceived = () => {
+    setActionLoading(true);
+    apiClient
+      .post(`/food-orders/${order.id}/received`)
+      .then((response) => setOrder(response.data))
+      .catch((error: any) =>
+        showAlert(t("Не получилось"), error?.response?.data?.message || t("Попробуйте ещё раз.")),
+      )
+      .finally(() => setActionLoading(false));
   };
 
   const repeatOrder = async () => {
@@ -215,6 +234,16 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
           >
             <Text style={styles.ghostButtonText}>{actionLoading ? t("Отменяем…") : t("Отменить заказ")}</Text>
           </TouchableOpacity>
+        ) : order?.ownCourier && order?.status === 'ON_DELIVERY' ? (
+          <TouchableOpacity
+            style={styles.repeatButton}
+            activeOpacity={0.9}
+            disabled={actionLoading}
+            onPress={confirmReceived}
+            accessibilityRole="button"
+          >
+            <Text style={styles.repeatButtonText}>{actionLoading ? t("Минуту…") : t("Заказ получен")}</Text>
+          </TouchableOpacity>
         ) : ['DELIVERED', 'CANCELED'].includes(order?.status) ? (
           <TouchableOpacity
             style={styles.repeatButton}
@@ -245,6 +274,31 @@ export const FoodOrderStatusScreen: React.FC<Props> = ({ navigation, route }) =>
           <StepProgress steps={FOOD_STEPS} current={step} color={colors.food} />
         )}
       </View>
+
+      {awaitsPayment(order) ? (
+        <View style={[styles.card, styles.row]}>
+          <Ionicons name="phone-portrait-outline" size={22} color={colors.foodText} />
+          <View style={styles.flex}>
+            <Text style={styles.value}>
+              {t("Счёт на {0} ₸ придёт в Kaspi", [Math.round(Number(order.totalPrice || 0))])}
+            </Text>
+            <Text style={styles.personSub}>
+              {order.kaspiPhone
+                ? t("На номер {0}. Как оплатите, заказ начнут готовить.", [formatPhoneInput(order.kaspiPhone)])
+                : t("Как оплатите, заказ начнут готовить.")}
+            </Text>
+          </View>
+          {order.merchantPhoneSnapshot ? (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(`tel:${order.merchantPhoneSnapshot}`).catch(() => null)}
+              accessibilityRole="button"
+              accessibilityLabel={t("Позвонить в заведение {0}", [order.merchantPhoneSnapshot])}
+            >
+              <RoundIcon name="call-outline" accent />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
       {order?.driver ? (
         <View style={styles.card}>

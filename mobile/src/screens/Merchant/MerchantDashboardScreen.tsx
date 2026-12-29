@@ -13,7 +13,7 @@ import { drawerTiming } from '../../theme/motion';
 import { TouchableOpacity } from '../../components/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhoto } from '../../utils/pickPhoto';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/AppNavigator';
@@ -138,31 +138,15 @@ export const MerchantDashboardScreen: React.FC<Props & { settingsMode?: boolean 
 
   const pickAndUploadCover = useCallback(async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (permission.status !== 'granted') {
-        openModal({
-          title: t("Нужен доступ"),
-          message: t("Разрешите доступ к галерее, чтобы загрузить фото заведения."),
-          primaryLabel: t("Понятно"),
-        });
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [16, 10],
-        quality: 0.85,
-      });
-
-      if (result.canceled || !result.assets[0]) {
+      const uri = await pickPhoto([16, 10]);
+      if (!uri) {
         return;
       }
 
       setUploadingCover(true);
       const formData = new FormData();
       formData.append('file', {
-        uri: result.assets[0].uri,
+        uri,
         type: 'image/jpeg',
         name: `merchant_cover_${Date.now()}.jpg`,
       } as any);
